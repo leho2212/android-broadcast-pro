@@ -81,6 +81,7 @@ class MainActivity : Activity() {
             if (hasPermissions()) s.engine.startPreview()
             rebuildQuality(); rebuildProtocol(); rebuildCameraControls()
             refresh()
+            handleAutomation(intent)
         }
         override fun onServiceDisconnected(name: ComponentName?) { service = null }
     }
@@ -112,6 +113,41 @@ class MainActivity : Activity() {
 
     private val ticker = object : Runnable {
         override fun run() { refresh(); ui.postDelayed(this, 500) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAutomation(intent)
+    }
+
+    /**
+     * Automatización para pruebas de extremo a extremo en el emulador de CI.
+     * Solo funciona en compilaciones depurables (APK debug); en release se ignora.
+     *   adb shell am start -n com.broadcastpro.app/.ui.MainActivity --es abp_cmd start --es abp_protocol RTSP
+     */
+    private fun handleAutomation(i: Intent?) {
+        if (i == null || (applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
+        val cmd = i.getStringExtra("abp_cmd") ?: return
+        i.removeExtra("abp_cmd")
+        val svc = service ?: return
+        when (cmd) {
+            "stop" -> onStop_()
+            "start" -> {
+                var st = svc.engine.settings
+                i.getStringExtra("abp_protocol")?.let { p -> st = st.copy(protocol = Protocol.valueOf(p)) }
+                i.getStringExtra("abp_host")?.let { h -> st = st.copy(rtpHost = h, srtHost = h) }
+                if (i.hasExtra("abp_port")) i.getIntExtra("abp_port", 0).let { p -> st = st.copy(rtpPort = p, srtPort = p, rtspPort = p) }
+                if (i.hasExtra("abp_width")) st = st.copy(width = i.getIntExtra("abp_width", 1280), height = i.getIntExtra("abp_height", 720))
+                if (i.hasExtra("abp_fps")) st = st.copy(fps = i.getIntExtra("abp_fps", 30))
+                if (i.hasExtra("abp_bitrate")) st = st.copy(videoBitrateKbps = i.getIntExtra("abp_bitrate", 4000))
+                if (i.hasExtra("abp_audio")) st = st.copy(audioInput = if (i.getBooleanExtra("abp_audio", true))
+                    com.broadcastpro.app.settings.AudioInput.BUILTIN_MIC else com.broadcastpro.app.settings.AudioInput.NONE)
+                svc.engine.applySettings(st)
+                com.broadcastpro.app.util.AppLog.i("Automatización: inicio ${st.protocol} ${st.width}x${st.height}@${st.fps}")
+                ui.postDelayed({ onStart_() }, 2500)
+            }
+        }
     }
 
     // ----------------------------------------------------------------- permisos
