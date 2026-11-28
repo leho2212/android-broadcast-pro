@@ -112,6 +112,7 @@ class VideoEncoder(
                 onError("Error del codificador de vídeo: ${e.diagnosticInfo}")
             }
             override fun onOutputFormatChanged(codec: MediaCodec, format: MediaFormat) {
+                AppLog.i("Formato de salida del codificador: $format")
                 val csd0 = format.getByteBuffer("csd-0"); val csd1 = format.getByteBuffer("csd-1")
                 if (csd0 != null && csd1 != null) {
                     val a = ByteArray(csd0.remaining()).also { csd0.duplicate().get(it) }
@@ -167,6 +168,7 @@ class VideoEncoder(
             } else {
                 val key = bi.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                 if (key) H264.findSpsPps(data).let { (s, p) -> if (s != null && p != null) publishConfig(H264.toAnnexB(listOf(s, p))) }
+                if (framesEncoded == 0L) AppLog.i("Primera trama codificada (${data.size} bytes, clave=$key)")
                 framesEncoded++
                 onFrame(EncodedFrame(MediaKind.VIDEO, data, aligner.toCommonUs(bi.presentationTimeUs), key))
             }

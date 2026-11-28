@@ -190,6 +190,7 @@ class CameraEngine(private val context: Context, val cameraId: String) : VideoSo
                     // Si entretanto se pidió otra sesión (cambio de superficies), esta se descarta.
                     if (closed || generation != sessionGeneration) { s.close(); return }
                     session = s
+                    AppLog.i("Sesión de captura activa: vista previa=${previewSurface != null}, codificador=${encoderSurface != null}")
                     applyRequest()
                 }
                 override fun onConfigureFailed(s: CameraCaptureSession) {

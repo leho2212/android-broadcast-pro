@@ -38,6 +38,8 @@ class SrtOutput(
     @Volatile private var running = false
     private var connector: Thread? = null
     private val muxer = TsMuxer({ data, len -> writeChunk(data, len) })
+    /** Serializa el acceso nativo a libsrt (envío, estadísticas y cierre desde hilos distintos). */
+    private val lock = Any()
 
     override fun onStart() {
         Srt.startUp()
@@ -47,9 +49,12 @@ class SrtOutput(
 
     override fun onStop() {
         running = false
-        try { socket?.close() } catch (_: Exception) {}
+        synchronized(lock) {
+            try { socket?.close() } catch (_: Exception) {}
+            socket = null
+        }
         try { listenSocket?.close() } catch (_: Exception) {}
-        socket = null; listenSocket = null
+        listenSocket = null
         connector?.interrupt()
         try { connector?.join(2000) } catch (_: InterruptedException) {}
     }
@@ -83,7 +88,7 @@ class SrtOutput(
                 if (now - lastStatsNs > 1_000_000_000L) {
                     lastStatsNs = now
                     try {
-                        val st = current.bstats(false)
+                        val st = synchronized(lock) { if (socket === current) current.bstats(false) else null } ?: continue
                         stats.packetsLost = st.pktSndLossTotal.toLong()
                         stats.packetsRetransmitted = st.pktRetransTotal.toLong()
                         stats.rttMs = st.msRTT
@@ -137,13 +142,14 @@ class SrtOutput(
         }
     }
 
-    private fun writeChunk(data: ByteArray, len: Int) {
+    private fun writeChunk(data: ByteArray, len: Int) = synchronized(lock) {
         val s = socket ?: return
         try {
             val n = s.send(data, 0, len)
             if (n < 0) throw java.io.IOException("srt_send devolvió $n")
             stats.onPacket(len)
         } catch (e: Exception) {
+            if (!running) return
             AppLog.w("SRT: conexión perdida (${e.message})")
             socket = null
             try { s.close() } catch (_: Exception) {}

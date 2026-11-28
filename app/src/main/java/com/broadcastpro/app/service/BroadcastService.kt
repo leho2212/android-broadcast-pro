@@ -115,11 +115,18 @@ class BroadcastService : Service() {
         inForeground = true
     }
 
+    private var ticks = 0
     private val ticker = object : Runnable {
         override fun run() {
             if (!engine.isBroadcasting) return
             updateNotification()
             statusListener?.invoke()
+            if (++ticks % 10 == 0) {
+                val st = engine.status()
+                AppLog.i("Estado: ${st.tally}, tramas de vídeo=${st.videoFramesEncoded}, " +
+                    st.outputs.joinToString { "${it.name}=${it.state} ${it.stats.bitrateBps / 1000} kbps, enviadas=${it.stats.framesSent}, descartadas=${it.stats.framesDropped}" } +
+                    ", térmico=${thermalLabel()}, batería=$batteryPct%")
+            }
             main.postDelayed(this, 1000)
         }
     }

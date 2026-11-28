@@ -77,6 +77,8 @@ shot 06_detenido
 
 adb logcat -d > $OUT/logcat_completo.txt
 grep -E "BroadcastPro|AndroidRuntime" $OUT/logcat_completo.txt > $OUT/logcat_app.txt || true
-if grep -q "FATAL EXCEPTION" $OUT/logcat_completo.txt; then echo "Se detectó un cierre inesperado (FATAL EXCEPTION)" | tee -a $R; OK=1; fi
+# Mensajes del sistema relevantes (códec, cámara, cierres nativos) para diagnóstico.
+grep -iE "CCodec|Codec2|MediaCodec|ACodec|GraphicBufferSource|Camera3|CameraDevice|EmulatedCamera|DEBUG|libc |Fatal signal|tombstone|ActivityManager: (Process|Killing)" $OUT/logcat_completo.txt | tail -400 > $OUT/logcat_sistema.txt || true
+if grep -qE "FATAL EXCEPTION|Fatal signal" $OUT/logcat_completo.txt; then echo "Se detectó un cierre inesperado (FATAL EXCEPTION)" | tee -a $R; OK=1; fi
 echo "== Resultado global: $([ $OK -eq 0 ] && echo OK || echo FALLO)" | tee -a $R
 exit $OK
