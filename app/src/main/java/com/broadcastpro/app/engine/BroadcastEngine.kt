@@ -124,6 +124,7 @@ class BroadcastEngine(private val context: Context) {
         return when (ref?.type) {
             SourceRef.Type.UVC -> UsbCaptureEngine.list(context).firstOrNull { it.key == ref.id }?.let { UsbCaptureEngine(context, it) }
             SourceRef.Type.CAMERA2 -> CameraEngine(context, ref.id)
+            SourceRef.Type.TEST -> com.broadcastpro.app.capture.TestPatternSource()
             null -> CameraEngine.list(context).firstOrNull { !it.isFront }?.let { CameraEngine(context, it.id) }
                 ?: CameraEngine.list(context).firstOrNull()?.let { CameraEngine(context, it.id) }
         }

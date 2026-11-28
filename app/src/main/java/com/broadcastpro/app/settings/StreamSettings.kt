@@ -19,7 +19,7 @@ enum class AudioInput(val label: String) {
 
 /** Fuente de vídeo seleccionada: cámara Camera2 por id, o dispositivo USB UVC por nombre. */
 data class SourceRef(val type: Type, val id: String) {
-    enum class Type { CAMERA2, UVC }
+    enum class Type { CAMERA2, UVC, TEST }
     fun encode() = "${type.name}:$id"
     companion object {
         fun decode(s: String?): SourceRef? {

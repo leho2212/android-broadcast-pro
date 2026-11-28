@@ -141,6 +141,9 @@ class MainActivity : Activity() {
                 if (i.hasExtra("abp_width")) st = st.copy(width = i.getIntExtra("abp_width", 1280), height = i.getIntExtra("abp_height", 720))
                 if (i.hasExtra("abp_fps")) st = st.copy(fps = i.getIntExtra("abp_fps", 30))
                 if (i.hasExtra("abp_bitrate")) st = st.copy(videoBitrateKbps = i.getIntExtra("abp_bitrate", 4000))
+                i.getStringExtra("abp_source")?.let { src ->
+                    st = st.copy(source = if (src == "test") SourceRef(SourceRef.Type.TEST, "bars") else SourceRef(SourceRef.Type.CAMERA2, src))
+                }
                 if (i.hasExtra("abp_audio")) st = st.copy(audioInput = if (i.getBooleanExtra("abp_audio", true))
                     com.broadcastpro.app.settings.AudioInput.BUILTIN_MIC else com.broadcastpro.app.settings.AudioInput.NONE)
                 svc.engine.applySettings(st)
@@ -340,6 +343,10 @@ class MainActivity : Activity() {
                 res = if (modes.isEmpty()) candidates.filter { it.h <= 1080 } else candidates.filter { c -> modes.any { it.width == c.w && it.height == c.h } }
                 fpsFor = { c -> modes.filter { it.width == c.w && it.height == c.h }.flatMap { it.fps }.distinct().filter { it in listOf(25, 30, 50, 60) && VideoEncoder.supports(c.w, c.h, it) }.sorted().ifEmpty { listOf(30) } }
             }
+            is com.broadcastpro.app.capture.TestPatternSource -> {
+                res = candidates.filter { VideoEncoder.supports(it.w, it.h, 30) }
+                fpsFor = { c -> listOf(25, 30, 50, 60).filter { VideoEncoder.supports(c.w, c.h, it) } }
+            }
             else -> { res = candidates.take(2); fpsFor = { listOf(30) } }
         }
         if (res.isEmpty()) { qualityBox.addView(label("La fuente actual no ofrece 720p, 1080p ni 4K compatibles con el codificador.", 12f, Palette.WARN)); return }
@@ -481,8 +488,8 @@ class MainActivity : Activity() {
         val e = engine ?: return
         val cams = if (hasPermissions()) CameraEngine.list(this) else emptyList()
         val usb = UsbCaptureEngine.list(this)
-        val labels = cams.map { it.label } + usb.map { "USB UVC: ${it.label}" }
-        val refs = cams.map { SourceRef(SourceRef.Type.CAMERA2, it.id) } + usb.map { SourceRef(SourceRef.Type.UVC, it.key) }
+        val labels = cams.map { it.label } + usb.map { "USB UVC: ${it.label}" } + "Señal de prueba (barras de color)"
+        val refs = cams.map { SourceRef(SourceRef.Type.CAMERA2, it.id) } + usb.map { SourceRef(SourceRef.Type.UVC, it.key) } + SourceRef(SourceRef.Type.TEST, "bars")
         if (labels.isEmpty()) {
             Toast.makeText(this, "No se detectaron cámaras ni capturadoras USB.", Toast.LENGTH_LONG).show(); return
         }

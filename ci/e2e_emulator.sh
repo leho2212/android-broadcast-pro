@@ -34,46 +34,58 @@ sleep 10
 shot 01_vista_previa
 
 OK=0
+COMMON="--ei abp_width 1280 --ei abp_height 720 --ei abp_fps 30 --ei abp_bitrate 4000 --ez abp_audio true"
 
-# ---------- RTSP (el teléfono es servidor; FFmpeg se conecta por TCP a través de adb forward)
-cmd --es abp_cmd start --es abp_protocol RTSP --ei abp_port 8554 --ei abp_width 1280 --ei abp_height 720 --ei abp_fps 30 --ei abp_bitrate 4000 --ez abp_audio true
-sleep 8
-shot 02_rtsp_en_directo
-adb forward tcp:8554 tcp:8554
-timeout 60 ffmpeg -y -v warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 10 -c copy $OUT/rtsp.mkv > $OUT/rtsp_ffmpeg.log 2>&1
-shot 03_rtsp_cliente_conectado
-probe $OUT/rtsp.mkv RTSP_TCP && echo "[RTSP_TCP] OK" | tee -a $R || { echo "[RTSP_TCP] FALLO" | tee -a $R; OK=1; }
-cmd --es abp_cmd stop
-sleep 3
+# Prueba de las tres salidas con una fuente dada ($1 = test | id de cámara, $2 = sufijo, $3 = obligatoria 1/0)
+run_suite() {
+  local SRC=$1 TAG=$2 REQUIRED=$3 FAIL=0
+  echo "== Fuente: $SRC" | tee -a $R
 
-# ---------- SRT Caller (teléfono → host 10.0.2.2:9000; FFmpeg en modo listener)
-( timeout 70 ffmpeg -y -v warning -i "srt://0.0.0.0:9000?mode=listener&latency=200000" -t 10 -c copy $OUT/srt.ts > $OUT/srt_ffmpeg.log 2>&1 ) &
-FF=$!
-sleep 2
-cmd --es abp_cmd start --es abp_protocol SRT --es abp_host 10.0.2.2 --ei abp_port 9000 --ei abp_width 1280 --ei abp_height 720 --ei abp_fps 30 --ei abp_bitrate 4000 --ez abp_audio true
-sleep 6
-shot 04_srt_en_directo
-wait $FF
-probe $OUT/srt.ts SRT_CALLER && echo "[SRT_CALLER] OK" | tee -a $R || { echo "[SRT_CALLER] FALLO" | tee -a $R; OK=1; }
-cmd --es abp_cmd stop
-sleep 3
+  # RTSP: el teléfono es servidor; FFmpeg se conecta por TCP a través de adb forward
+  cmd --es abp_cmd start --es abp_source $SRC --es abp_protocol RTSP --ei abp_port 8554 $COMMON
+  sleep 9
+  shot ${TAG}_rtsp
+  adb forward tcp:8554 tcp:8554
+  timeout 60 ffmpeg -y -v warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 10 -c copy $OUT/${TAG}_rtsp.mkv > $OUT/${TAG}_rtsp_ffmpeg.log 2>&1
+  probe $OUT/${TAG}_rtsp.mkv ${TAG}_RTSP_TCP && echo "[${TAG}_RTSP_TCP] OK" | tee -a $R || { echo "[${TAG}_RTSP_TCP] FALLO" | tee -a $R; FAIL=1; }
+  cmd --es abp_cmd stop; sleep 3
 
-# ---------- RTP + SDP (teléfono → host 10.0.2.2:5004)
-cmd --es abp_cmd start --es abp_protocol RTP --es abp_host 10.0.2.2 --ei abp_port 5004 --ei abp_width 1280 --ei abp_height 720 --ei abp_fps 30 --ei abp_bitrate 4000 --ez abp_audio true
-sleep 8
-adb pull /sdcard/Android/data/$PKG/files/sdp/broadcastpro.sdp $OUT/broadcastpro_generado.sdp >/dev/null 2>&1
-if [ -s $OUT/broadcastpro_generado.sdp ]; then
-  # En el emulador 10.0.2.2 es el loopback del host.
-  sed 's/^c=IN IP4 .*/c=IN IP4 127.0.0.1/' $OUT/broadcastpro_generado.sdp > $OUT/rtp_host.sdp
-  timeout 40 ffmpeg -y -v warning -protocol_whitelist file,udp,rtp -i $OUT/rtp_host.sdp -t 8 -c copy $OUT/rtp.mkv > $OUT/rtp_ffmpeg.log 2>&1
-  probe $OUT/rtp.mkv RTP && echo "[RTP] OK" | tee -a $R || { echo "[RTP] FALLO" | tee -a $R; OK=1; }
-else
-  echo "[RTP] FALLO: la app no generó el SDP" | tee -a $R; OK=1
-fi
-shot 05_rtp_en_directo
-cmd --es abp_cmd stop
-sleep 2
-shot 06_detenido
+  # SRT Caller: teléfono → host (10.0.2.2:9000), FFmpeg en modo listener
+  ( timeout 70 ffmpeg -y -v warning -i "srt://0.0.0.0:9000?mode=listener&latency=200000" -t 10 -c copy $OUT/${TAG}_srt.ts > $OUT/${TAG}_srt_ffmpeg.log 2>&1 ) &
+  local FF=$!
+  sleep 2
+  cmd --es abp_cmd start --es abp_source $SRC --es abp_protocol SRT --es abp_host 10.0.2.2 --ei abp_port 9000 $COMMON
+  sleep 8
+  shot ${TAG}_srt
+  wait $FF
+  probe $OUT/${TAG}_srt.ts ${TAG}_SRT_CALLER && echo "[${TAG}_SRT_CALLER] OK" | tee -a $R || { echo "[${TAG}_SRT_CALLER] FALLO" | tee -a $R; FAIL=1; }
+  cmd --es abp_cmd stop; sleep 3
+
+  # RTP + SDP: teléfono → host (10.0.2.2:5004)
+  rm -f $OUT/broadcastpro_generado.sdp
+  cmd --es abp_cmd start --es abp_source $SRC --es abp_protocol RTP --es abp_host 10.0.2.2 --ei abp_port 5004 $COMMON
+  sleep 8
+  adb pull /sdcard/Android/data/$PKG/files/sdp/broadcastpro.sdp $OUT/${TAG}_broadcastpro_generado.sdp >/dev/null 2>&1
+  if [ -s $OUT/${TAG}_broadcastpro_generado.sdp ]; then
+    # En el emulador 10.0.2.2 es el loopback del host.
+    sed 's/^c=IN IP4 .*/c=IN IP4 127.0.0.1/' $OUT/${TAG}_broadcastpro_generado.sdp > $OUT/${TAG}_rtp_host.sdp
+    timeout 40 ffmpeg -y -v warning -protocol_whitelist file,udp,rtp -i $OUT/${TAG}_rtp_host.sdp -t 8 -c copy $OUT/${TAG}_rtp.mkv > $OUT/${TAG}_rtp_ffmpeg.log 2>&1
+    probe $OUT/${TAG}_rtp.mkv ${TAG}_RTP && echo "[${TAG}_RTP] OK" | tee -a $R || { echo "[${TAG}_RTP] FALLO" | tee -a $R; FAIL=1; }
+  else
+    echo "[${TAG}_RTP] FALLO: la app no generó el SDP (sin SPS/PPS del codificador)" | tee -a $R; FAIL=1
+  fi
+  shot ${TAG}_rtp
+  cmd --es abp_cmd stop; sleep 3
+  if [ $FAIL -ne 0 ] && [ "$REQUIRED" = 1 ]; then OK=1; fi
+  if [ $FAIL -ne 0 ] && [ "$REQUIRED" = 0 ]; then echo "   (informativo: no bloquea el resultado global)" | tee -a $R; fi
+}
+
+# 1) Señal de prueba generada por la app → codificador H.264 + AAC → salidas (obligatoria)
+run_suite test 10_senal_prueba 1
+# 2) Cámara emulada (Camera2) → mismas salidas. En emulador sin GPU puede no entregar
+#    fotogramas al codificador; se registra como informativa.
+run_suite 0 20_camara_emulada 0
+shot 30_detenido
 
 adb logcat -d > $OUT/logcat_completo.txt
 grep -E "BroadcastPro|AndroidRuntime" $OUT/logcat_completo.txt > $OUT/logcat_app.txt || true
