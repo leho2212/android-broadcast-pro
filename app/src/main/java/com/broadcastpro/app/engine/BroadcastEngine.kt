@@ -139,6 +139,7 @@ class BroadcastEngine(private val context: Context) {
             notifyChanged()
             return
         }
+        if (s is CameraEngine) adaptToCamera(s)
         source = s
         sourceMessage = "Abriendo ${s.description}…"
         try {
@@ -150,6 +151,27 @@ class BroadcastEngine(private val context: Context) {
             lastError = e.message
         }
         notifyChanged()
+    }
+
+    /**
+     * Si la cámara elegida no admite la resolución o los FPS guardados, se elige la mejor
+     * combinación real (1080p → 720p → 4K) en lugar de fallar, y se informa en el registro.
+     */
+    private fun adaptToCamera(cam: CameraEngine) {
+        val d = cam.descriptor
+        var w = settings.width; var h = settings.height; var f = settings.fps
+        if (!d.sizes.contains(w to h)) {
+            val pick = listOf(1920 to 1080, 1280 to 720, 3840 to 2160).firstOrNull { d.sizes.contains(it) && VideoEncoder.supports(it.first, it.second, 30) }
+                ?: d.sizes.firstOrNull { it.first * 9 == it.second * 16 && VideoEncoder.supports(it.first, it.second, 30) }
+                ?: d.sizes.firstOrNull()
+            if (pick != null) { w = pick.first; h = pick.second }
+        }
+        if (!d.supportsFps(f)) f = if (d.supportsFps(30)) 30 else d.fpsRanges.maxOfOrNull { it.upper } ?: 30
+        if (w != settings.width || h != settings.height || f != settings.fps) {
+            AppLog.w("${d.label} no admite ${settings.width}x${settings.height}@${settings.fps}; se usa ${w}x$h@$f")
+            settings = settings.copy(width = w, height = h, fps = f)
+            settings.save(context)
+        }
     }
 
     private val sourceListener = object : SourceListener {
@@ -200,6 +222,8 @@ class BroadcastEngine(private val context: Context) {
 
     fun startBroadcast(): String? {
         if (broadcasting) return null
+        wantSource = true
+        if (source == null) restartSource() // puede ajustar resolución/FPS a la cámara
         val s = settings
         if (s.protocol == Protocol.NDI || s.secondaryProtocol == Protocol.NDI) {
             if (!NdiSupport.isAvailable) return NdiSupport.UNAVAILABLE_REASON
@@ -209,8 +233,6 @@ class BroadcastEngine(private val context: Context) {
         if (!VideoEncoder.supports(s.width, s.height, s.fps)) {
             return "El codificador H.264 de este dispositivo no admite ${s.width}x${s.height} a ${s.fps} FPS."
         }
-        wantSource = true
-        if (source == null) restartSource()
         if (source == null) return sourceMessage ?: "No hay fuente de vídeo."
         iface = network.select(s.networkInterface)
         if (iface == null && s.protocol != Protocol.RTSP) return "No hay red local activa (Wi-Fi o Ethernet)."

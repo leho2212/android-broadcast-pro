@@ -78,6 +78,7 @@ class CameraEngine(private val context: Context, val cameraId: String) : VideoSo
     private var fpsRange: Range<Int>? = null
     @Volatile var controls = CameraControls(); private set
     @Volatile private var closed = false
+    private var sessionGeneration = 0
 
     companion object {
         fun list(context: Context): List<CameraDescriptor> {
@@ -182,14 +183,17 @@ class CameraEngine(private val context: Context, val cameraId: String) : VideoSo
         session = null
         val targets = listOfNotNull(previewSurface, encoderSurface)
         if (targets.isEmpty()) return
+        val generation = ++sessionGeneration
         try {
             dev.createCaptureSession(targets, object : CameraCaptureSession.StateCallback() {
                 override fun onConfigured(s: CameraCaptureSession) {
-                    if (closed) { s.close(); return }
+                    // Si entretanto se pidió otra sesión (cambio de superficies), esta se descarta.
+                    if (closed || generation != sessionGeneration) { s.close(); return }
                     session = s
                     applyRequest()
                 }
                 override fun onConfigureFailed(s: CameraCaptureSession) {
+                    if (generation != sessionGeneration) return
                     AppLog.e("No se pudo configurar la sesión de cámara ${targets.size} superficies")
                     listener?.onSourceError("La cámara rechazó la configuración de salida")
                 }

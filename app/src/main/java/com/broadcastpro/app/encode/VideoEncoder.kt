@@ -123,21 +123,29 @@ class VideoEncoder(
         try {
             c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         } catch (e: Exception) {
-            // Algunos codificadores rechazan claves opcionales: se reintenta con el formato mínimo.
-            AppLog.w("configure() falló con formato completo; reintento con formato básico", e)
-            format.removeKeySafe(MediaFormat.KEY_LOW_LATENCY)
-            format.removeKeySafe(MediaFormat.KEY_PROFILE)
-            format.removeKeySafe(MediaFormat.KEY_PRIORITY)
+            // Algunos codificadores rechazan claves opcionales (perfil, CBR, cabeceras en IDR,
+            // baja latencia...). Se reintenta con el formato mínimo obligatorio.
+            AppLog.w("configure() rechazó $format; reintento con formato mínimo", e)
+            val minimal = MediaFormat.createVideoFormat(MIME, width, height).apply {
+                setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+                setInteger(MediaFormat.KEY_BIT_RATE, bitrate)
+                setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+                setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, maxOf(1, gopFrames / fps))
+            }
+            bitrateMode = "por defecto"
             c.reset()
-            c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            try {
+                c.configure(minimal, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            } catch (e2: Exception) {
+                c.release()
+                throw IllegalStateException("El codificador ${info.name} rechazó ${width}x$height@$fps (${e2.javaClass.simpleName})", e2)
+            }
         }
         inputSurface = c.createInputSurface()
         c.start()
         codec = c
         AppLog.i("Codificador $codecName iniciado: ${width}x$height@$fps, ${bitrate / 1000} kbps $bitrateMode, GOP $gopFrames")
     }
-
-    private fun MediaFormat.removeKeySafe(k: String) { if (Build.VERSION.SDK_INT >= 29) removeKey(k) }
 
     private fun publishConfig(annexB: ByteArray) {
         val (s, p) = H264.findSpsPps(annexB)
