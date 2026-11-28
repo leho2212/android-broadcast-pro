@@ -10,6 +10,11 @@ on:
 permissions:
   contents: write
 
+# Una sola ejecución por rama: evita que dos compilaciones publiquen la versión preliminar a la vez.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   core-tests:
     name: Núcleo de protocolos (pruebas reales con FFmpeg)
