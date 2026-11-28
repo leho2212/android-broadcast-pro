@@ -23,7 +23,22 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-10 | **RTSP por UDP**: FFmpeg `-rtsp_transport udp`; mismo resultado que A-09 | ✅ |
 | A-11 | RTSP devuelve 404 en una ruta distinta de la configurada | ✅ |
 | A-12 | Compilación del código Android completo contra el framework de Android 15 (verificación de tipos) | ✅ |
-| A-13 | Compilación del APK con AGP en GitHub Actions + lint | ver estado de la última ejecución en *Actions* |
+| A-13 | Compilación del APK (debug y release) con AGP en GitHub Actions + lint | ✅ (ejecución 46202074839) |
+| A-14 | **App real en emulador Android 13 (API 33, x86_64)**, fuente «señal de prueba» (barras generadas por la app) → MediaCodec H.264 + AAC → **RTSP por TCP**: FFmpeg recibe H.264 1280×720 + AAC 48 kHz estéreo; 145 tramas de vídeo y 335 de audio en ~10 s | ✅ |
+| A-15 | Igual que A-14 → **SRT Caller** (libsrt en el teléfono, FFmpeg *listener* en el host): 181 tramas de vídeo y 466 de audio; decodificación sin avisos | ✅ |
+| A-16 | Igual que A-14 → **RTP/UDP con el SDP que genera la app**: 184 tramas de vídeo y 333 de audio | ✅ |
+| A-17 | Cámara emulada (Camera2) → codificador en el emulador | ❌ informativa (ver nota) |
+
+Notas sobre A-14 a A-17 (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
+`resultados-ci`: capturas, ffprobe, SDP generado y logcat):
+- En RTSP y RTP, `ffmpeg -f null` muestra entre 7 y 10 avisos *«non monotonically increasing dts»*: son marcas de tiempo
+  repetidas al redondear a milisegundos en el archivo MKV de captura, no errores de decodificación de la imagen.
+  Con el codificador por software del emulador el ritmo de tramas no es regular; se revisará con el codificador
+  por hardware de un teléfono real.
+- A-17: en el emulador la vista previa de la cámara funciona, pero el HAL de cámara emulado no entrega búferes a la
+  superficie del codificador («Can't dequeue next output buffer»). Es una limitación conocida del emulador sin GPU;
+  la ruta cámara → codificador **queda pendiente de validación física** y no se da por buena.
+- Este emulador no es un teléfono real: no valida rendimiento, temperatura, 4K, 60 FPS ni recepción en vMix.
 
 Los informes HTML/XML de cada ejecución se publican como artefacto `informe-pruebas-nucleo`.
 

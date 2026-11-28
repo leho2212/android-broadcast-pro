@@ -79,6 +79,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
+          prerelease: ${{ contains(github.ref_name, '-') }}
+          body: |
+            APK compilado por GitHub Actions. Firmado con clave de depuración salvo que se configuren los secretos ABP_KEYSTORE_*.
+            Verificado en emulador (RTSP, SRT y RTP recibidos por FFmpeg). Pendiente de validación física: cámara real, USB UVC, vMix, 4K y 60 FPS.
+            Ver docs/PLAN_DE_PRUEBAS.md.
 
   e2e-emulador:
     name: Extremo a extremo en emulador (RTSP, SRT, RTP → FFmpeg)
