@@ -82,7 +82,7 @@ jobs:
           gh release delete ultima-compilacion --cleanup-tag -y || true
           gh release create ultima-compilacion dist/* --prerelease --latest=false \
             --target "$GITHUB_SHA" --title "Última compilación (${GITHUB_SHA::7})" \
-            --notes "APK compilado automáticamente desde main (${GITHUB_SHA::7}). Firmado con clave de depuración salvo que se configuren los secretos ABP_KEYSTORE_*. Verificado en emulador: RTSP, SRT y RTP recibidos por FFmpeg. Pendiente de validación física: cámara real, USB UVC, vMix, 4K y 60 FPS. Ver docs/PLAN_DE_PRUEBAS.md."
+            --notes "APK compilado automáticamente desde main (${GITHUB_SHA::7}). Firmado con clave de depuración salvo que se configuren los secretos ABP_KEYSTORE_*. Resultado de la prueba en emulador de esta compilación: ver la pestaña Actions. Pendiente de validación física: cámara real, USB UVC, vMix, 4K y 60 FPS. Ver docs/PLAN_DE_PRUEBAS.md."
       - name: Publicar versión (solo etiquetas v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
