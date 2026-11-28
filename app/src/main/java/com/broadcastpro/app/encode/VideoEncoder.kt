@@ -102,7 +102,7 @@ class VideoEncoder(
         }
         val c = MediaCodec.createByCodecName(info.name)
         codecName = info.name + if (isHardware(info)) " (hardware)" else " (software)"
-        c.setCallback(object : MediaCodec.Callback() {
+        val callback = object : MediaCodec.Callback() {
             override fun onInputBufferAvailable(codec: MediaCodec, index: Int) {}
             override fun onOutputBufferAvailable(codec: MediaCodec, index: Int, bi: MediaCodec.BufferInfo) {
                 try { handleOutput(codec, index, bi) } catch (e: Exception) { AppLog.e("Salida de vídeo", e) }
@@ -120,7 +120,8 @@ class VideoEncoder(
                     publishConfig(a + b)
                 }
             }
-        }, handler)
+        }
+        c.setCallback(callback, handler)
         try {
             c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
         } catch (e: Exception) {
@@ -135,6 +136,9 @@ class VideoEncoder(
             }
             bitrateMode = "por defecto"
             c.reset()
+            // reset() devuelve el códec al estado inicial y elimina el modo asíncrono:
+            // hay que registrar de nuevo el callback antes de configure().
+            c.setCallback(callback, handler)
             try {
                 c.configure(minimal, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
             } catch (e2: Exception) {
