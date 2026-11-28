@@ -11,7 +11,7 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 | Estado | Mensajes de cada salida y de la fuente |
 | ● INICIAR TRANSMISIÓN | Arranca codificador, audio y salida(s) |
 | ■ DETENER TRANSMISIÓN | Detiene todo y libera la red |
-| CAMBIAR FUENTE | Lista cámaras (trasera, frontal, otras lentes, externas) y capturadoras USB. En directo cambia la fuente sin cortar la salida (misma resolución) |
+| CAMBIAR FUENTE | Lista cámaras (trasera, frontal, otras lentes, externas), capturadoras USB y la **señal de prueba** (barras de color con hora y contador de fotogramas, útil para ajustar vMix y medir latencia). En directo cambia la fuente sin cortar la salida (misma resolución) |
 | CONFIGURACIÓN | Destinos, SRT, RTSP, audio, red, salida simultánea, registro |
 | Protocolo y destino | SRT, RTP/UDP + SDP, servidor RTSP (NDI aparece como no disponible) |
 | Calidad | Resolución (720p/1080p/4K), FPS (25/30/50/60) y bitrate. **Solo se listan combinaciones que la cámara y el codificador del teléfono declaran soportar** |

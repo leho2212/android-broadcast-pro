@@ -10,16 +10,16 @@ mkdir -p $OUT
 R=$OUT/RESUMEN.txt
 : > $R
 
-shot() { adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
-cmd() { adb shell am start -n $ACT "$@" >/dev/null; }
+shot() { timeout -k 3 20 adb exec-out screencap -p > "$OUT/$1.png" 2>/dev/null || true; }
+cmd() { timeout -k 3 20 adb shell am start -n $ACT "$@" >/dev/null; }
 probe() { # $1 archivo, $2 nombre
   local f=$1 n=$2
   if [ ! -s "$f" ]; then echo "[$n] FALLO: no se recibió nada" | tee -a $R; return 1; fi
-  ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,sample_rate,channels,start_time -of compact "$f" > "$OUT/${n}_ffprobe.txt" 2>&1
+  timeout -k 5 30 ffprobe -v error -show_entries stream=codec_name,codec_type,width,height,sample_rate,channels,start_time -of compact "$f" > "$OUT/${n}_ffprobe.txt" 2>&1
   local v a
-  v=$(ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$f" 2>/dev/null | head -1)
-  a=$(ffprobe -v error -select_streams a:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$f" 2>/dev/null | head -1)
-  ffmpeg -v error -i "$f" -f null - > "$OUT/${n}_errores_decodificacion.txt" 2>&1
+  v=$(timeout -k 5 30 ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$f" 2>/dev/null | head -1)
+  a=$(timeout -k 5 30 ffprobe -v error -select_streams a:0 -count_packets -show_entries stream=nb_read_packets -of csv=p=0 "$f" 2>/dev/null | head -1)
+  timeout -k 5 60 ffmpeg -nostdin -v error -i "$f" -f null - > "$OUT/${n}_errores_decodificacion.txt" 2>&1
   local e; e=$(wc -l < "$OUT/${n}_errores_decodificacion.txt")
   echo "[$n] vídeo=${v:-0} paquetes, audio=${a:-0} paquetes, líneas de error al decodificar=$e" | tee -a $R
   sed 's/^/    /' "$OUT/${n}_ffprobe.txt" | tee -a $R
@@ -46,12 +46,12 @@ run_suite() {
   sleep 9
   shot ${TAG}_rtsp
   adb forward tcp:8554 tcp:8554
-  timeout 60 ffmpeg -y -v warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 10 -c copy $OUT/${TAG}_rtsp.mkv > $OUT/${TAG}_rtsp_ffmpeg.log 2>&1
+  timeout -k 5 60 ffmpeg -nostdin -y -v warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 10 -c copy $OUT/${TAG}_rtsp.mkv > $OUT/${TAG}_rtsp_ffmpeg.log 2>&1
   probe $OUT/${TAG}_rtsp.mkv ${TAG}_RTSP_TCP && echo "[${TAG}_RTSP_TCP] OK" | tee -a $R || { echo "[${TAG}_RTSP_TCP] FALLO" | tee -a $R; FAIL=1; }
   cmd --es abp_cmd stop; sleep 3
 
   # SRT Caller: teléfono → host (10.0.2.2:9000), FFmpeg en modo listener
-  ( timeout 70 ffmpeg -y -v warning -i "srt://0.0.0.0:9000?mode=listener&latency=200000" -t 10 -c copy $OUT/${TAG}_srt.ts > $OUT/${TAG}_srt_ffmpeg.log 2>&1 ) &
+  ( timeout -k 5 70 ffmpeg -nostdin -y -v warning -i "srt://0.0.0.0:9000?mode=listener&latency=200000" -t 10 -c copy $OUT/${TAG}_srt.ts > $OUT/${TAG}_srt_ffmpeg.log 2>&1 ) &
   local FF=$!
   sleep 2
   cmd --es abp_cmd start --es abp_source $SRC --es abp_protocol SRT --es abp_host 10.0.2.2 --ei abp_port 9000 $COMMON
@@ -65,11 +65,11 @@ run_suite() {
   rm -f $OUT/broadcastpro_generado.sdp
   cmd --es abp_cmd start --es abp_source $SRC --es abp_protocol RTP --es abp_host 10.0.2.2 --ei abp_port 5004 $COMMON
   sleep 8
-  adb pull /sdcard/Android/data/$PKG/files/sdp/broadcastpro.sdp $OUT/${TAG}_broadcastpro_generado.sdp >/dev/null 2>&1
+  timeout -k 3 20 adb pull /sdcard/Android/data/$PKG/files/sdp/broadcastpro.sdp $OUT/${TAG}_broadcastpro_generado.sdp >/dev/null 2>&1
   if [ -s $OUT/${TAG}_broadcastpro_generado.sdp ]; then
     # En el emulador 10.0.2.2 es el loopback del host.
     sed 's/^c=IN IP4 .*/c=IN IP4 127.0.0.1/' $OUT/${TAG}_broadcastpro_generado.sdp > $OUT/${TAG}_rtp_host.sdp
-    timeout 40 ffmpeg -y -v warning -protocol_whitelist file,udp,rtp -i $OUT/${TAG}_rtp_host.sdp -t 8 -c copy $OUT/${TAG}_rtp.mkv > $OUT/${TAG}_rtp_ffmpeg.log 2>&1
+    timeout -k 5 40 ffmpeg -nostdin -y -v warning -protocol_whitelist file,udp,rtp -i $OUT/${TAG}_rtp_host.sdp -t 8 -c copy $OUT/${TAG}_rtp.mkv > $OUT/${TAG}_rtp_ffmpeg.log 2>&1
     probe $OUT/${TAG}_rtp.mkv ${TAG}_RTP && echo "[${TAG}_RTP] OK" | tee -a $R || { echo "[${TAG}_RTP] FALLO" | tee -a $R; FAIL=1; }
   else
     echo "[${TAG}_RTP] FALLO: la app no generó el SDP (sin SPS/PPS del codificador)" | tee -a $R; FAIL=1
