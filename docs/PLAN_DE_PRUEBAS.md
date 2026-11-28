@@ -1,0 +1,65 @@
+# Plan de pruebas y resultados
+
+Leyenda: **✅ Realizada** (con evidencia verificable) · **⏳ Pendiente de validación física** (requiere teléfono,
+capturadora o vMix, que no existen en el entorno de desarrollo) · **— No aplica en v1.0**.
+
+## A. Pruebas realizadas (automáticas, reproducibles)
+
+Se ejecutan en cada `push` en GitHub Actions (trabajo «Núcleo de protocolos») y localmente con
+`./gradlew -p broadcast-core test`. Material: H.264 1280×720 30 fps (perfil High, sin B-frames, GOP 30) y
+AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como receptor** por la red local (127.0.0.1).
+
+| ID | Prueba | Resultado |
+|---|---|---|
+| A-01 | División Annex B (códigos de 3 y 4 bytes) | ✅ |
+| A-02 | AudioSpecificConfig AAC-LC (48 kHz/2ch = `11 90`, 44,1 kHz = `12 10`) | ✅ |
+| A-03 | Cabecera ADTS idéntica a la de FFmpeg | ✅ |
+| A-04 | CRC-32/MPEG-2 (vector `123456789` → `0376E6E7`) | ✅ |
+| A-05 | Lectura de resolución y `profile-level-id` desde el SPS real (1280×720, `64001F`) | ✅ |
+| A-06 | **MPEG-TS** (contenedor de SRT): ffprobe detecta H.264 1280×720 + AAC 48 kHz; 240/240 tramas de vídeo y 376/376 de audio; decodificación completa **sin errores**; desfase inicial A/V 0,0 s | ✅ |
+| A-07 | Bloques TS de 1316 bytes (7 × 188) por datagrama | ✅ |
+| A-08 | **RTP/UDP + SDP**: FFmpeg recibe con el SDP generado; H.264 1280×720 + AAC; 181 tramas de vídeo en 6 s; sin errores de decodificación; desfase A/V 0,0 s | ✅ |
+| A-09 | **RTSP por TCP intercalado**: FFmpeg `-rtsp_transport tcp`; H.264 + AAC; 150 tramas en 5 s; sin errores; desfase A/V 0,0 s | ✅ |
+| A-10 | **RTSP por UDP**: FFmpeg `-rtsp_transport udp`; mismo resultado que A-09 | ✅ |
+| A-11 | RTSP devuelve 404 en una ruta distinta de la configurada | ✅ |
+| A-12 | Compilación del código Android completo contra el framework de Android 15 (verificación de tipos) | ✅ |
+| A-13 | Compilación del APK con AGP en GitHub Actions + lint | ver estado de la última ejecución en *Actions* |
+
+Los informes HTML/XML de cada ejecución se publican como artefacto `informe-pruebas-nucleo`.
+
+Limitaciones de estas pruebas: usan 127.0.0.1 (sin pérdidas reales de red), FFmpeg como receptor (no vMix) y
+material generado por libx264 (no por el codificador del teléfono). SRT no se prueba aquí porque `libsrtdroid.so`
+solo existe para Android; sí se prueba su contenedor MPEG-TS (A-06, A-07).
+
+## B. Pruebas pendientes de validación física
+
+Registrar para cada una: modelo de teléfono, versión de Android, red, resultado, captura de las estadísticas de la app.
+
+| ID | Prueba | Criterio de aceptación | Estado |
+|---|---|---|---|
+| P-01 | Cámara trasera → SRT (Caller) → vMix | Imagen y audio estables 10 min, sin pérdidas visibles | ⏳ |
+| P-02 | Cámara trasera → SRT (Listener y Rendezvous) → vMix | Conecta y mantiene 10 min | ⏳ |
+| P-03 | Cámara trasera → RTSP (UDP y TCP) → vMix | Conecta; reconecta tras cerrar/abrir la entrada en vMix | ⏳ |
+| P-04 | Cámara trasera → RTP + SDP → vMix | Verificar si vMix abre el SDP; si no, documentar y usar FFmpeg | ⏳ |
+| P-05 | Cámara trasera → NDI | — No incluido en v1.0 | — |
+| P-06 | Cámara frontal con SRT, RTSP y RTP | Imagen correcta (sin espejo en la salida) | ⏳ |
+| P-07 | Capturadora USB (HDMI) con SRT, RTSP y RTP | Detección, modos listados, vista previa y salida | ⏳ |
+| P-08 | Desconectar y reconectar la capturadora en directo | La salida sigue y la imagen vuelve sola | ⏳ |
+| P-09 | Audio integrado | Vúmetro responde; audio limpio en vMix | ⏳ |
+| P-10 | Audio externo USB (micrófono y audio de la capturadora) | Se selecciona y llega a vMix | ⏳ |
+| P-11 | 720p30 y 1080p30 | Bitrate real ≈ configurado; sin tramas descartadas en LAN | ⏳ |
+| P-12 | 1080p60 / 4K30 (si el equipo los ofrece) | 30 min sin caídas de FPS ni protección térmica | ⏳ |
+| P-13 | Estabilidad 3 h (1080p30 SRT) | Sin cortes; deriva A/V < 1 fotograma al final | ⏳ |
+| P-14 | Pérdida de conexión (apagar Wi-Fi 30 s, desconectar cable) | SRT reconecta solo; RTSP permite reconectar | ⏳ |
+| P-15 | Sincronía A/V con claqueta (palmada o vídeo de sincronía) al inicio y tras 1 h | Desfase < 40 ms y constante | ⏳ |
+| P-16 | Temperatura (registrar estado térmico cada 15 min) | Sin parada por emergencia a 1080p30 | ⏳ |
+| P-17 | Consumo de batería (1 h sin cargar) | Registrar % consumido | ⏳ |
+| P-18 | Segundo plano y pantalla apagada 30 min | La transmisión continúa | ⏳ |
+| P-19 | Salida simultánea RTP + SRT | Ambas reciben; sin tramas descartadas | ⏳ |
+| P-20 | Cambio de fuente en directo (trasera ↔ USB) | La salida no se corta | ⏳ |
+
+## C. Hoja de resultados físicos
+
+| Fecha | Equipo / Android | Prueba | Resultado | Observaciones |
+|---|---|---|---|---|
+| | | | | |

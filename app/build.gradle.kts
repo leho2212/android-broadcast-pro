@@ -54,7 +54,15 @@ android {
 dependencies {
     implementation("com.broadcastpro:broadcast-core")
     // SRT: libsrt precompilado + enlace Kotlin (Apache-2.0 / MPL-2.0)
-    implementation("io.github.thibaultbee.srtdroid:srtdroid-core:1.10.1")
+    // 1.10.0: la 1.10.1 exige compileSdk 37 (AAR metadata).
+    implementation("io.github.thibaultbee.srtdroid:srtdroid-core:1.10.0")
     // USB UVC: libuvc/libusb + UVCCamera (Apache-2.0)
     implementation("com.herohan:UVCAndroid:1.0.13")
+
+    // srtdroid trae androidx.core 1.17 (exige compileSdk 36); se fija la versión que
+    // usa UVCAndroid (1.13.1), compatible con compileSdk 35.
+    constraints {
+        implementation("androidx.core:core") { version { strictly("1.13.1") } }
+        implementation("androidx.core:core-ktx") { version { strictly("1.13.1") } }
+    }
 }

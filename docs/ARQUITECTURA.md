@@ -1,0 +1,91 @@
+# Arquitectura técnica
+
+## Vista general
+
+```
+ ┌──────────────┐   ┌──────────────────┐
+ │ Camera Engine│   │ USB Capture Eng. │  (fuentes: entregan a Surfaces)
+ │  (Camera2)   │   │ (UVCAndroid/UVC) │
+ └──────┬───────┘   └────────┬─────────┘
+        │ Surface de vista previa + Surface de entrada del codificador
+        ▼                    ▼
+ ┌────────────────────────────────────┐      ┌──────────────────┐
+ │ Video Encoder (MediaCodec H.264 HW)│      │ Audio Engine     │
+ │ sin B-frames, CBR, GOP, IDR a pedido│      │ AudioRecord+AAC  │
+ └──────────────┬─────────────────────┘      └────────┬─────────┘
+                │ EncodedFrame (Annex B / AAC crudo, reloj común µs)
+                ▼                                     ▼
+          ┌──────────────────────── StreamHub ────────────────────────┐
+          │  una codificación → N salidas (sin codificar dos veces)   │
+          └──────┬──────────────┬──────────────┬──────────────┬───────┘
+                 ▼              ▼              ▼              ▼
+           RTP Engine      SRT Engine     RTSP Server     NDI Engine
+         (RtpUdpOutput)   (SrtOutput +   (RtspServer)    (no incluido)
+          RFC 3550/6184/   TsMuxer)
+          3640 + SDP
+```
+
+Componentes transversales: **Network Manager** (`net/`), **Broadcast Service** (`service/`),
+**Statistics Manager** (`TransportStats` por salida + `EngineStatus`), **User Interface** (`ui/`).
+
+## Módulos y archivos
+
+| Módulo pedido | Implementación |
+|---|---|
+| Camera Engine | `app/.../capture/CameraEngine.kt` |
+| USB Capture Engine | `app/.../capture/UsbCaptureEngine.kt` |
+| Video Encoder | `app/.../encode/VideoEncoder.kt`, `MediaClock.kt` |
+| Audio Engine | `app/.../audio/AudioEngine.kt` |
+| NDI Engine | `app/.../output/NdiOutput.kt` (detección; sin SDK) |
+| SRT Engine | `app/.../output/SrtOutput.kt` + `broadcast-core/.../ts/TsMuxer.kt` |
+| RTP Engine | `broadcast-core/.../rtp/*` |
+| RTSP Server | `broadcast-core/.../rtsp/RtspServer.kt` |
+| Network Manager | `app/.../net/NetworkManager.kt` |
+| Broadcast Service | `app/.../service/BroadcastService.kt` |
+| Statistics Manager | `broadcast-core/.../stats/TransportStats.kt`, `engine/BroadcastEngine.status()` |
+| User Interface | `app/.../ui/*` |
+| Orquestación | `app/.../engine/BroadcastEngine.kt` |
+
+## Decisiones técnicas (Fase 1)
+
+| Tema | Decisión | Motivo |
+|---|---|---|
+| Lenguaje / SDK | Kotlin, minSdk 26, target/compileSdk 35 | Camera2 y MediaCodec modernos; requisitos actuales de Google Play |
+| Núcleo de protocolos | Módulo Kotlin/JVM puro `broadcast-core` | Se prueba en cualquier PC/CI con FFmpeg como receptor real, sin teléfono |
+| SRT | `srtdroid-core` 1.10.0 (libsrt precompilado, Maven Central) | Biblioteca mantenida, sin necesidad de compilar libsrt con el NDK |
+| Contenedor SRT | MPEG-TS propio (H.264 + AAC ADTS, PCR, PAT/PMT) | Formato estándar que esperan los receptores SRT (vMix, FFmpeg, OBS) |
+| USB UVC | `com.herohan:UVCAndroid` 1.0.13 (libuvc/libusb, sin root) | Mantenida, publicada en Maven Central, compatible con Android 14/15 |
+| Cámaras USB nativas | Camera2 `LENS_FACING_EXTERNAL` | Android 14+ en algunos equipos expone webcams UVC por Camera2 |
+| RTSP | Servidor propio (RFC 2326) | Sin dependencias; control total de sesiones, TCP intercalado y UDP |
+| GStreamer/FFmpeg en Android | Descartados | Aumentan mucho el tamaño y la complejidad; MediaCodec ya da H.264/AAC por hardware |
+| NDI | No incluido (decisión del cliente) | Licencia del SDK, NDK y conversión a vídeo sin comprimir; ver GUIA_NDI.md |
+
+## Flujo de tiempo y sincronización A/V
+
+* Todas las marcas de tiempo se expresan en **µs del reloj monotónico** (`System.nanoTime`).
+* Vídeo: la marca del sensor (CLOCK_MONOTONIC o CLOCK_BOOTTIME según el fabricante) se convierte
+  al reloj común en la primera trama (`MediaClock.SourceAligner`).
+* Audio: la marca se calcula con el **número de muestras** leídas, anclado con
+  `AudioRecord.getTimestamp()`. Cada 5 s se mide la deriva y se corrige si supera 10 ms.
+* RTP/RTSP envían **RTCP Sender Reports** (NTP ↔ RTP) cada segundo para que el receptor alinee audio y vídeo.
+* MPEG-TS usa el mismo reloj para PTS (90 kHz) y PCR.
+
+## Robustez
+
+* Cada salida tiene su **cola e hilo propios**; si se congestiona, descarta hasta el siguiente IDR (nunca envía P sin referencia) y pide un fotograma clave.
+* Fuente: reintento automático cada 2 s tras desconexión; capturadora USB se reabre al reconectarse.
+* SRT: reconexión con espera progresiva (0,5 → 5 s), reinicio del TS e IDR inmediato.
+* RTSP: sesiones con tiempo de espera de 60 s (renovado por peticiones RTSP o RTCP RR); clientes lentos por TCP se resincronizan en IDR.
+* Codificador: si MediaCodec falla, se reconstruye la cadena completa.
+
+## Cómo añadir un protocolo nuevo
+
+1. Crear una clase que extienda `BaseSink` (o implemente `OutputSink`) y empaquete `EncodedFrame` en el formato del protocolo.
+2. Añadir el valor a `Protocol` (`settings/StreamSettings.kt`) y su validación.
+3. Añadir el caso en `BroadcastEngine.createOutput()` y los campos en `SettingsActivity`.
+No hay que tocar la captura, la codificación ni la interfaz principal.
+
+## Transmisiones simultáneas
+
+`StreamHub` reparte la misma codificación a varias salidas. La v1.0 permite una salida principal y una
+secundaria (p. ej. RTP + SRT o RTSP + SRT), solo si el equipo tiene ≥ 4 GB de RAM y ≥ 6 núcleos.
