@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Clase USB 14 = Video (UVC). Incluye capturadoras HDMI-USB y webcams UVC. -->
+    <usb-device class="14" />
+    <!-- Dispositivos compuestos (clase 239, IAD), típico de capturadoras con audio -->
+    <usb-device class="239" subclass="2" />
+</resources>

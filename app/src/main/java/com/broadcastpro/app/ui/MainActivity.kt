@@ -1,0 +1,577 @@
+package com.broadcastpro.app.ui
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.content.pm.PackageManager
+import android.hardware.camera2.CaptureRequest
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.view.Gravity
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.Spinner
+import android.widget.TextView
+import android.widget.Toast
+import com.broadcastpro.app.capture.CameraControls
+import com.broadcastpro.app.capture.CameraEngine
+import com.broadcastpro.app.capture.UsbCaptureEngine
+import com.broadcastpro.app.encode.VideoEncoder
+import com.broadcastpro.app.engine.EngineStatus
+import com.broadcastpro.app.engine.Tally
+import com.broadcastpro.app.output.NdiSupport
+import com.broadcastpro.app.service.BroadcastService
+import com.broadcastpro.app.settings.Protocol
+import com.broadcastpro.app.settings.SourceRef
+import com.broadcastpro.app.settings.SrtMode
+import com.broadcastpro.app.settings.StreamSettings
+import com.broadcastpro.core.output.SinkState
+
+/**
+ * Pantalla principal estilo consola de producción: vista previa con tally, selección
+ * de fuente y protocolo, parámetros de calidad, estado, vúmetro y estadísticas reales.
+ */
+class MainActivity : Activity() {
+    private var service: BroadcastService? = null
+    private val ui = Handler(Looper.getMainLooper())
+    private lateinit var surfaceView: SurfaceView
+    private lateinit var previewFrame: AspectFrame
+    private lateinit var overlayTally: TextView
+    private lateinit var overlayInfo: TextView
+    private lateinit var lampLive: TallyLamp
+    private lateinit var lampConnected: TallyLamp
+    private lateinit var lampDisconnected: TallyLamp
+    private lateinit var lampError: TallyLamp
+    private lateinit var statusText: TextView
+    private lateinit var statsText: TextView
+    private lateinit var destinationText: TextView
+    private lateinit var meter: AudioMeterView
+    private lateinit var muteButton: TextView
+    private lateinit var startButton: View
+    private lateinit var stopButton: View
+    private lateinit var qualityBox: LinearLayout
+    private lateinit var protocolBox: LinearLayout
+    private lateinit var cameraControlsBox: LinearLayout
+    private lateinit var sdpButton: View
+    private var surfaceReady = false
+    private var lastQualityKey = ""
+
+    companion object { private const val REQ_PERMS = 10; private const val REQ_SAVE_SDP = 11 }
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            val s = (binder as BroadcastService.LocalBinder).service
+            service = s
+            s.statusListener = { refresh() }
+            if (surfaceReady) s.engine.setPreviewSurface(surfaceView.holder.surface)
+            if (hasPermissions()) s.engine.startPreview()
+            rebuildQuality(); rebuildProtocol(); rebuildCameraControls()
+            refresh()
+        }
+        override fun onServiceDisconnected(name: ComponentName?) { service = null }
+    }
+
+    private val engine get() = service?.engine
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.decorView.setBackgroundColor(Palette.BG)
+        setContentView(buildLayout())
+        requestPermissionsIfNeeded()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        bindService(Intent(this, BroadcastService::class.java), connection, Context.BIND_AUTO_CREATE)
+        ui.post(ticker)
+    }
+
+    override fun onStop() {
+        ui.removeCallbacks(ticker)
+        service?.statusListener = null
+        // Sin transmisión, se libera la cámara al salir; en directo sigue en segundo plano.
+        if (service?.engine?.isBroadcasting != true) service?.engine?.stopPreview()
+        unbindService(connection)
+        service = null
+        super.onStop()
+    }
+
+    private val ticker = object : Runnable {
+        override fun run() { refresh(); ui.postDelayed(this, 500) }
+    }
+
+    // ----------------------------------------------------------------- permisos
+
+    private fun hasPermissions() = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    private fun requestPermissionsIfNeeded() {
+        val perms = mutableListOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)
+        if (Build.VERSION.SDK_INT >= 33) perms.add(Manifest.permission.POST_NOTIFICATIONS)
+        val missing = perms.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+        if (missing.isNotEmpty()) requestPermissions(missing.toTypedArray(), REQ_PERMS)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (hasPermissions()) { engine?.startPreview(); rebuildQuality(); rebuildCameraControls() }
+        else Toast.makeText(this, "Sin permiso de cámara solo se pueden usar capturadoras USB.", Toast.LENGTH_LONG).show()
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            Toast.makeText(this, "Sin permiso de micrófono la transmisión será sin audio.", Toast.LENGTH_LONG).show()
+    }
+
+    // ------------------------------------------------------------------ diseño
+
+    private fun buildLayout(): View {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setBackgroundColor(Palette.BG)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        // Columna izquierda: vista previa + controles de cámara
+        val left = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        previewFrame = AspectFrame(this).apply { background = rounded(0xFF000000.toInt(), dp(6).toFloat(), 1) }
+        surfaceView = SurfaceView(this)
+        surfaceView.holder.addCallback(object : SurfaceHolder.Callback {
+            override fun surfaceCreated(h: SurfaceHolder) {}
+            override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) {
+                surfaceReady = true
+                engine?.setPreviewSurface(h.surface)
+            }
+            override fun surfaceDestroyed(h: SurfaceHolder) {
+                surfaceReady = false
+                engine?.setPreviewSurface(null)
+            }
+        })
+        previewFrame.addView(surfaceView, FrameLayout.LayoutParams(-1, -1))
+        overlayTally = label("PREVIEW", 14f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(dp(10), dp(4), dp(10), dp(4)); background = rounded(Palette.OFF, dp(4).toFloat())
+        }
+        previewFrame.addView(overlayTally, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(8), dp(8), 0, 0) })
+        overlayInfo = label("", 11f, Palette.TEXT).apply { setShadowLayer(3f, 0f, 0f, 0xFF000000.toInt()) }
+        previewFrame.addView(overlayInfo, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(8), 0, 0, dp(6)) })
+        left.addView(previewFrame, lp(-1, 0, 1f))
+        cameraControlsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        left.addView(ScrollView(this).apply { addView(cameraControlsBox) }, lp(-1, dp(120), 0f, dp(6)))
+        root.addView(left, LinearLayout.LayoutParams(0, -1, 1.7f))
+
+        // Columna derecha: consola
+        val right = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(8), 0, 0, 0) }
+        val scroll = ScrollView(this)
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        scroll.addView(col)
+
+        val tallyRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        lampLive = TallyLamp(this, "LIVE", Palette.LIVE)
+        lampConnected = TallyLamp(this, "CONNECTED", Palette.CONNECTED)
+        lampDisconnected = TallyLamp(this, "DISCONNECTED", Palette.WARN)
+        lampError = TallyLamp(this, "ERROR", Palette.ERROR)
+        for (l in listOf(lampLive, lampConnected, lampDisconnected, lampError)) tallyRow.addView(l, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+        col.addView(tallyRow)
+
+        val statusPanel = panel()
+        statusText = label("", 12f)
+        statusPanel.addView(statusText)
+        col.addView(statusPanel, lp(top = dp(6)))
+
+        startButton = consoleButton("● INICIAR TRANSMISIÓN", Palette.LIVE) { onStart_() }
+        stopButton = consoleButton("■ DETENER TRANSMISIÓN", Palette.OFF) { onStop_() }
+        col.addView(startButton, lp(top = dp(6)))
+        col.addView(stopButton, lp(top = dp(4)))
+        val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        row.addView(consoleButton("CAMBIAR FUENTE", Palette.PANEL_2) { chooseSource() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+        row.addView(consoleButton("CONFIGURACIÓN", Palette.PANEL_2) { startActivity(Intent(this, SettingsActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
+        col.addView(row, lp(top = dp(4)))
+
+        col.addView(sectionTitle("Protocolo y destino"))
+        protocolBox = panel()
+        col.addView(protocolBox)
+
+        col.addView(sectionTitle("Calidad"))
+        qualityBox = panel()
+        col.addView(qualityBox)
+
+        col.addView(sectionTitle("Audio"))
+        val audioPanel = panel()
+        meter = AudioMeterView(this)
+        audioPanel.addView(meter, lp(-1, dp(16)))
+        val audioRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        muteButton = consoleButton("SILENCIAR", Palette.PANEL_2) {
+            val e = engine ?: return@consoleButton
+            e.setMuted(!(e.status().audioMuted))
+        }
+        audioRow.addView(muteButton, LinearLayout.LayoutParams(-2, -2))
+        val gain = SeekBar(this).apply {
+            max = 200
+            progress = (StreamSettings.load(this@MainActivity).audioGain * 100).toInt()
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) { if (fromUser) engine?.setGain(p / 100f) }
+                override fun onStartTrackingTouch(sb: SeekBar?) {}
+                override fun onStopTrackingTouch(sb: SeekBar?) {}
+            })
+        }
+        audioRow.addView(label("Volumen", 12f, Palette.MUTED).apply { setPadding(dp(8), 0, dp(4), 0) })
+        audioRow.addView(gain, LinearLayout.LayoutParams(0, -2, 1f))
+        audioPanel.addView(audioRow, lp(top = dp(4)))
+        col.addView(audioPanel)
+
+        col.addView(sectionTitle("Red y estadísticas"))
+        val statsPanel = panel()
+        statsText = label("", 12f).apply { typeface = android.graphics.Typeface.MONOSPACE }
+        statsPanel.addView(statsText)
+        sdpButton = consoleButton("GUARDAR / COMPARTIR SDP", Palette.ACCENT) { sdpActions() }
+        statsPanel.addView(sdpButton, lp(top = dp(6)))
+        col.addView(statsPanel)
+
+        right.addView(scroll, lp(-1, -1))
+        root.addView(right, LinearLayout.LayoutParams(0, -1, 1f))
+        return root
+    }
+
+    // -------------------------------------------------------------- secciones
+
+    private fun currentSettings() = engine?.settings ?: StreamSettings.load(this)
+
+    private fun rebuildProtocol() {
+        protocolBox.removeAllViews()
+        val s = currentSettings()
+        val protocols = Protocol.values().toList()
+        val sp = spinner(protocols, protocols.indexOf(s.protocol),
+            { p -> if (p == Protocol.NDI && !NdiSupport.isAvailable) "NDI (no disponible en esta compilación)" else p.label }) { i ->
+            val p = protocols[i]
+            if (p == Protocol.NDI && !NdiSupport.isAvailable) {
+                Toast.makeText(this, NdiSupport.UNAVAILABLE_REASON, Toast.LENGTH_LONG).show()
+                rebuildProtocol(); return@spinner
+            }
+            if (engine?.isBroadcasting == true) {
+                Toast.makeText(this, "Detén la transmisión para cambiar de protocolo.", Toast.LENGTH_SHORT).show()
+                rebuildProtocol(); return@spinner
+            }
+            engine?.applySettings(currentSettings().copy(protocol = p))
+            rebuildProtocol()
+        }
+        protocolBox.addView(sp, lp())
+        destinationText = label(destinationSummary(s), 12f, Palette.MUTED).apply { setPadding(0, dp(6), 0, 0) }
+        protocolBox.addView(destinationText)
+    }
+
+    private fun destinationSummary(s: StreamSettings): String {
+        fun one(p: Protocol): String = when (p) {
+            Protocol.RTP -> "RTP → ${s.rtpHost}:${s.rtpPort} (vídeo PT ${s.rtpPayloadType}), audio :${s.rtpPort + 2}"
+            Protocol.SRT -> when (s.srtMode) {
+                SrtMode.CALLER -> "SRT Caller → ${s.srtHost}:${s.srtPort}"
+                SrtMode.LISTENER -> "SRT Listener en el puerto ${s.srtPort}"
+                SrtMode.RENDEZVOUS -> "SRT Rendezvous ↔ ${s.srtHost}:${s.srtPort}"
+            } + " · latencia ${s.srtLatencyMs} ms" + if (s.srtPassphrase.isNotEmpty()) " · AES-${s.srtKeyLength * 8}" else ""
+            Protocol.RTSP -> "rtsp://${engine?.status()?.localInterface?.ipv4 ?: "<IP>"}:${s.rtspPort}/${s.rtspPath}"
+            Protocol.NDI -> "NDI «${s.ndiName}»"
+        }
+        return one(s.protocol) + (s.secondaryProtocol?.let { "\n+ simultánea: " + one(it) } ?: "")
+    }
+
+    private data class Choice(val w: Int, val h: Int, val label: String)
+
+    private fun rebuildQuality() {
+        qualityBox.removeAllViews()
+        val e = engine
+        val s = currentSettings()
+        val src = e?.currentSource
+        // Resoluciones realmente admitidas por la fuente y por el codificador.
+        val candidates = listOf(Choice(1280, 720, "720p"), Choice(1920, 1080, "1080p"), Choice(3840, 2160, "4K UHD"))
+        val res: List<Choice>
+        val fpsFor: (Choice) -> List<Int>
+        when (src) {
+            is CameraEngine -> {
+                val d = src.descriptor
+                res = candidates.filter { d.sizes.contains(it.w to it.h) && listOf(25, 30, 50, 60).any { f -> d.supportsFps(f) && VideoEncoder.supports(it.w, it.h, f) } }
+                fpsFor = { c -> listOf(25, 30, 50, 60).filter { d.supportsFps(it) && VideoEncoder.supports(c.w, c.h, it) } }
+            }
+            is UsbCaptureEngine -> {
+                val modes = src.modes
+                res = if (modes.isEmpty()) candidates.filter { it.h <= 1080 } else candidates.filter { c -> modes.any { it.width == c.w && it.height == c.h } }
+                fpsFor = { c -> modes.filter { it.width == c.w && it.height == c.h }.flatMap { it.fps }.distinct().filter { it in listOf(25, 30, 50, 60) && VideoEncoder.supports(c.w, c.h, it) }.sorted().ifEmpty { listOf(30) } }
+            }
+            else -> { res = candidates.take(2); fpsFor = { listOf(30) } }
+        }
+        if (res.isEmpty()) { qualityBox.addView(label("La fuente actual no ofrece 720p, 1080p ni 4K compatibles con el codificador.", 12f, Palette.WARN)); return }
+        val curRes = res.indexOfFirst { it.w == s.width && it.h == s.height }.let { if (it < 0) 0 else it }
+        val fpsList = fpsFor(res[curRes])
+        val curFps = fpsList.indexOf(s.fps).let { if (it < 0) fpsList.indexOf(30).coerceAtLeast(0) else it }
+        val bitrates = listOf(2000, 3000, 4500, 6000, 8000, 10000, 12000, 16000, 20000, 25000, 35000, 45000)
+        val curBr = bitrates.indexOf(s.videoBitrateKbps).let { if (it < 0) bitrates.indexOf(8000) else it }
+        val live = e?.isBroadcasting == true
+
+        fun row(title: String, v: View) {
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            r.addView(label(title, 12f, Palette.MUTED), LinearLayout.LayoutParams(dp(76), -2))
+            r.addView(v, LinearLayout.LayoutParams(0, -2, 1f))
+            qualityBox.addView(r, lp(top = dp(4)))
+        }
+        row("Resolución", spinner(res, curRes, { it.label }) { i ->
+            if (live) { Toast.makeText(this, "Detén la transmisión para cambiar la resolución.", Toast.LENGTH_SHORT).show(); rebuildQuality(); return@spinner }
+            val c = res[i]
+            val f = fpsFor(c).let { if (s.fps in it) s.fps else it.firstOrNull() ?: 30 }
+            engine?.applySettings(currentSettings().copy(width = c.w, height = c.h, fps = f, videoBitrateKbps = recommendedBitrate(c.h, f)))
+            ui.postDelayed({ rebuildQuality() }, 300)
+        }.apply { isEnabled = !live })
+        row("FPS", spinner(fpsList, curFps, { "$it fps" }) { i ->
+            if (live) { rebuildQuality(); return@spinner }
+            engine?.applySettings(currentSettings().copy(fps = fpsList[i]))
+        }.apply { isEnabled = !live })
+        row("Bitrate", spinner(bitrates, curBr, { "${it / 1000.0} Mbps" }) { i ->
+            engine?.applySettings(currentSettings().copy(videoBitrateKbps = bitrates[i]))
+            if (live) engine?.setBitrateFactor(1.0)
+        })
+        row("GOP", label("${s.gopFrames} fotogramas (${"%.1f".format(s.gopFrames.toFloat() / s.fps)} s) · ajustable en Configuración", 12f))
+        if (s.height >= 2160) qualityBox.addView(label("4K depende del codificador y de la temperatura del equipo: verifica la estabilidad antes de usarlo en directo.", 11f, Palette.WARN))
+        previewFrame.ratio = s.width.toFloat() / s.height
+        surfaceView.holder.setFixedSize(s.width, s.height)
+    }
+
+    private fun recommendedBitrate(h: Int, fps: Int): Int {
+        val base = when { h >= 2160 -> 35000; h >= 1080 -> 8000; else -> 4500 }
+        return if (fps >= 50) (base * 1.5).toInt().let { listOf(6000, 12000, 45000).first { b -> b >= it } } else base
+    }
+
+    private fun rebuildCameraControls() {
+        cameraControlsBox.removeAllViews()
+        val cam = engine?.currentSource as? CameraEngine
+        if (cam == null) {
+            cameraControlsBox.addView(label(
+                if (engine?.currentSource is UsbCaptureEngine) "Fuente USB: los controles de imagen se ajustan en la cámara o capturadora." else "",
+                12f, Palette.MUTED))
+            return
+        }
+        val d = cam.descriptor
+        fun slider(title: String, max: Int, value: Int, enabled: Boolean = true, onChange: (Int) -> Unit) {
+            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            r.addView(label(title, 12f, Palette.MUTED), LinearLayout.LayoutParams(dp(90), -2))
+            r.addView(SeekBar(this).apply {
+                this.max = max; progress = value; isEnabled = enabled
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: SeekBar?, p: Int, fromUser: Boolean) { if (fromUser) onChange(p) }
+                    override fun onStartTrackingTouch(sb: SeekBar?) {}
+                    override fun onStopTrackingTouch(sb: SeekBar?) {}
+                })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            cameraControlsBox.addView(r)
+        }
+        val c = cam.controls
+        val zr = d.zoomRange
+        slider("Zoom %.1f–%.0fx".format(zr.lower, zr.upper), 100, (((c.zoom - zr.lower) / (zr.upper - zr.lower).coerceAtLeast(0.01f)) * 100).toInt(), zr.upper > zr.lower) { p ->
+            cam.updateControls(cam.controls.copy(zoom = zr.lower + (zr.upper - zr.lower) * p / 100f))
+        }
+        if (d.supportsManualFocus) {
+            slider("Enfoque manual", 100, ((c.focusDistance / d.minFocusDistance) * 100).toInt()) { p ->
+                cam.updateControls(cam.controls.copy(autoFocus = false, focusDistance = d.minFocusDistance * p / 100f))
+            }
+        }
+        val range = d.aeCompRange
+        if (range.upper > range.lower) {
+            slider("Exposición %+.1f EV".format(c.exposureCompensation * d.aeCompStep), range.upper - range.lower, c.exposureCompensation - range.lower) { p ->
+                cam.updateControls(cam.controls.copy(exposureCompensation = range.lower + p))
+            }
+        }
+        val toggles = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun toggle(text: String, on: Boolean, enabled: Boolean = true, action: () -> Unit) {
+            toggles.addView(consoleButton(text, if (on) Palette.ACCENT else Palette.PANEL_2) { action(); ui.postDelayed({ rebuildCameraControls() }, 100) }.apply { isEnabled = enabled; textSize = 11f },
+                LinearLayout.LayoutParams(-2, -2).apply { marginEnd = dp(4) })
+        }
+        toggle("AF AUTO", c.autoFocus, d.supportsAf) { cam.updateControls(cam.controls.copy(autoFocus = true, focusLocked = false)) }
+        toggle("BLOQUEAR AF", c.focusLocked, d.supportsAf) { cam.updateControls(cam.controls.copy(autoFocus = true, focusLocked = !cam.controls.focusLocked)) }
+        toggle("BLOQ. AE", c.aeLock) { cam.updateControls(cam.controls.copy(aeLock = !cam.controls.aeLock)) }
+        toggle("BLOQ. AWB", c.awbLock) { cam.updateControls(cam.controls.copy(awbLock = !cam.controls.awbLock)) }
+        cameraControlsBox.addView(HorizontalScroll(toggles))
+        val awbNames = mapOf(
+            CaptureRequest.CONTROL_AWB_MODE_AUTO to "Balance de blancos: Auto",
+            CaptureRequest.CONTROL_AWB_MODE_DAYLIGHT to "Luz día (5500 K)",
+            CaptureRequest.CONTROL_AWB_MODE_CLOUDY_DAYLIGHT to "Nublado",
+            CaptureRequest.CONTROL_AWB_MODE_INCANDESCENT to "Incandescente (3200 K)",
+            CaptureRequest.CONTROL_AWB_MODE_FLUORESCENT to "Fluorescente",
+            CaptureRequest.CONTROL_AWB_MODE_WARM_FLUORESCENT to "Fluorescente cálido",
+            CaptureRequest.CONTROL_AWB_MODE_SHADE to "Sombra",
+            CaptureRequest.CONTROL_AWB_MODE_TWILIGHT to "Crepúsculo",
+        )
+        val modes = d.awbModes.filter { it in awbNames }
+        if (modes.size > 1) {
+            cameraControlsBox.addView(spinner(modes, modes.indexOf(c.awbMode), { awbNames[it]!! }) { i ->
+                cam.updateControls(cam.controls.copy(awbMode = modes[i]))
+            }, lp(top = dp(4)))
+        }
+    }
+
+    @Suppress("FunctionName")
+    private fun HorizontalScroll(child: View) = android.widget.HorizontalScrollView(this).apply { addView(child) }
+
+    // ---------------------------------------------------------------- acciones
+
+    private fun onStart_() {
+        val s = service ?: return
+        if (s.engine.settings.audioInput != com.broadcastpro.app.settings.AudioInput.NONE &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            s.engine.applySettings(s.engine.settings.copy(audioInput = com.broadcastpro.app.settings.AudioInput.NONE))
+            Toast.makeText(this, "Sin permiso de micrófono: se transmite sin audio.", Toast.LENGTH_LONG).show()
+        }
+        s.engine.clearError()
+        val err = s.startBroadcast()
+        if (err != null) {
+            AlertDialog.Builder(this).setTitle("No se pudo iniciar").setMessage(err).setPositiveButton("Aceptar", null).show()
+        } else if (s.engine.settings.keepScreenOn) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        rebuildQuality(); refresh()
+    }
+
+    private fun onStop_() {
+        service?.stopBroadcast()
+        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        rebuildQuality(); refresh()
+    }
+
+    private fun chooseSource() {
+        val e = engine ?: return
+        val cams = if (hasPermissions()) CameraEngine.list(this) else emptyList()
+        val usb = UsbCaptureEngine.list(this)
+        val labels = cams.map { it.label } + usb.map { "USB UVC: ${it.label}" }
+        val refs = cams.map { SourceRef(SourceRef.Type.CAMERA2, it.id) } + usb.map { SourceRef(SourceRef.Type.UVC, it.key) }
+        if (labels.isEmpty()) {
+            Toast.makeText(this, "No se detectaron cámaras ni capturadoras USB.", Toast.LENGTH_LONG).show(); return
+        }
+        AlertDialog.Builder(this)
+            .setTitle(if (e.isBroadcasting) "Cambiar fuente (en directo, misma resolución)" else "Seleccionar fuente")
+            .setItems(labels.toTypedArray()) { _, i ->
+                e.switchSource(refs[i])
+                ui.postDelayed({ rebuildQuality(); rebuildCameraControls() }, 1500)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun sdpActions() {
+        val sdp = engine?.currentSdp()
+        if (sdp == null) {
+            Toast.makeText(this, "El SDP se genera al iniciar una transmisión RTP (necesita SPS/PPS del codificador).", Toast.LENGTH_LONG).show(); return
+        }
+        AlertDialog.Builder(this).setTitle("SDP para vMix / receptor RTP").setMessage(sdp)
+            .setPositiveButton("Compartir") { _, _ ->
+                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, "broadcastpro.sdp").putExtra(Intent.EXTRA_TEXT, sdp), "Enviar SDP"))
+            }
+            .setNeutralButton("Guardar archivo…") { _, _ ->
+                startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/sdp").putExtra(Intent.EXTRA_TITLE, "broadcastpro.sdp"), REQ_SAVE_SDP)
+            }
+            .setNegativeButton("Cerrar", null).show()
+    }
+
+    @Deprecated("API de Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_SAVE_SDP && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            val sdp = engine?.currentSdp() ?: return
+            try {
+                contentResolver.openOutputStream(uri)?.use { it.write(sdp.toByteArray()) }
+                Toast.makeText(this, "SDP guardado", Toast.LENGTH_SHORT).show()
+            } catch (ex: Exception) { Toast.makeText(this, "No se pudo guardar: ${ex.message}", Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    // ------------------------------------------------------------------ estado
+
+    private fun refresh() {
+        val s = service ?: return
+        val st = s.engine.status()
+        lampLive.set(st.tally == Tally.LIVE)
+        lampConnected.set(st.tally == Tally.CONNECTED || st.tally == Tally.LIVE)
+        lampDisconnected.set(st.tally == Tally.DISCONNECTED)
+        lampError.set(st.tally == Tally.ERROR)
+        val (tallyText, tallyColor) = when (st.tally) {
+            Tally.LIVE -> "● LIVE" to Palette.LIVE
+            Tally.CONNECTED -> "CONNECTED · esperando receptor" to Palette.CONNECTED
+            Tally.DISCONNECTED -> "DISCONNECTED" to Palette.WARN
+            Tally.ERROR -> "ERROR" to Palette.ERROR
+            Tally.IDLE -> "PREVIEW" to Palette.OFF
+        }
+        overlayTally.text = tallyText
+        overlayTally.background = rounded(tallyColor, dp(4).toFloat())
+        val ss = s.engine.settings
+        overlayInfo.text = "${st.sourceDescription}\n${ss.width}x${ss.height} · ${ss.fps} fps · ${ss.videoBitrateKbps / 1000.0} Mbps" +
+            if (st.broadcasting) " · %02d:%02d:%02d".format(st.uptimeSec / 3600, st.uptimeSec / 60 % 60, st.uptimeSec % 60) else ""
+
+        startButton.isEnabled = !st.broadcasting
+        startButton.alpha = if (st.broadcasting) 0.4f else 1f
+        stopButton.isEnabled = st.broadcasting
+        stopButton.background = rounded(if (st.broadcasting) Palette.LIVE else Palette.OFF, dp(6).toFloat())
+        stopButton.alpha = if (st.broadcasting) 1f else 0.5f
+
+        statusText.text = buildString {
+            append(if (st.broadcasting) "EN TRANSMISIÓN" else "Listo para transmitir")
+            st.sourceMessage?.let { append("\nFuente: $it") }
+            for (o in st.outputs) {
+                append("\n${o.name}: ${stateLabel(o.state)}")
+                o.message?.let { append(" — $it") }
+            }
+            st.lastError?.let { append("\n⚠ $it") }
+        }
+        statusText.setTextColor(if (st.lastError != null) Palette.WARN else Palette.TEXT)
+
+        meter.muted = st.audioMuted
+        meter.setLevels(st.audioPeakDb, st.audioRmsDb)
+        muteButton.text = if (st.audioMuted) "ACTIVAR AUDIO" else "SILENCIAR"
+        muteButton.background = rounded(if (st.audioMuted) Palette.LIVE else Palette.PANEL_2, dp(6).toFloat())
+
+        statsText.text = buildString {
+            append("IP local : ${st.localInterface?.label ?: "sin red"}\n")
+            if (st.encoderInfo.isNotEmpty()) append("Códec    : ${st.encoderInfo}\n")
+            append("Audio    : ${st.audioDevice}\n")
+            for (o in st.outputs) {
+                val x = o.stats
+                append("[${o.name}] ${o.endpoint}\n")
+                append("  bitrate real ${"%.2f".format(x.bitrateBps / 1e6)} Mbps · paquetes ${x.packetsSent}\n")
+                append("  tramas ${x.framesSent} · descartadas ${x.framesDropped} · errores ${x.sendErrors}\n")
+                if (x.packetsLost >= 0) append("  perdidos ${x.packetsLost} · retransmitidos ${x.packetsRetransmitted}\n")
+                if (x.rttMs >= 0) append("  RTT ${"%.1f".format(x.rttMs)} ms · ancho de banda est. ${"%.1f".format(x.linkBandwidthMbps)} Mbps\n")
+                if (x.clients >= 0) append("  clientes ${x.clients}\n")
+                if (x.reconnects > 0) append("  reconexiones ${x.reconnects}\n")
+            }
+            append("Temp.    : ${s.thermalLabel()} · batería ${s.batteryPct}% ${if (s.charging) "(cargando)" else ""} ${"%.1f".format(s.batteryTempC)} °C")
+        }
+        sdpButton.visibility = if (st.outputs.any { it.name == "RTP" }) View.VISIBLE else View.GONE
+
+        // Reconstruye las opciones de calidad cuando cambia la fuente (p. ej. modos UVC detectados).
+        val key = st.sourceDescription + ((s.engine.currentSource as? UsbCaptureEngine)?.modes?.size ?: 0) + st.broadcasting
+        if (key != lastQualityKey) { lastQualityKey = key; rebuildQuality(); rebuildCameraControls(); rebuildProtocol() }
+    }
+
+    private fun stateLabel(s: SinkState) = when (s) {
+        SinkState.IDLE -> "inactivo"
+        SinkState.CONNECTING -> "conectando"
+        SinkState.WAITING_FOR_RECEIVER -> "esperando receptor"
+        SinkState.LIVE -> "EN DIRECTO"
+        SinkState.RECONNECTING -> "reconectando"
+        SinkState.ERROR -> "error"
+        SinkState.STOPPED -> "detenido"
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val e = engine ?: return
+        // Recoge los cambios hechos en Configuración.
+        if (!e.isBroadcasting) e.applySettings(StreamSettings.load(this))
+        rebuildProtocol(); rebuildQuality()
+    }
+}

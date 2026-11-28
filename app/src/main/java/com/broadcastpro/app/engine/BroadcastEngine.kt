@@ -1,0 +1,379 @@
+package com.broadcastpro.app.engine
+
+import android.app.ActivityManager
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.view.Surface
+import com.broadcastpro.app.audio.AudioEngine
+import com.broadcastpro.app.capture.CameraEngine
+import com.broadcastpro.app.capture.SourceListener
+import com.broadcastpro.app.capture.UsbCaptureEngine
+import com.broadcastpro.app.capture.VideoSource
+import com.broadcastpro.app.encode.MediaClock
+import com.broadcastpro.app.encode.VideoEncoder
+import com.broadcastpro.app.net.LocalInterface
+import com.broadcastpro.app.net.NetworkManager
+import com.broadcastpro.app.output.NdiSupport
+import com.broadcastpro.app.output.SrtOutput
+import com.broadcastpro.app.settings.AudioInput
+import com.broadcastpro.app.settings.Protocol
+import com.broadcastpro.app.settings.SourceRef
+import com.broadcastpro.app.settings.StreamSettings
+import com.broadcastpro.app.util.AppLog
+import com.broadcastpro.core.output.OutputSink
+import com.broadcastpro.core.output.SinkState
+import com.broadcastpro.core.output.StreamHub
+import com.broadcastpro.core.rtp.RtpUdpOutput
+import com.broadcastpro.core.rtsp.RtspServer
+import com.broadcastpro.core.stats.TransportStats
+import java.io.File
+
+/** Estado global mostrado por la interfaz y la notificación. */
+enum class Tally { IDLE, LIVE, CONNECTED, DISCONNECTED, ERROR }
+
+data class OutputStatus(val name: String, val state: SinkState, val message: String?, val endpoint: String, val stats: TransportStats.Snapshot)
+
+data class EngineStatus(
+    val previewing: Boolean,
+    val broadcasting: Boolean,
+    val tally: Tally,
+    val sourceDescription: String,
+    val sourceMessage: String?,
+    val encoderInfo: String,
+    val videoFramesEncoded: Long,
+    val outputs: List<OutputStatus>,
+    val audioPeakDb: Float,
+    val audioRmsDb: Float,
+    val audioMuted: Boolean,
+    val audioDevice: String,
+    val localInterface: LocalInterface?,
+    val lastError: String?,
+    val sdpFile: File?,
+    val uptimeSec: Long,
+)
+
+/**
+ * Orquestador: fuente de vídeo → codificador H.264 + audio AAC → StreamHub → salidas.
+ * La captura y la codificación no conocen el protocolo: cada protocolo es una
+ * implementación de OutputSink. Una única codificación alimenta una o dos salidas.
+ */
+class BroadcastEngine(private val context: Context) {
+    private val main = Handler(Looper.getMainLooper())
+    val network = NetworkManager(context)
+
+    var settings: StreamSettings = StreamSettings.load(context); private set
+    private var source: VideoSource? = null
+    private var previewSurface: Surface? = null
+    private var encoder: VideoEncoder? = null
+    private var audio: AudioEngine? = null
+    private var hub: StreamHub? = null
+    private val outputMessages = HashMap<String, String?>()
+    private var sourceMessage: String? = null
+    private var lastError: String? = null
+    private var wantSource = false
+    private var broadcasting = false
+    private var startedAtNs = 0L
+    private var iface: LocalInterface? = null
+    private var sdpFile: File? = null
+    @Volatile private var audioMuted = false
+    var onStatusChanged: (() -> Unit)? = null
+
+    // ----------------------------------------------------------------- fuente
+
+    fun applySettings(s: StreamSettings) {
+        val sourceChanged = s.source != settings.source || s.width != settings.width || s.height != settings.height || s.fps != settings.fps
+        settings = s
+        s.save(context)
+        if (sourceChanged && !broadcasting) restartSource()
+        notifyChanged()
+    }
+
+    /**
+     * Cambia la fuente (también en directo): la nueva fuente se conecta a la misma
+     * superficie del codificador, así que las salidas no se interrumpen.
+     */
+    fun switchSource(ref: SourceRef, width: Int = settings.width, height: Int = settings.height, fps: Int = settings.fps) {
+        settings = settings.copy(source = ref, width = width, height = height, fps = fps)
+        settings.save(context)
+        wantSource = true
+        restartSource()
+        encoder?.requestKeyFrame()
+    }
+
+    fun setPreviewSurface(surface: Surface?) {
+        previewSurface = surface
+        source?.setSurfaces(surface, encoder?.inputSurface)
+    }
+
+    fun startPreview() {
+        wantSource = true
+        if (source == null) restartSource()
+    }
+
+    fun stopPreview() {
+        if (broadcasting) return
+        wantSource = false
+        source?.close(); source = null
+        notifyChanged()
+    }
+
+    val currentSource: VideoSource? get() = source
+
+    private fun createSource(ref: SourceRef?): VideoSource? {
+        return when (ref?.type) {
+            SourceRef.Type.UVC -> UsbCaptureEngine.list(context).firstOrNull { it.key == ref.id }?.let { UsbCaptureEngine(context, it) }
+            SourceRef.Type.CAMERA2 -> CameraEngine(context, ref.id)
+            null -> CameraEngine.list(context).firstOrNull { !it.isFront }?.let { CameraEngine(context, it.id) }
+                ?: CameraEngine.list(context).firstOrNull()?.let { CameraEngine(context, it.id) }
+        }
+    }
+
+    private fun restartSource() {
+        source?.close()
+        source = null
+        if (!wantSource) return
+        val s = try { createSource(settings.source) } catch (e: Exception) { AppLog.e("Fuente no disponible", e); null }
+        if (s == null) {
+            sourceMessage = "Fuente no disponible. Conecta la capturadora o elige otra cámara en CAMBIAR FUENTE."
+            notifyChanged()
+            return
+        }
+        source = s
+        sourceMessage = "Abriendo ${s.description}…"
+        try {
+            s.open(settings.width, settings.height, settings.fps, sourceListener)
+            s.setSurfaces(previewSurface, encoder?.inputSurface)
+        } catch (e: Exception) {
+            AppLog.e("No se pudo abrir la fuente", e)
+            sourceMessage = e.message
+            lastError = e.message
+        }
+        notifyChanged()
+    }
+
+    private val sourceListener = object : SourceListener {
+        override fun onSourceStarted(description: String) = main.post {
+            sourceMessage = null
+            AppLog.i("Fuente activa: $description")
+            notifyChanged()
+        }.let {}
+        override fun onSourceDisconnected(reason: String) = main.post {
+            sourceMessage = "$reason. Reintentando…"
+            notifyChanged()
+            scheduleSourceRecovery()
+        }.let {}
+        override fun onSourceError(message: String) = main.post {
+            sourceMessage = message
+            lastError = message
+            notifyChanged()
+        }.let {}
+    }
+
+    /** Recupera la fuente tras una interrupción (p. ej. otra app usó la cámara). */
+    private fun scheduleSourceRecovery() {
+        main.postDelayed({
+            if (!wantSource) return@postDelayed
+            if (sourceMessage == null) return@postDelayed
+            val ref = settings.source
+            if (ref?.type == SourceRef.Type.UVC && UsbCaptureEngine.list(context).none { it.key == ref.id }) {
+                // La capturadora sigue desconectada: el motor UVC la reabre al reconectarla.
+                scheduleSourceRecovery()
+                return@postDelayed
+            }
+            AppLog.i("Intentando recuperar la fuente de vídeo")
+            restartSource()
+        }, 2000)
+    }
+
+    // ----------------------------------------------------------- transmisión
+
+    /** Comprueba si el dispositivo puede mantener dos salidas simultáneas. */
+    fun canRunSimultaneous(): Pair<Boolean, String> {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val mi = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        val gb = mi.totalMem / (1024.0 * 1024 * 1024)
+        val cores = Runtime.getRuntime().availableProcessors()
+        val ok = gb >= 3.5 && cores >= 6 && !am.isLowRamDevice
+        return ok to "RAM %.1f GB, %d núcleos%s".format(gb, cores, if (ok) "" else " (se requieren ≥ 4 GB y ≥ 6 núcleos)")
+    }
+
+    fun startBroadcast(): String? {
+        if (broadcasting) return null
+        val s = settings
+        if (s.protocol == Protocol.NDI || s.secondaryProtocol == Protocol.NDI) {
+            if (!NdiSupport.isAvailable) return NdiSupport.UNAVAILABLE_REASON
+        }
+        s.validate(s.protocol)?.let { return it }
+        s.secondaryProtocol?.let { p -> s.validate(p)?.let { return "Salida secundaria: $it" } }
+        if (!VideoEncoder.supports(s.width, s.height, s.fps)) {
+            return "El codificador H.264 de este dispositivo no admite ${s.width}x${s.height} a ${s.fps} FPS."
+        }
+        wantSource = true
+        if (source == null) restartSource()
+        if (source == null) return sourceMessage ?: "No hay fuente de vídeo."
+        iface = network.select(s.networkInterface)
+        if (iface == null && s.protocol != Protocol.RTSP) return "No hay red local activa (Wi-Fi o Ethernet)."
+
+        val h = StreamHub { encoder?.requestKeyFrame() }
+        h.stateListener = { sink, state, msg ->
+            main.post {
+                outputMessages[sink.name] = msg
+                if (msg != null) AppLog.i("${sink.name}: $state — $msg")
+                notifyChanged()
+            }
+        }
+        hub = h
+        val enc = VideoEncoder(s.width, s.height, s.fps, s.videoBitrateKbps * 1000, s.gopFrames,
+            onConfig = { c -> h.onVideoConfig(c); main.post { writeSdpIfNeeded() } },
+            onFrame = { f -> h.onFrame(f) },
+            onError = { msg -> main.post { lastError = msg; notifyChanged(); recoverEncoder() } })
+        try {
+            enc.start()
+        } catch (e: Exception) {
+            AppLog.e("No se pudo iniciar el codificador", e)
+            hub = null
+            return "No se pudo iniciar el codificador de vídeo: ${e.message}"
+        }
+        encoder = enc
+        if (s.audioInput != AudioInput.NONE) {
+            val a = AudioEngine(context, s.audioInput, s.audioSampleRate, s.audioChannels, s.audioBitrateKbps * 1000,
+                onConfig = { c -> h.onAudioConfig(c); main.post { writeSdpIfNeeded() } },
+                onFrame = { f -> h.onFrame(f) },
+                onError = { msg -> main.post { lastError = msg; notifyChanged() } })
+            a.gain = s.audioGain
+            a.muted = audioMuted
+            try { a.start(); audio = a } catch (e: Exception) {
+                AppLog.e("Audio no disponible", e)
+                lastError = "Audio no disponible: ${e.message}. Se transmite solo vídeo."
+            }
+        }
+        try {
+            h.add(createOutput(s.protocol, s))
+            val second = s.secondaryProtocol
+            if (second != null && second != s.protocol) {
+                val (ok, why) = canRunSimultaneous()
+                if (ok) h.add(createOutput(second, s))
+                else { lastError = "Salida simultánea desactivada: $why"; AppLog.w(lastError!!) }
+            }
+        } catch (e: Exception) {
+            AppLog.e("No se pudo iniciar la salida", e)
+            stopBroadcastInternal()
+            return "No se pudo iniciar ${s.protocol.label}: ${e.message}"
+        }
+        source?.setSurfaces(previewSurface, enc.inputSurface)
+        broadcasting = true
+        startedAtNs = System.nanoTime()
+        AppLog.i("Transmisión iniciada: ${s.protocol.label}${s.secondaryProtocol?.let { " + ${it.label}" } ?: ""}, ${s.width}x${s.height}@${s.fps}, ${s.videoBitrateKbps} kbps")
+        notifyChanged()
+        return null
+    }
+
+    private fun createOutput(p: Protocol, s: StreamSettings): OutputSink = when (p) {
+        Protocol.RTP -> RtpUdpOutput(
+            destination = s.rtpHost, videoPort = s.rtpPort, videoPayloadType = s.rtpPayloadType,
+            audioPayloadType = if (s.rtpPayloadType == 97) 98 else 97,
+            socketFactory = { network.udpSocket(iface) }, clockUs = MediaClock::nowUs,
+            includeAudio = s.audioInput != AudioInput.NONE,
+        )
+        Protocol.SRT -> SrtOutput(s.srtMode, s.srtHost, s.srtPort, s.srtLatencyMs, s.srtPassphrase, s.srtKeyLength, s.srtStreamId)
+        Protocol.RTSP -> RtspServer(
+            port = s.rtspPort, path = s.rtspPath, maxClients = s.rtspMaxClients,
+            clockUs = MediaClock::nowUs, includeAudio = s.audioInput != AudioInput.NONE, log = { AppLog.i("RTSP: $it") },
+        )
+        Protocol.NDI -> throw IllegalStateException(NdiSupport.UNAVAILABLE_REASON)
+    }
+
+    /** Guarda el SDP de la salida RTP en Android/data/.../files/sdp/ para enviarlo a vMix. */
+    private fun writeSdpIfNeeded() {
+        val rtp = hub?.outputs?.filterIsInstance<RtpUdpOutput>()?.firstOrNull() ?: return
+        val sdp = rtp.buildSdp(iface?.ipv4 ?: "0.0.0.0") ?: return
+        try {
+            val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "sdp").apply { mkdirs() }
+            val f = File(dir, "broadcastpro.sdp")
+            f.writeText(sdp)
+            sdpFile = f
+            notifyChanged()
+        } catch (e: Exception) { AppLog.w("No se pudo guardar el SDP", e) }
+    }
+
+    fun currentSdp(): String? = hub?.outputs?.filterIsInstance<RtpUdpOutput>()?.firstOrNull()?.buildSdp(iface?.ipv4 ?: "0.0.0.0")
+
+    private fun recoverEncoder() {
+        if (!broadcasting) return
+        AppLog.w("Reiniciando la cadena de codificación tras un error")
+        stopBroadcastInternal()
+        main.postDelayed({ startBroadcast()?.let { lastError = it; notifyChanged() } }, 1000)
+    }
+
+    fun stopBroadcast() {
+        stopBroadcastInternal()
+        AppLog.i("Transmisión detenida por el usuario")
+        notifyChanged()
+    }
+
+    private fun stopBroadcastInternal() {
+        broadcasting = false
+        source?.setSurfaces(previewSurface, null)
+        hub?.removeAll(); hub = null
+        audio?.stop(); audio = null
+        encoder?.stop(); encoder = null
+        outputMessages.clear()
+        sdpFile = null
+    }
+
+    fun requestKeyFrame() = encoder?.requestKeyFrame()
+
+    fun setBitrateFactor(factor: Double) {
+        val e = encoder ?: return
+        e.setBitrate((settings.videoBitrateKbps * 1000 * factor).toInt())
+    }
+
+    fun setMuted(m: Boolean) { audioMuted = m; audio?.muted = m; notifyChanged() }
+    fun setGain(g: Float) { audio?.gain = g; settings = settings.copy(audioGain = g); settings.save(context) }
+    val isBroadcasting get() = broadcasting
+
+    fun release() {
+        stopBroadcastInternal()
+        wantSource = false
+        source?.close(); source = null
+    }
+
+    // ------------------------------------------------------------------ estado
+
+    fun status(): EngineStatus {
+        val outs = hub?.outputs?.map { OutputStatus(it.name, it.state, outputMessages[it.name], it.describeEndpoint(), it.stats.snapshot()) } ?: emptyList()
+        val tally = when {
+            !broadcasting && lastError != null && source == null -> Tally.ERROR
+            !broadcasting -> Tally.IDLE
+            outs.any { it.state == SinkState.ERROR } -> Tally.ERROR
+            sourceMessage != null -> Tally.DISCONNECTED
+            outs.any { it.state == SinkState.LIVE } -> Tally.LIVE
+            outs.any { it.state == SinkState.RECONNECTING } -> Tally.DISCONNECTED
+            else -> Tally.CONNECTED // servidor activo esperando receptor
+        }
+        val e = encoder
+        return EngineStatus(
+            previewing = source != null,
+            broadcasting = broadcasting,
+            tally = tally,
+            sourceDescription = source?.description ?: "Sin fuente",
+            sourceMessage = sourceMessage,
+            encoderInfo = e?.let { "${it.codecName} · ${it.bitrateMode} ${it.bitrate / 1000} kbps" } ?: "",
+            videoFramesEncoded = e?.framesEncoded ?: 0,
+            outputs = outs,
+            audioPeakDb = audio?.peakDb ?: -90f,
+            audioRmsDb = audio?.rmsDb ?: -90f,
+            audioMuted = audioMuted,
+            audioDevice = audio?.deviceName ?: if (settings.audioInput == AudioInput.NONE) "Sin audio" else "—",
+            localInterface = iface ?: network.select(settings.networkInterface),
+            lastError = lastError,
+            sdpFile = sdpFile,
+            uptimeSec = if (broadcasting) (System.nanoTime() - startedAtNs) / 1_000_000_000L else 0,
+        )
+    }
+
+    fun clearError() { lastError = null; notifyChanged() }
+
+    private fun notifyChanged() { onStatusChanged?.invoke() }
+}
