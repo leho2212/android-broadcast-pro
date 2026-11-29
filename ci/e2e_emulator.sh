@@ -189,7 +189,10 @@ omt_receive() { # $1 etiqueta, $2 segundos; barras de la señal de prueba (7 bar
   sed 's/^/    /' $OUT/${TAG}.txt | grep -E "OMT_(RESULT|COLOR|META)" | tee -a $R
   local v; v=$(grep -o "OMT_RESULT video=[0-9]*" $OUT/${TAG}.txt | grep -o "[0-9]*$")
   echo "[$TAG] puerto $P · fotogramas de vídeo recibidos por el receptor oficial: ${v:-0}" | tee -a $R
-  [ "${v:-0}" -gt $((SECS * 10)) ]
+  # Criterio: flujo continuo (≥ 5 fps de media; el emulador de 2 núcleos sin GPU decodifica + VMX a ~10 fps) y
+  # barra roja con el color exacto. El rendimiento real (30/60 fps) se valida en teléfono (P-22).
+  [ "${v:-0}" -ge $((SECS * 5)) ] && grep "OMT_COLOR $((W * 11 / 14)),200" $OUT/${TAG}.txt | grep -o "RGB=.*" | tr -d 'RGB=' \
+    | awk -F, '{ok=($1>150 && $2<70 && $3<70)} END{exit !ok}'
 }
 if [ -n "${OMT_TOOL:-}" ] && unzip -l app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -q 'x86_64/libabp_omt.so'; then
   echo "== OMT (receptor oficial libomtnet en el host vía adb forward)" | tee -a $R
@@ -218,7 +221,7 @@ if [ -n "${OMT_TOOL:-}" ] && unzip -l app/build/outputs/apk/debug/app-debug.apk 
   # (b) 1080p30 (informativo: depende del decodificador/CPU del emulador).
   cmd --es abp_cmd start --es abp_source test --es abp_protocol OMT --ei abp_width 1920 --ei abp_height 1080 --ei abp_fps 30 --ei abp_bitrate 8000 --ez abp_audio true
   sleep 10
-  omt_receive OMT_1080P30 10 1920 && echo "[OMT_1080P30] OK" | tee -a $R || echo "[OMT_1080P30] por debajo de 10 fps o sin datos (informativo)" | tee -a $R
+  omt_receive OMT_1080P30 10 1920 && echo "[OMT_1080P30] OK" | tee -a $R || echo "[OMT_1080P30] por debajo de 5 fps, sin datos o color incorrecto (informativo)" | tee -a $R
   adb logcat -d 2>/dev/null | grep -o "OMT: codificador VMX .*" | tail -1 | sed 's/^/[OMT_VMX] /' | tee -a $R
   cmd --es abp_cmd stop; sleep 3
 
