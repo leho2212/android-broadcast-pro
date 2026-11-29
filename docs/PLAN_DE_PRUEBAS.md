@@ -39,6 +39,8 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-26 | **Autoprueba NDI** en el emulador: emisor temporal → receptor NDI del SDK en el mismo dispositivo: fuente descubierta (10.0.2.16:5961), 1 conexión, 83 fotogramas 1280×720 a 30 fps y 83 bloques de audio 48 kHz estéreo | ✅ |
 | A-27 | App real en emulador → **salida NDI** (señal de prueba, H.264 decodificado → NV12): el receptor del SDK descubre «LOCALHOST (ABP_CI)», se conecta y recibe 42 fotogramas 1280×720 a 30 fps y 175 bloques de audio 48 kHz estéreo | ✅ |
 | A-28 | **Plantillas de gráficos** (Clásico, Noticias, Deportes, Corporativo, Minimalista): fotograma del vídeo recibido por RTSP con cada plantilla (`13_plantilla_<NOMBRE>.png`), revisado visualmente | ✅ |
+| A-29 | **Botón INICIAR NDI** sin transmisión (emulador): inicia solo NDI; el receptor del SDK recibe 48 fotogramas 1280×720 a 30 fps y 186 bloques de audio 48 kHz estéreo | ✅ (ejecución 46290567457) |
+| A-30 | **Botón AÑADIR NDI** con RTSP en curso (emulador de 2 núcleos y 1,9 GB, confirmando «Añadir de todos modos»): el emisor NDI se crea y se anuncia, RTSP sigue entregando vídeo, y DETENER NDI lo quita sin cortar RTSP. El receptor de prueba **no llegó a descubrir** la fuente en 15 s; con la CPU del emulador saturada (RTSP bajó a ~12 fps) | ⚠️ parcial |
 
 Notas sobre A-14 a A-17 y A-23 (en RTMP, FFmpeg muestra avisos «non monotonically increasing dts» por marcas de tiempo repetidas al redondear a milisegundos; no son errores de imagen) (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
 `resultados-ci`: capturas, ffprobe, SDP generado y logcat):
