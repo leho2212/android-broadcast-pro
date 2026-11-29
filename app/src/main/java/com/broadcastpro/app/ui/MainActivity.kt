@@ -70,7 +70,9 @@ class MainActivity : Activity() {
     private var surfaceReady = false
     private var lastQualityKey = ""
 
-    companion object { private const val REQ_PERMS = 10; private const val REQ_SAVE_SDP = 11 }
+    companion object { private const val REQ_PERMS = 10; private const val REQ_SAVE_SDP = 11; private const val REQ_LOGO = 12 }
+    private lateinit var overlayImage: android.widget.ImageView
+    private var shownOverlayVersion = -1
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
@@ -133,6 +135,7 @@ class MainActivity : Activity() {
         val svc = service ?: return
         when (cmd) {
             "stop" -> onStop_()
+            "overlay" -> svc.engine.setOverlay(svc.engine.overlay.copy(enabled = i.getBooleanExtra("abp_overlay", false)))
             // Pruebas NDI en el propio dispositivo (resultado en logcat con la etiqueta «NDI prueba»).
             "ndi_selftest" -> kotlin.concurrent.thread {
                 com.broadcastpro.app.util.AppLog.i("NDI prueba autoprueba: " + com.broadcastpro.app.output.NdiSupport.selfTest(this))
@@ -149,6 +152,11 @@ class MainActivity : Activity() {
                 var st = svc.engine.settings
                 i.getStringExtra("abp_protocol")?.let { p -> st = st.copy(protocol = Protocol.valueOf(p)) }
                 i.getStringExtra("abp_ndi_name")?.let { n -> st = st.copy(ndiName = n) }
+                // Gráficos para la prueba de CI: rótulo inferior y reloj.
+                if (i.hasExtra("abp_overlay")) {
+                    val on = i.getBooleanExtra("abp_overlay", false)
+                    svc.engine.setOverlay(svc.engine.overlay.copy(enabled = on, lowerThirdOn = on, clockOn = on, title = "ABP CI", subtitle = "Prueba de gráficos"))
+                }
                 i.getStringExtra("abp_rtmp_url")?.let { u ->
                     st = st.copy(rtmpDestinations = listOf(com.broadcastpro.app.settings.RtmpDestination(
                         com.broadcastpro.app.settings.PlatformPreset.CUSTOM, "RTMP prueba", u, i.getStringExtra("abp_rtmp_key") ?: "", true)))
@@ -213,6 +221,9 @@ class MainActivity : Activity() {
             }
         })
         previewFrame.addView(surfaceView, FrameLayout.LayoutParams(-1, -1))
+        // Los gráficos se muestran encima de la vista previa (en el vídeo se componen con OpenGL).
+        overlayImage = android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.FIT_XY }
+        previewFrame.addView(overlayImage, FrameLayout.LayoutParams(-1, -1))
         overlayTally = label("PREVIEW", 14f, 0xFFFFFFFF.toInt(), true).apply {
             setPadding(dp(10), dp(4), dp(10), dp(4)); background = rounded(Palette.OFF, dp(4).toFloat())
         }
@@ -251,6 +262,7 @@ class MainActivity : Activity() {
         row.addView(consoleButton("CAMBIAR FUENTE", Palette.PANEL_2) { chooseSource() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
         row.addView(consoleButton("CONFIGURACIÓN", Palette.PANEL_2) { startActivity(Intent(this, SettingsActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
         col.addView(row, lp(top = dp(4)))
+        col.addView(consoleButton("GRÁFICOS", Palette.PANEL_2) { overlayDialog() }, lp(top = dp(4)))
 
         col.addView(sectionTitle("Protocolo y destino"))
         protocolBox = panel()
@@ -548,6 +560,16 @@ class MainActivity : Activity() {
     @Deprecated("API de Activity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_LOGO && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            try {
+                val bmp = contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it) } ?: error("imagen no válida")
+                java.io.FileOutputStream(com.broadcastpro.app.overlay.OverlayState.logoFile(this)).use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                engine?.let { it.setOverlay(it.overlay.copy(logoOn = true)) }
+                Toast.makeText(this, "Logotipo cargado", Toast.LENGTH_SHORT).show()
+            } catch (ex: Exception) { Toast.makeText(this, "No se pudo cargar el logotipo: ${ex.message}", Toast.LENGTH_LONG).show() }
+            return
+        }
         if (requestCode == REQ_SAVE_SDP && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             val sdp = engine?.currentSdp() ?: return
@@ -562,6 +584,10 @@ class MainActivity : Activity() {
 
     private fun refresh() {
         val s = service ?: return
+        if (s.engine.overlayVersion != shownOverlayVersion) {
+            shownOverlayVersion = s.engine.overlayVersion
+            overlayImage.setImageBitmap(null); overlayImage.setImageBitmap(s.engine.overlayPreview)
+        }
         val st = s.engine.status()
         lampLive.set(st.tally == Tally.LIVE)
         lampConnected.set(st.tally == Tally.CONNECTED || st.tally == Tally.LIVE)
@@ -643,5 +669,60 @@ class MainActivity : Activity() {
         // Recoge los cambios hechos en Configuración.
         if (!e.isBroadcasting) e.applySettings(StreamSettings.load(this))
         rebuildProtocol(); rebuildQuality()
+    }
+
+    // ----------------------------------------------------------------- gráficos
+
+    /** Panel de gráficos: cada cambio se aplica al instante (también en directo). */
+    private fun overlayDialog() {
+        val eng = engine ?: return
+        var o = eng.overlay
+        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(8), dp(16), dp(8)) }
+        fun apply(n: com.broadcastpro.app.overlay.OverlayState) { o = n; eng.setOverlay(n) }
+        fun check(text: String, value: Boolean, on: (Boolean) -> Unit) = android.widget.CheckBox(this).apply {
+            this.text = text; setTextColor(Palette.TEXT); isChecked = value; setOnCheckedChangeListener { _, c -> on(c) }
+        }
+        fun edit(value: String, on: (String) -> Unit) = field(value).apply {
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(e: android.text.Editable?) { on(e.toString()) }
+            })
+        }
+        val corners = com.broadcastpro.app.overlay.Corner.values().toList()
+        box.addView(check("Gráficos activados (el compositor se inicia con la transmisión)", o.enabled) { apply(o.copy(enabled = it)) })
+        if (eng.isBroadcasting && !eng.overlayActive) box.addView(label("Para que los gráficos salgan en el vídeo, actívelos y reinicie la transmisión.", 11f, Palette.WARN))
+        box.addView(sectionTitle("Logotipo (PNG con transparencia)"))
+        box.addView(check("Mostrar logotipo", o.logoOn) { apply(o.copy(logoOn = it)) })
+        box.addView(spinner(corners, o.logoCorner.ordinal, { it.label }) { apply(o.copy(logoCorner = corners[it])) })
+        box.addView(consoleButton("ELEGIR LOGOTIPO…", Palette.PANEL_2) {
+            @Suppress("DEPRECATION")
+            startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), REQ_LOGO)
+        })
+        val sizes = listOf(6, 9, 12, 16, 20, 25)
+        box.addView(spinner(sizes, sizes.indexOf(o.logoSizePct).coerceAtLeast(2), { "Tamaño $it % del ancho" }) { apply(o.copy(logoSizePct = sizes[it])) })
+        box.addView(sectionTitle("Rótulo inferior"))
+        box.addView(check("Mostrar rótulo", o.lowerThirdOn) { apply(o.copy(lowerThirdOn = it)) })
+        box.addView(edit(o.title) { apply(o.copy(title = it)) })
+        box.addView(edit(o.subtitle) { apply(o.copy(subtitle = it)) })
+        box.addView(sectionTitle("Reloj"))
+        box.addView(check("Mostrar reloj (hora del teléfono)", o.clockOn) { apply(o.copy(clockOn = it)) })
+        box.addView(spinner(corners, o.clockCorner.ordinal, { it.label }) { apply(o.copy(clockCorner = corners[it])) })
+        box.addView(sectionTitle("Marcador"))
+        box.addView(check("Mostrar marcador", o.scoreOn) { apply(o.copy(scoreOn = it)) })
+        box.addView(edit(o.teamA) { apply(o.copy(teamA = it)) })
+        box.addView(edit(o.teamB) { apply(o.copy(teamB = it)) })
+        val scoreRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val scoreText = label("${o.scoreA} - ${o.scoreB}", 18f, Palette.TEXT, true).apply { gravity = Gravity.CENTER }
+        fun score(da: Int, db: Int) {
+            apply(o.copy(scoreA = (o.scoreA + da).coerceAtLeast(0), scoreB = (o.scoreB + db).coerceAtLeast(0)))
+            scoreText.text = "${o.scoreA} - ${o.scoreB}"
+        }
+        for ((t, a) in listOf("A +1" to { score(1, 0) }, "A −1" to { score(-1, 0) })) scoreRow.addView(consoleButton(t, Palette.PANEL_2) { a() }, LinearLayout.LayoutParams(0, -2, 1f))
+        scoreRow.addView(scoreText, LinearLayout.LayoutParams(0, -2, 1.2f))
+        for ((t, a) in listOf("B +1" to { score(0, 1) }, "B −1" to { score(0, -1) })) scoreRow.addView(consoleButton(t, Palette.PANEL_2) { a() }, LinearLayout.LayoutParams(0, -2, 1f))
+        box.addView(scoreRow)
+        AlertDialog.Builder(this).setTitle("Gráficos sobre la imagen").setView(ScrollView(this).apply { addView(box) })
+            .setPositiveButton("Cerrar", null).show()
     }
 }

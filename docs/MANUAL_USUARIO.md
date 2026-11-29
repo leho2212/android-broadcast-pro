@@ -41,3 +41,8 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 * Protección térmica: al 70 % del bitrate en temperatura severa, 50 % en crítica y parada en emergencia.
 * Registro: `Android/data/com.broadcastpro.app/files/logs/broadcastpro.log` (también visible en Configuración → VER REGISTRO).
 * Algunos fabricantes (Xiaomi, Huawei, Samsung) cierran apps en segundo plano: desactiva la optimización de batería para Broadcast Pro.
+
+## Gráficos y plataformas
+
+* **GRÁFICOS** (pantalla principal): logotipo, rótulo inferior, reloj y marcador; se activan y desactivan en directo. Ver `GUIA_GRAFICOS.md`.
+* **Plataformas**: en Configuración → Plataformas active YouTube, Facebook, TikTok o un servidor propio y pegue la clave; elija el protocolo «Plataformas (RTMP/RTMPS)». Ver `GUIA_PLATAFORMAS.md`.

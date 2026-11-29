@@ -85,6 +85,14 @@ class BroadcastEngine(private val context: Context) {
     private val routes = HashMap<Protocol, Route>()
     private var routeWarnings: List<String> = emptyList()
     private var processBound = false
+    private var compositor: com.broadcastpro.app.overlay.GlCompositor? = null
+    private val overlayRenderer = com.broadcastpro.app.overlay.OverlayRenderer(context)
+    /** Estado de los gráficos sobre la imagen (se aplica en directo). */
+    var overlay: com.broadcastpro.app.overlay.OverlayState = com.broadcastpro.app.overlay.OverlayState.load(context); private set
+    /** Última capa de gráficos dibujada (para mostrarla sobre la vista previa). */
+    @Volatile var overlayPreview: android.graphics.Bitmap? = null; private set
+    var overlayVersion = 0; private set
+    private val overlayTick = object : Runnable { override fun run() { pushOverlay() } }
     private var sdpFile: File? = null
     @Volatile private var audioMuted = false
     var onStatusChanged: (() -> Unit)? = null
@@ -111,9 +119,31 @@ class BroadcastEngine(private val context: Context) {
         encoder?.requestKeyFrame()
     }
 
+    private fun encoderTarget(): Surface? = compositor?.inputSurface ?: encoder?.inputSurface
+
+    /** Cambia los gráficos (también en directo). */
+    fun setOverlay(o: com.broadcastpro.app.overlay.OverlayState) {
+        overlay = o
+        o.save(context)
+        pushOverlay()
+    }
+
+    val overlayActive: Boolean get() = compositor != null
+
+    private fun pushOverlay() {
+        main.removeCallbacks(overlayTick)
+        val o = overlay
+        val bmp = if (o.enabled && o.anyVisible) overlayRenderer.render(o, settings.width, settings.height, overlayPreview) else null
+        overlayPreview = bmp
+        overlayVersion++
+        compositor?.setOverlay(bmp)
+        if (o.enabled && o.animated) main.postDelayed(overlayTick, 1000 - System.currentTimeMillis() % 1000)
+        notifyChanged()
+    }
+
     fun setPreviewSurface(surface: Surface?) {
         previewSurface = surface
-        source?.setSurfaces(surface, encoder?.inputSurface)
+        source?.setSurfaces(surface, encoderTarget())
     }
 
     fun startPreview() {
@@ -155,7 +185,7 @@ class BroadcastEngine(private val context: Context) {
         sourceMessage = "Abriendo ${s.description}…"
         try {
             s.open(settings.width, settings.height, settings.fps, sourceListener)
-            s.setSurfaces(previewSurface, encoder?.inputSurface)
+            s.setSurfaces(previewSurface, encoderTarget())
         } catch (e: Exception) {
             AppLog.e("No se pudo abrir la fuente", e)
             sourceMessage = e.message
@@ -314,7 +344,14 @@ class BroadcastEngine(private val context: Context) {
             stopBroadcastInternal()
             return "No se pudo iniciar ${s.protocol.label}: ${e.message}"
         }
-        source?.setSurfaces(previewSurface, enc.inputSurface)
+        // Gráficos: el compositor OpenGL se interpone entre la fuente y el codificador.
+        if (overlay.enabled) {
+            compositor = try { com.broadcastpro.app.overlay.GlCompositor(enc.inputSurface, s.width, s.height) } catch (e: Exception) {
+                AppLog.e("Gráficos desactivados", e); lastError = e.message; null
+            }
+            pushOverlay()
+        }
+        source?.setSurfaces(previewSurface, encoderTarget())
         broadcasting = true
         startedAtNs = System.nanoTime()
         AppLog.i("Transmisión iniciada: ${s.protocol.label}${s.secondaryProtocol?.let { " + ${it.label}" } ?: ""}, ${s.width}x${s.height}@${s.fps}, ${s.videoBitrateKbps} kbps")
@@ -392,6 +429,8 @@ class BroadcastEngine(private val context: Context) {
     private fun stopBroadcastInternal() {
         broadcasting = false
         source?.setSurfaces(previewSurface, null)
+        compositor?.release(); compositor = null
+        main.removeCallbacks(overlayTick)
         hub?.removeAll(); hub = null
         audio?.stop(); audio = null
         encoder?.stop(); encoder = null

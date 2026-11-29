@@ -93,6 +93,32 @@ run_suite() {
 
 # 1) Señal de prueba generada por la app → codificador H.264 + AAC → salidas (obligatoria)
 run_suite test 10_senal_prueba 1
+# 1a) Gráficos: rótulo inferior compuesto con OpenGL antes del codificador; se comprueba en el vídeo recibido.
+echo "== Gráficos sobre la imagen" | tee -a $R
+cmd --es abp_cmd start --es abp_source test --es abp_protocol RTSP --ei abp_port 8554 --ez abp_overlay true $COMMON
+sleep 9
+shot 12_graficos
+timeout -k 5 40 ffmpeg -nostdin -y -v warning -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 6 -c copy $OUT/12_graficos.mkv > $OUT/12_graficos_ffmpeg.log 2>&1
+timeout -k 5 30 ffmpeg -nostdin -y -v error -ss 4 -i $OUT/12_graficos.mkv -frames:v 1 $OUT/12_graficos_fotograma.png
+timeout -k 5 30 ffmpeg -nostdin -y -v error -ss 4 -i $OUT/12_graficos.mkv -frames:v 1 -f rawvideo -pix_fmt rgb24 $OUT/12_graficos.rgb
+python3 - "$OUT/12_graficos.rgb" <<'PY' | tee -a $R
+import sys
+d=open(sys.argv[1],'rb').read() if len(sys.argv)>1 else b''
+W,H=1280,720
+if len(d)!=W*H*3: print("[GRAFICOS] FALLO: no se pudo extraer un fotograma (%d bytes)"%len(d)); sys.exit(0)
+def mean(x0,x1,y0,y1):
+    s=[0,0,0];n=0
+    for y in range(y0,y1):
+        for x in range(x0,x1):
+            i=(y*W+x)*3; s[0]+=d[i]; s[1]+=d[i+1]; s[2]+=d[i+2]; n+=1
+    return [v/n for v in s]
+r=mean(56,76,580,665)  # margen izquierdo del rótulo (sin texto), color esperado ≈ #B71C1C al 90 %
+ok = r[0]>130 and r[1]<90 and r[2]<90
+print("[GRAFICOS] color medio en la zona del rótulo RGB=(%.0f,%.0f,%.0f) → %s"%(r[0],r[1],r[2],"OK: el rótulo está en el vídeo" if ok else "FALLO: no se detecta el rótulo"))
+PY
+cmd --es abp_cmd stop; sleep 3
+cmd --es abp_cmd overlay --ez abp_overlay false; sleep 1
+
 # 1b) NDI (solo si el APK se compiló con el NDI SDK). Receptor NDI real dentro del propio emulador; informativa.
 if unzip -l app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -q 'libabp_ndi.so'; then
   echo "== NDI (receptor NDI del SDK en el mismo dispositivo)" | tee -a $R

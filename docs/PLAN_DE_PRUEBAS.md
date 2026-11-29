@@ -59,6 +59,7 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 |---|---|---|---|
 | P-00 | Datos móviles: SRT Caller a IP pública de vMix y a IP privada por VPN | Imagen y audio en vMix; la app muestra «Red: Datos móviles» o «VPN» | ⏳ |
 | P-06 | Plataformas: YouTube, Facebook y TikTok con claves reales, por separado y a la vez | Directo visible en cada plataforma 10 min; reconexión tras corte de red | ⏳ |
+| P-07 | Gráficos (logo, rótulo, reloj, marcador) a 1080p30 en teléfono real con cámara | Visibles en vMix y plataformas; sin pérdida de fotogramas; medir CPU/GPU y temperatura 30 min | ⏳ |
 | P-01 | Cámara trasera → SRT (Caller) → vMix | Imagen y audio estables 10 min, sin pérdidas visibles | ⏳ |
 | P-02 | Cámara trasera → SRT (Listener y Rendezvous) → vMix | Conecta y mantiene 10 min | ⏳ |
 | P-03 | Cámara trasera → RTSP (UDP y TCP) → vMix | Conecta; reconecta tras cerrar/abrir la entrada en vMix | ⏳ |

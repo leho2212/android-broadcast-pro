@@ -11,6 +11,7 @@
 | 8 | Configuración SDP | [CONFIGURACION_SDP.md](CONFIGURACION_SDP.md) |
 | 9 | Configuración de SRT | [GUIA_SRT.md](GUIA_SRT.md) |
 | 9b | YouTube, Facebook y TikTok (RTMP/RTMPS) | [GUIA_PLATAFORMAS.md](GUIA_PLATAFORMAS.md) |
+| 9c | Gráficos sobre la imagen | [GUIA_GRAFICOS.md](GUIA_GRAFICOS.md) |
 | 10 | Guía de NDI | [GUIA_NDI.md](GUIA_NDI.md) |
 | 11 | Guía de RTSP | [GUIA_RTSP.md](GUIA_RTSP.md) |
 | 12 | Requisitos de red | [REQUISITOS_RED.md](REQUISITOS_RED.md) |
@@ -29,4 +30,5 @@
 | Recepción en vMix (cualquier protocolo) | **No comprobado**: no hay vMix en el entorno de desarrollo. Ver GUIA_VMIX.md |
 | NDI | Implementado con el NDI SDK; se incluye solo si CI descarga el SDK (secreto `NDI_SDK_URL`). Recepción en vMix **pendiente de validación física**. Ver GUIA_NDI.md |
 | Plataformas RTMP/RTMPS (YouTube, Facebook, TikTok; varias a la vez) | Implementado y **probado contra FFmpeg** (RTMP y RTMPS); publicación en cada plataforma **pendiente de validación real**. Ver GUIA_PLATAFORMAS.md |
+| Gráficos sobre la imagen (logo, rótulo, reloj, marcador) | Compuestos con OpenGL antes del codificador; presencia en el vídeo comprobada en el emulador; rendimiento **pendiente de validación física**. Ver GUIA_GRAFICOS.md |
 | 4K y 50/60 FPS | Solo se ofrecen si cámara **y** codificador del teléfono los anuncian; su estabilidad debe comprobarse en cada modelo |
