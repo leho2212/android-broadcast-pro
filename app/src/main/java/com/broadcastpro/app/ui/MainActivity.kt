@@ -63,6 +63,9 @@ class MainActivity : Activity() {
     private lateinit var muteButton: TextView
     private lateinit var startButton: View
     private lateinit var stopButton: View
+    private lateinit var ndiButton: android.widget.Button
+    /** Si el APK incluye NDI (se comprueba una vez; carga la biblioteca nativa). */
+    private val ndiInApk by lazy { com.broadcastpro.app.output.NdiSupport.isAvailable }
     private lateinit var qualityBox: LinearLayout
     private lateinit var protocolBox: LinearLayout
     private lateinit var cameraControlsBox: LinearLayout
@@ -135,6 +138,7 @@ class MainActivity : Activity() {
         val svc = service ?: return
         when (cmd) {
             "stop" -> onStop_()
+            "ndi_toggle" -> onNdi() // mismo efecto que pulsar el botón NDI
             "overlay" -> svc.engine.setOverlay(svc.engine.overlay.copy(enabled = i.getBooleanExtra("abp_overlay", false)))
             // Plantilla prediseñada con todos los elementos visibles (capturas de CI de cada plantilla).
             "overlay_theme" -> com.broadcastpro.app.overlay.OverlayTheme.values().firstOrNull { it.name == i.getStringExtra("abp_theme") }?.let { t ->
@@ -266,6 +270,9 @@ class MainActivity : Activity() {
         stopButton = consoleButton("■ DETENER TRANSMISIÓN", Palette.OFF) { onStop_() }
         col.addView(startButton, lp(top = dp(6)))
         col.addView(stopButton, lp(top = dp(4)))
+        // NDI con un toque: solo NDI si no hay transmisión, o NDI añadido a la transmisión en curso.
+        ndiButton = consoleButton("◉ INICIAR NDI", Palette.ACCENT) { onNdi() }
+        col.addView(ndiButton, lp(top = dp(4)))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(consoleButton("CAMBIAR FUENTE", Palette.PANEL_2) { chooseSource() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
         row.addView(consoleButton("CONFIGURACIÓN", Palette.PANEL_2) { startActivity(Intent(this, SettingsActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -523,6 +530,27 @@ class MainActivity : Activity() {
         rebuildQuality(); refresh()
     }
 
+    private fun onNdi() {
+        val s = service ?: return
+        if (s.engine.ndiActive) { s.stopNdi(); if (!s.engine.isBroadcasting) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); rebuildQuality(); refresh(); return }
+        if (s.engine.settings.audioInput != com.broadcastpro.app.settings.AudioInput.NONE &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            s.engine.applySettings(s.engine.settings.copy(audioInput = com.broadcastpro.app.settings.AudioInput.NONE))
+            Toast.makeText(this, "Sin permiso de micrófono: NDI sale sin audio.", Toast.LENGTH_LONG).show()
+        }
+        s.engine.clearError()
+        val wasLive = s.engine.isBroadcasting
+        val err = s.startNdi()
+        if (err != null) {
+            AlertDialog.Builder(this).setTitle("No se pudo iniciar NDI").setMessage(err).setPositiveButton("Aceptar", null).show()
+        } else {
+            if (s.engine.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            Toast.makeText(this, if (wasLive) "NDI añadido: «${s.engine.settings.ndiName}» visible en la red junto a la transmisión en curso."
+                else "NDI iniciado: en vMix, Add Input → NDI y elija «${s.engine.settings.ndiName}».", Toast.LENGTH_LONG).show()
+        }
+        rebuildQuality(); refresh()
+    }
+
     private fun onStop_() {
         service?.stopBroadcast()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -619,6 +647,16 @@ class MainActivity : Activity() {
         stopButton.isEnabled = st.broadcasting
         stopButton.background = rounded(if (st.broadcasting) Palette.LIVE else Palette.OFF, dp(6).toFloat())
         stopButton.alpha = if (st.broadcasting) 1f else 0.5f
+        val ndiOn = s.engine.ndiActive
+        ndiButton.text = when {
+            !ndiInApk -> "NDI NO INCLUIDO EN ESTE APK"
+            ndiOn -> "■ DETENER NDI"
+            st.broadcasting -> "◉ AÑADIR NDI A LA TRANSMISIÓN"
+            else -> "◉ INICIAR NDI"
+        }
+        ndiButton.isEnabled = ndiInApk
+        ndiButton.alpha = if (ndiInApk) 1f else 0.4f
+        ndiButton.background = rounded(if (ndiOn) Palette.LIVE else Palette.ACCENT, dp(6).toFloat())
 
         statusText.text = buildString {
             append(if (st.broadcasting) "EN TRANSMISIÓN" else "Listo para transmitir")

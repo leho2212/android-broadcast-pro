@@ -26,6 +26,11 @@ class StreamHub(private val keyFrameRequester: () -> Unit) : SinkListener {
         keyFrameRequester()
     }
 
+    /** Quita y detiene una salida sin afectar a las demás (p. ej. apagar NDI en directo). */
+    fun remove(sink: OutputSink) {
+        if (sinks.remove(sink)) sink.stop()
+    }
+
     fun removeAll() {
         for (s in sinks) s.stop()
         sinks.clear()

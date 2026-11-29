@@ -261,11 +261,65 @@ class BroadcastEngine(private val context: Context) {
         return ok to "RAM %.1f GB, %d núcleos%s".format(gb, cores, if (ok) "" else " (se requieren ≥ 4 GB y ≥ 6 núcleos)")
     }
 
-    fun startBroadcast(): String? {
+    /** Protocolo forzado por el botón NDI al iniciar sin otra transmisión (null = el de la configuración). */
+    private var protocolOverride: Protocol? = null
+    /** NDI añadido con el botón a una transmisión ya en curso (se repone si se reinicia el codificador). */
+    private var ndiExtra = false
+    /** Ajustes efectivos de la transmisión en curso. */
+    private val active: StreamSettings
+        get() = protocolOverride?.let { settings.copy(protocol = it, secondaryProtocol = null) } ?: settings
+
+    /** true si alguna salida NDI está funcionando. */
+    val ndiActive: Boolean get() = hub?.outputs?.any { it is com.broadcastpro.app.output.NdiOutput } == true
+
+    /**
+     * Botón NDI: sin transmisión, inicia una transmisión solo por NDI; con una transmisión en curso, añade NDI como
+     * salida adicional con la misma codificación (sin cortar la salida principal).
+     */
+    fun startNdi(): String? {
+        if (!NdiSupport.isAvailable) return NdiSupport.UNAVAILABLE_REASON
+        if (ndiActive) return null
+        if (!broadcasting) return startBroadcast(only = Protocol.NDI)
+        val h = hub ?: return "No hay transmisión activa."
+        val s = active
+        val (ok, why) = canRunSimultaneous()
+        if (!ok) return "Este teléfono no admite NDI a la vez que ${s.protocol.label}: $why. Detenga la transmisión y pulse INICIAR NDI para emitir solo por NDI."
+        val r = routeFor(Protocol.NDI, s)
+        r.plan.error?.let { return it }
+        return try {
+            routes[Protocol.NDI] = r
+            h.add(createOutput(Protocol.NDI, s))
+            ndiExtra = true
+            AppLog.i("NDI añadido a la transmisión en curso (${r.plan.description})")
+            notifyChanged()
+            null
+        } catch (e: Exception) {
+            routes.remove(Protocol.NDI)
+            AppLog.e("No se pudo iniciar NDI", e)
+            "No se pudo iniciar NDI: ${e.message}"
+        }
+    }
+
+    /** Apaga NDI. Devuelve true si NDI era la única salida: entonces quien llama debe detener la transmisión entera. */
+    fun stopNdi(): Boolean {
+        val h = hub ?: return false
+        val ndi = h.outputs.filterIsInstance<com.broadcastpro.app.output.NdiOutput>()
+        if (ndi.isEmpty()) return false
+        if (ndi.size == h.outputs.size) return true
+        ndi.forEach { h.remove(it); outputMessages.remove(it.name) }
+        routes.remove(Protocol.NDI)
+        ndiExtra = false
+        AppLog.i("NDI detenido; la transmisión principal continúa")
+        notifyChanged()
+        return false
+    }
+
+    fun startBroadcast(only: Protocol? = null): String? {
         if (broadcasting) return null
         wantSource = true
         if (source == null) restartSource() // puede ajustar resolución/FPS a la cámara
-        val s = settings
+        protocolOverride = only
+        val s = active
         if (s.protocol == Protocol.NDI || s.secondaryProtocol == Protocol.NDI) {
             if (!NdiSupport.isAvailable) return NdiSupport.UNAVAILABLE_REASON
         }
@@ -416,8 +470,12 @@ class BroadcastEngine(private val context: Context) {
     private fun recoverEncoder() {
         if (!broadcasting) return
         AppLog.w("Reiniciando la cadena de codificación tras un error")
+        val only = protocolOverride; val extra = ndiExtra
         stopBroadcastInternal()
-        main.postDelayed({ startBroadcast()?.let { lastError = it; notifyChanged() } }, 1000)
+        main.postDelayed({
+            val err = startBroadcast(only) ?: if (extra) startNdi() else null
+            err?.let { lastError = it; notifyChanged() }
+        }, 1000)
     }
 
     fun stopBroadcast() {
@@ -428,6 +486,8 @@ class BroadcastEngine(private val context: Context) {
 
     private fun stopBroadcastInternal() {
         broadcasting = false
+        protocolOverride = null
+        ndiExtra = false
         source?.setSurfaces(previewSurface, null)
         compositor?.release(); compositor = null
         main.removeCallbacks(overlayTick)
@@ -488,7 +548,7 @@ class BroadcastEngine(private val context: Context) {
             audioMuted = audioMuted,
             audioDevice = audio?.deviceName ?: if (settings.audioInput == AudioInput.NONE) "Sin audio" else "—",
             localInterface = if (broadcasting) iface else preview?.let { ifaceOf(it) },
-            route = if (broadcasting) routes[settings.protocol]?.plan?.description ?: "—" else preview?.plan?.description ?: "—",
+            route = if (broadcasting) routes[active.protocol]?.plan?.description ?: "—" else preview?.plan?.description ?: "—",
             networkWarnings = if (broadcasting) routeWarnings else preview?.plan?.let { listOfNotNull(it.error) + it.warnings } ?: emptyList(),
             lastError = lastError,
             sdpFile = sdpFile,

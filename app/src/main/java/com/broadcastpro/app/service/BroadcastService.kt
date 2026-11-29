@@ -77,12 +77,31 @@ class BroadcastService : Service() {
     fun startBroadcast(): String? {
         val err = engine.startBroadcast()
         if (err != null) return err
+        enterLive()
+        return null
+    }
+
+    /** Botón NDI: inicia NDI solo o lo añade a la transmisión en curso. Debe llamarse con la actividad en primer plano. */
+    fun startNdi(): String? {
+        val wasLive = engine.isBroadcasting
+        val err = engine.startNdi()
+        if (err != null) return err
+        if (!wasLive) enterLive()
+        statusListener?.invoke()
+        return null
+    }
+
+    /** Apaga NDI; si era la única salida, detiene la transmisión. */
+    fun stopNdi() {
+        if (engine.stopNdi()) stopBroadcast() else statusListener?.invoke()
+    }
+
+    private fun enterLive() {
         val i = Intent(this, BroadcastService::class.java).setAction(ACTION_START)
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(i) else startService(i)
         goForeground()
         acquireLocks()
         main.post(ticker)
-        return null
     }
 
     fun stopBroadcast() {

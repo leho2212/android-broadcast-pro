@@ -35,13 +35,23 @@ Cámara / USB / señal de prueba → codificador H.264 + AAC (hardware) ─┬�
 ## Configurar vMix
 
 1. Teléfono y PC con vMix en **la misma red local** (Wi-Fi 5 GHz o Ethernet). NDI no funciona por datos móviles.
-2. En la app: Configuración → Protocolo **NDI**, nombre de fuente (p. ej. «Cámara 2»). Guardar e INICIAR TRANSMISIÓN.
+2. En la app: Configuración → nombre de fuente NDI (p. ej. «Cámara 2»). Después, en la pantalla principal, pulse
+   **◉ INICIAR NDI**. (También puede elegir el protocolo NDI y usar INICIAR TRANSMISIÓN.)
 3. En vMix: **Add Input → NDI / Desktop Capture**, elegir `NOMBRE-DEL-TELÉFONO (Cámara 2)` y aceptar.
 4. Si no aparece: en el Firewall de Windows permita vMix y *NDI Access Manager* en redes privadas, y compruebe que el
    PC y el teléfono están en la misma subred. En la app, **BUSCAR FUENTES NDI EN LA RED** muestra lo que el teléfono ve
    (por ejemplo, las salidas NDI de vMix); si ve las de vMix, el descubrimiento funciona en esa red.
 5. Ancho de banda: NDI High Bandwidth a 1080p30 usa unos 100–130 Mbps. En Wi-Fi conviene 720p o una red 5 GHz sin otros
    clientes.
+
+## Botón NDI de la pantalla principal
+
+| Situación | Qué hace el botón |
+|---|---|
+| Sin transmisión | **◉ INICIAR NDI**: inicia una transmisión solo por NDI, sin tocar el protocolo configurado |
+| Transmitiendo por otro protocolo (SRT, RTP, RTSP, plataformas) | **◉ AÑADIR NDI A LA TRANSMISIÓN**: añade NDI con la misma codificación, sin cortar la salida principal. Requiere ≥ 4 GB de RAM y ≥ 6 núcleos (NDI decodifica el vídeo para enviarlo sin comprimir) |
+| NDI activo | **■ DETENER NDI**: apaga NDI; si era la única salida, detiene la transmisión |
+| APK sin NDI | El botón aparece desactivado: «NDI NO INCLUIDO EN ESTE APK» |
 
 ## Herramientas de comprobación en la app
 

@@ -10,6 +10,7 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 | Lámparas LIVE / CONNECTED / DISCONNECTED / ERROR | Estado global. LIVE = al menos un receptor está recibiendo. CONNECTED = transmitiendo o servidor activo esperando receptor. DISCONNECTED = fuente o enlace perdido, reintentando. ERROR = fallo que requiere atención. |
 | Estado | Mensajes de cada salida y de la fuente |
 | ● INICIAR TRANSMISIÓN | Arranca codificador, audio y salida(s) |
+| ◉ INICIAR NDI / AÑADIR NDI / DETENER NDI | Inicia NDI solo, lo añade a la transmisión en curso o lo apaga (ver `GUIA_NDI.md`) |
 | ■ DETENER TRANSMISIÓN | Detiene todo y libera la red |
 | CAMBIAR FUENTE | Lista cámaras (trasera, frontal, otras lentes, externas), capturadoras USB y la **señal de prueba** (barras de color con hora y contador de fotogramas, útil para ajustar vMix y medir latencia). En directo cambia la fuente sin cortar la salida (misma resolución) |
 | CONFIGURACIÓN | Destinos, SRT, RTSP, audio, red, salida simultánea, registro |

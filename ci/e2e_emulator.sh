@@ -144,6 +144,34 @@ if unzip -l app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -q 'lib
   echo "[NDI_TRANSMISION] ${L:-sin resultado en 40 s}" | tee -a $R
   echo "   (informativo: no bloquea el resultado global)" | tee -a $R
   cmd --es abp_cmd stop; sleep 3
+
+  # Botón NDI de la pantalla principal (mismo código que el toque): (a) añadido a una transmisión RTSP en curso,
+  # comprobando que RTSP sigue entregando vídeo; (b) sin transmisión, inicia solo NDI.
+  ndi_probe_result() { # $1 etiqueta
+    local n0; n0=$(adb logcat -d 2>/dev/null | grep -c "NDI prueba transmisión")
+    cmd --es abp_cmd ndi_probe
+    for i in $(seq 1 40); do sleep 1; [ "$(adb logcat -d 2>/dev/null | grep -c "NDI prueba transmisión")" -gt "$n0" ] && break; done
+    L=$(adb logcat -d 2>/dev/null | grep -o "NDI prueba transmisión: .*" | tail -1)
+    echo "[$1] ${L:-sin resultado en 40 s}" | tee -a $R
+  }
+  echo "== Botón NDI" | tee -a $R
+  cmd --es abp_cmd start --es abp_source test --es abp_protocol RTSP --ei abp_port 8554 $COMMON
+  sleep 8
+  cmd --es abp_cmd ndi_toggle; sleep 6
+  shot 16_boton_ndi_anadido
+  ndi_probe_result NDI_BOTON_ANADIDO
+  timeout -k 5 30 ffmpeg -nostdin -y -v error -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 4 -c copy $OUT/16_rtsp_con_ndi.mkv > /dev/null 2>&1
+  NV=$(timeout -k 5 20 ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of csv=p=0 $OUT/16_rtsp_con_ndi.mkv 2>/dev/null | head -1)
+  echo "[NDI_BOTON_RTSP_SIGUE] RTSP con NDI añadido: ${NV:-0} tramas de vídeo en 4 s" | tee -a $R
+  cmd --es abp_cmd ndi_toggle; sleep 3
+  adb logcat -d 2>/dev/null | grep -q "NDI detenido; la transmisión principal continúa" \
+    && echo "[NDI_BOTON_QUITAR] OK: NDI detenido y RTSP sigue" | tee -a $R || echo "[NDI_BOTON_QUITAR] sin confirmación en el registro" | tee -a $R
+  cmd --es abp_cmd stop; sleep 3
+  cmd --es abp_cmd ndi_toggle; sleep 8
+  shot 17_boton_ndi_solo
+  ndi_probe_result NDI_BOTON_SOLO
+  cmd --es abp_cmd ndi_toggle; sleep 3
+  cmd --es abp_cmd stop; sleep 3
 else
   echo "== NDI: el APK no incluye NDI (sin secreto NDI_SDK_URL)" | tee -a $R
 fi
