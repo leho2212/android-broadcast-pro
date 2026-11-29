@@ -13,7 +13,7 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 | ■ DETENER TRANSMISIÓN | Detiene todo y libera la red |
 | CAMBIAR FUENTE | Lista cámaras (trasera, frontal, otras lentes, externas), capturadoras USB y la **señal de prueba** (barras de color con hora y contador de fotogramas, útil para ajustar vMix y medir latencia). En directo cambia la fuente sin cortar la salida (misma resolución) |
 | CONFIGURACIÓN | Destinos, SRT, RTSP, audio, red, salida simultánea, registro |
-| Protocolo y destino | SRT, RTP/UDP + SDP, servidor RTSP (NDI aparece como no disponible) |
+| Protocolo y destino | SRT, RTP/UDP + SDP, servidor RTSP y NDI (si el APK incluye el NDI SDK; si no, aparece como no disponible) |
 | Calidad | Resolución (720p/1080p/4K), FPS (25/30/50/60) y bitrate. **Solo se listan combinaciones que la cámara y el codificador del teléfono declaran soportar** |
 | Audio | Vúmetro (pico y RMS en dBFS), SILENCIAR/ACTIVAR AUDIO y volumen 0–200 % |
 | Red y estadísticas | IP local, códec, bitrate real medido, paquetes, tramas descartadas, pérdidas/retransmisiones y RTT (SRT), clientes (RTSP), temperatura y batería |

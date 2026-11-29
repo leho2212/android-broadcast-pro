@@ -82,6 +82,26 @@ run_suite() {
 
 # 1) Señal de prueba generada por la app → codificador H.264 + AAC → salidas (obligatoria)
 run_suite test 10_senal_prueba 1
+# 1b) NDI (solo si el APK se compiló con el NDI SDK). Receptor NDI real dentro del propio emulador; informativa.
+if unzip -l app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -q 'libabp_ndi.so'; then
+  echo "== NDI (receptor NDI del SDK en el mismo dispositivo)" | tee -a $R
+  cmd --es abp_cmd ndi_selftest
+  for i in $(seq 1 30); do sleep 1; adb logcat -d 2>/dev/null | grep -q "NDI prueba autoprueba" && break; done
+  L=$(adb logcat -d 2>/dev/null | grep -o "NDI prueba autoprueba: .*" | tail -1)
+  echo "[NDI_AUTOPRUEBA] ${L:-sin resultado en 30 s}" | tee -a $R
+  cmd --es abp_cmd start --es abp_source test --es abp_protocol NDI --es abp_ndi_name "ABP CI" $COMMON
+  sleep 10
+  shot 15_ndi
+  cmd --es abp_cmd ndi_probe
+  for i in $(seq 1 40); do sleep 1; adb logcat -d 2>/dev/null | grep -q "NDI prueba transmisión" && break; done
+  L=$(adb logcat -d 2>/dev/null | grep -o "NDI prueba transmisión: .*" | tail -1)
+  echo "[NDI_TRANSMISION] ${L:-sin resultado en 40 s}" | tee -a $R
+  echo "   (informativo: no bloquea el resultado global)" | tee -a $R
+  cmd --es abp_cmd stop; sleep 3
+else
+  echo "== NDI: el APK no incluye NDI (sin secreto NDI_SDK_URL)" | tee -a $R
+fi
+
 # 2) Cámara emulada (Camera2) → mismas salidas. En emulador sin GPU puede no entregar
 #    fotogramas al codificador; se registra como informativa.
 run_suite 0 20_camara_emulada 0

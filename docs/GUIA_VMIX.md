@@ -41,7 +41,7 @@
 
 ## NDI
 
-No incluido en la versión 1.0 (ver GUIA_NDI.md). En vMix aparecería en *Add Input → NDI / Desktop Capture*.
+Disponible si el APK se compiló con el NDI SDK (ver GUIA_NDI.md). En vMix: *Add Input → NDI / Desktop Capture* → `NOMBRE-DEL-TELÉFONO (nombre de fuente)`. Solo en red local. Recepción en vMix pendiente de validación física.
 
 ## Recomendaciones
 

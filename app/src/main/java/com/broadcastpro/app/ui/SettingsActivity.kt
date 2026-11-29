@@ -98,6 +98,12 @@ class SettingsActivity : Activity() {
         ndiName = field(s.ndiName).apply { isEnabled = NdiSupport.isAvailable }
         row(c1, "Nombre de fuente", ndiName)
         if (!NdiSupport.isAvailable) c1.addView(label(NdiSupport.UNAVAILABLE_REASON, 11f, Palette.WARN))
+        else {
+            c1.addView(label("vMix: Add Input → NDI/Desktop Capture → «NOMBRE-DEL-TELÉFONO (nombre de fuente)». ${NdiSupport.version}", 11f, Palette.MUTED))
+            c1.addView(consoleButton("BUSCAR FUENTES NDI EN LA RED", Palette.PANEL_2) { findNdi() }, lp(top = dp(6)))
+            c1.addView(consoleButton("AUTOPRUEBA NDI", Palette.PANEL_2) { ndiSelfTest() }, lp(top = dp(6)))
+        }
+        c1.addView(label(NdiSupport.TRADEMARK, 10f, Palette.MUTED))
 
         // --- Salida simultánea
         c2.addView(sectionTitle("Salida simultánea (avanzado)"))
@@ -180,6 +186,26 @@ class SettingsActivity : Activity() {
             // 8088 = interfaz web de vMix (si está activada); solo informativo.
             val d = net.diagnose(dest, 8088)
             runOnUiThread { dlg.setMessage(d.lines.joinToString("\n")) }
+        }
+    }
+
+    private fun findNdi() {
+        val dlg = AlertDialog.Builder(this).setTitle("Fuentes NDI en la red").setMessage("Buscando durante 4 s…").setPositiveButton("Cerrar", null).show()
+        thread {
+            val list = NdiSupport.find(this, 4000)
+            val text = if (list.isEmpty()) "No se encontró ninguna fuente NDI. Si vMix tiene salidas NDI activadas y no aparecen, " +
+                "revise que el teléfono y el PC estén en la misma red y que el firewall de Windows permita NDI."
+            else list.joinToString("\n") { "• ${it.first}  ${it.second}" }
+            runOnUiThread { dlg.setMessage(text) }
+        }
+    }
+
+    private fun ndiSelfTest() {
+        val dlg = AlertDialog.Builder(this).setTitle("Autoprueba NDI").setMessage("Enviando y recibiendo NDI en el propio teléfono (≈10 s)…").setPositiveButton("Cerrar", null).show()
+        thread {
+            val r = NdiSupport.selfTest(this)
+            AppLog.i("NDI autoprueba: $r")
+            runOnUiThread { dlg.setMessage(r) }
         }
     }
 

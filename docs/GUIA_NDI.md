@@ -1,29 +1,58 @@
-# NDI: situación y procedimiento
+# NDI: guía de uso con vMix
 
-## Estado en la versión 1.0
+NDI® es una marca registrada de Vizrt NDI AB. Más información en https://ndi.video.
 
-**NDI no está incluido.** Por decisión del cliente (28-11-2026) la versión 1.0 se entrega con SRT, RTP y RTSP.
-La app no simula NDI: el selector lo muestra como «no disponible en esta compilación» y no permite elegirlo.
-`NdiSupport.isAvailable` solo devuelve `true` si las bibliotecas nativas del SDK están empaquetadas.
+## Cómo se incluye NDI en el APK
 
-## Licencia y límites reales
+* El NDI SDK para Android **no está en este repositorio**, que es público. GitHub Actions lo descarga en cada compilación
+  desde el secreto del repositorio `NDI_SDK_URL` (script `ci/fetch_ndi_sdk.sh`) y lo borra al terminar.
+* Si el secreto existe y el SDK es válido, el APK incluye `libndi.so` (biblioteca de ejecución de NDI, redistribuible según
+  la licencia del SDK) y `libabp_ndi.so` (puente JNI propio, `app/src/main/cpp/abp_ndi.cpp`). El resumen de cada ejecución de
+  Actions indica «NDI incluido en el APK» o «APK sin NDI».
+* Sin SDK, el APK se compila igual y la app muestra NDI como «no disponible en esta compilación». No hay simulación.
+* Para compilar en local con NDI: `./gradlew :app:assembleDebug -PndiIncludeDir=<SDK>/include -PndiLibDir=<carpeta con arm64-v8a/libndi.so…>`.
 
-* El **NDI SDK** (Vizrt) es gratuito pero propietario: se descarga en ndi.video aceptando su licencia, que
-  permite redistribuir las bibliotecas de ejecución dentro de una app, **no** publicar el SDK (cabeceras,
-  bibliotecas) en un repositorio público. Este repositorio es público, así que el SDK nunca debe subirse a él.
-* La app debe mostrar el aviso de marca/licencia NDI que exija la versión del SDK utilizada.
-* **NDI High Bandwidth**: requiere enviar vídeo **sin comprimir** (UYVY/NV12) a la biblioteca, que lo comprime
-  con su códec propio en la CPU. En Android, 1080p30 supone ~95 MB/s de copia y un consumo de CPU alto; es viable en
-  gamas altas, dudoso en gamas medias y se debe medir temperatura y batería.
-* **NDI HX (H.264)**: el envío de H.264 ya comprimido no forma parte del SDK estándar; requiere el *NDI Advanced SDK*
-  (licencia comercial con Vizrt). Con él se podría reutilizar el codificador por hardware actual.
+## Cómo funciona
 
-## Procedimiento para integrarlo en el futuro
+```
+Cámara / USB / señal de prueba → codificador H.264 + AAC (hardware) ─┬→ SRT / RTP / RTSP
+                                                                     └→ NdiOutput: decodificador H.264/AAC (hardware)
+                                                                          → NV12 + PCM → NDI SDK (NDI High Bandwidth)
+```
 
-1. Descargar el NDI SDK para Android y aceptar la licencia.
-2. Guardar el SDK fuera del repositorio público (secreto de CI `NDI_SDK_URL` apuntando a un enlace privado, o compilación local).
-3. Añadir un módulo con CMake/NDK que compile un puente JNI `libabp_ndi.so` (crear emisor `NDIlib_send_create`, enviar
-   `NDIlib_send_send_video_v2` y `NDIlib_send_send_audio_v3`, nombre de fuente configurable, descubrimiento mDNS).
-4. Para High Bandwidth: añadir una tercera superficie de captura (ImageReader YUV_420_888) y convertir a NV12/UYVY.
-5. Implementar `NdiOutput : BaseSink` y activar el caso `Protocol.NDI` en `BroadcastEngine.createOutput()`.
-6. Validar con *NDI Studio Monitor* y vMix (Add Input → NDI / Desktop Capture).
+* El **NDI SDK estándar** solo acepta vídeo sin comprimir; envía **NDI High Bandwidth** (códec propio de NDI en la CPU).
+  NDI|HX (H.264 directo) requiere el *NDI Advanced SDK*, con licencia comercial de Vizrt, y no se usa.
+* La app decodifica su propio H.264 para alimentar NDI. Así NDI funciona con cualquier fuente sin tocar la captura, y
+  puede usarse a la vez que otra salida (salida simultánea). Coste: un decodificador más (por hardware) y la compresión
+  NDI en la CPU. A 1080p30 el consumo de CPU, la temperatura y la batería **deben medirse en el teléfono real**.
+* Latencia añadida estimada: la del decodificador (1–2 fotogramas) más la de NDI. Pendiente de medir.
+* Nombre en la red: NDI anuncia la fuente como `NOMBRE-DEL-EQUIPO (nombre de fuente)`. El nombre de fuente se cambia en
+  Configuración → NDI.
+* Receptores conectados: la app consulta cada segundo cuántos receptores (vMix, Studio Monitor…) están conectados y lo
+  muestra en las estadísticas; con al menos uno el indicador pasa a LIVE.
+* Descubrimiento: NDI usa mDNS. La app mantiene el servicio mDNS de Android (NsdManager) y un bloqueo multicast de Wi-Fi.
+
+## Configurar vMix
+
+1. Teléfono y PC con vMix en **la misma red local** (Wi-Fi 5 GHz o Ethernet). NDI no funciona por datos móviles.
+2. En la app: Configuración → Protocolo **NDI**, nombre de fuente (p. ej. «Cámara 2»). Guardar e INICIAR TRANSMISIÓN.
+3. En vMix: **Add Input → NDI / Desktop Capture**, elegir `NOMBRE-DEL-TELÉFONO (Cámara 2)` y aceptar.
+4. Si no aparece: en el Firewall de Windows permita vMix y *NDI Access Manager* en redes privadas, y compruebe que el
+   PC y el teléfono están en la misma subred. En la app, **BUSCAR FUENTES NDI EN LA RED** muestra lo que el teléfono ve
+   (por ejemplo, las salidas NDI de vMix); si ve las de vMix, el descubrimiento funciona en esa red.
+5. Ancho de banda: NDI High Bandwidth a 1080p30 usa unos 100–130 Mbps. En Wi-Fi conviene 720p o una red 5 GHz sin otros
+   clientes.
+
+## Herramientas de comprobación en la app
+
+* **AUTOPRUEBA NDI** (Configuración → NDI): crea un emisor NDI temporal y un **receptor NDI real** en el propio teléfono, y
+  muestra cuántos fotogramas de vídeo y audio llegaron. Comprueba que la biblioteca NDI, el descubrimiento y el transporte
+  funcionan en ese teléfono. No sustituye a la prueba con vMix.
+* **BUSCAR FUENTES NDI EN LA RED**: lista las fuentes NDI visibles durante 4 s.
+
+## Qué está comprobado y qué no
+
+* Comprobado en CI: que el código nativo compila con el SDK descargado y que el APK incluye las bibliotecas; en el emulador,
+  la autoprueba y la recepción de la propia transmisión NDI con el receptor del SDK (ver `docs/PLAN_DE_PRUEBAS.md`).
+* **Pendiente de validación física**: recepción en **vMix**, estabilidad, CPU, temperatura y batería en un teléfono real,
+  y funcionamiento en la red Wi-Fi de producción.

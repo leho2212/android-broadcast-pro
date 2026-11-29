@@ -36,7 +36,7 @@ Componentes transversales: **Network Manager** (`net/`), **Broadcast Service** (
 | USB Capture Engine | `app/.../capture/UsbCaptureEngine.kt` |
 | Video Encoder | `app/.../encode/VideoEncoder.kt`, `MediaClock.kt` |
 | Audio Engine | `app/.../audio/AudioEngine.kt` |
-| NDI Engine | `app/.../output/NdiOutput.kt` (detección; sin SDK) |
+| NDI Engine | `app/.../output/NdiOutput.kt` + `app/src/main/cpp/abp_ndi.cpp` (decodifica H.264/AAC a NV12/PCM y envía NDI High Bandwidth con el NDI SDK; solo si el APK se compiló con el SDK) |
 | SRT Engine | `app/.../output/SrtOutput.kt` + `broadcast-core/.../ts/TsMuxer.kt` |
 | RTP Engine | `broadcast-core/.../rtp/*` |
 | RTSP Server | `broadcast-core/.../rtsp/RtspServer.kt` |

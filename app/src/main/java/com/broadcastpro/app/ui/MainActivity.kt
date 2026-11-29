@@ -133,9 +133,22 @@ class MainActivity : Activity() {
         val svc = service ?: return
         when (cmd) {
             "stop" -> onStop_()
+            // Pruebas NDI en el propio dispositivo (resultado en logcat con la etiqueta «NDI prueba»).
+            "ndi_selftest" -> kotlin.concurrent.thread {
+                com.broadcastpro.app.util.AppLog.i("NDI prueba autoprueba: " + com.broadcastpro.app.output.NdiSupport.selfTest(this))
+            }
+            "ndi_probe" -> {
+                val name = svc.engine.settings.ndiName
+                kotlin.concurrent.thread {
+                    val r = if (com.broadcastpro.app.output.NdiSupport.isAvailable)
+                        com.broadcastpro.app.output.NdiNative.nReceiveProbe(name, 10000, 4000) else "FALLO: NDI no disponible"
+                    com.broadcastpro.app.util.AppLog.i("NDI prueba transmisión: $r")
+                }
+            }
             "start" -> {
                 var st = svc.engine.settings
                 i.getStringExtra("abp_protocol")?.let { p -> st = st.copy(protocol = Protocol.valueOf(p)) }
+                i.getStringExtra("abp_ndi_name")?.let { n -> st = st.copy(ndiName = n) }
                 i.getStringExtra("abp_host")?.let { h -> st = st.copy(rtpHost = h, srtHost = h) }
                 if (i.hasExtra("abp_port")) i.getIntExtra("abp_port", 0).let { p -> st = st.copy(rtpPort = p, srtPort = p, rtspPort = p) }
                 if (i.hasExtra("abp_width")) st = st.copy(width = i.getIntExtra("abp_width", 1280), height = i.getIntExtra("abp_height", 720))

@@ -2,7 +2,7 @@
 
 Aplicación Android (Kotlin) que convierte un teléfono en una cámara de transmisión IP para **vMix**.
 Fuentes: cámara integrada (Camera2) y capturadoras/cámaras **USB UVC**. Salidas: **SRT** (MPEG-TS),
-**RTP/UDP con SDP** y **servidor RTSP**. NDI no se incluye en esta versión (ver `docs/`).
+**RTP/UDP con SDP** y **servidor RTSP**. **NDI** se incluye cuando el APK se compila con el NDI SDK (ver `docs/GUIA_NDI.md`). NDI® es una marca registrada de Vizrt NDI AB.
 
 La documentación completa está en [`docs/`](docs/README.md).
 

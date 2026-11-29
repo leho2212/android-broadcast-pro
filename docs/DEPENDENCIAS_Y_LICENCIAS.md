@@ -11,6 +11,7 @@
 | libuvc (incluida) | — | UVC | BSD-3-Clause |
 | libusb 1.0 (incluida, `libusb1.0.so`) | — | Acceso USB | **LGPL-2.1**: se enlaza dinámicamente; debe citarse y permitir sustituirla |
 | libjpeg-turbo (incluida) | 2.1.2 | Decodificación MJPEG | IJG + BSD-3-Clause + zlib |
+| NDI SDK para Android (Vizrt), `libndi.so` | la del enlace `NDI_SDK_URL` | Salida NDI | Licencia propietaria del NDI SDK: se redistribuye solo la biblioteca de ejecución dentro del APK; el SDK no se publica en el repositorio. NDI® es marca registrada de Vizrt NDI AB |
 | libyuv (incluida) | — | Conversión de color | BSD-3-Clause |
 | AndroidX core/appcompat (transitivas de las anteriores) | — | — | Apache-2.0 |
 | hutool-core (transitiva de UVCAndroid) | 5.8.35 | Utilidades | MulanPSL-2.0 |

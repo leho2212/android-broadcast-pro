@@ -58,12 +58,23 @@ jobs:
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "ABP_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
           fi
+      - name: Descargar NDI SDK (secreto NDI_SDK_URL; nunca se guarda en el repositorio)
+        env:
+          NDI_SDK_URL: ${{ secrets.NDI_SDK_URL }}
+        run: ./ci/fetch_ndi_sdk.sh
       - name: Compilar APK (debug y release)
         env:
           ABP_KEYSTORE_PASSWORD: ${{ secrets.ABP_KEYSTORE_PASSWORD }}
           ABP_KEY_ALIAS: ${{ secrets.ABP_KEY_ALIAS }}
           ABP_KEY_PASSWORD: ${{ secrets.ABP_KEY_PASSWORD }}
         run: ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug --no-daemon
+      - name: Comprobar NDI en el APK
+        run: |
+          if unzip -l app/build/outputs/apk/release/app-release.apk | grep -E 'lib/.*/lib(ndi|abp_ndi)\.so'; then
+            echo "### NDI incluido en el APK" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### APK sin NDI (no hay secreto NDI_SDK_URL o el SDK no se pudo preparar)" >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Renombrar APK
         run: |
           mkdir -p dist
@@ -87,7 +98,7 @@ jobs:
           gh release delete ultima-compilacion --cleanup-tag -y || true
           gh release create ultima-compilacion dist/* --prerelease --latest=false \
             --target "$GITHUB_SHA" --title "Última compilación (${GITHUB_SHA::7})" \
-            --notes "APK compilado automáticamente desde main (${GITHUB_SHA::7}). Firmado con clave de depuración salvo que se configuren los secretos ABP_KEYSTORE_*. Resultado de la prueba en emulador de esta compilación: ver la pestaña Actions. Pendiente de validación física: cámara real, USB UVC, vMix, 4K y 60 FPS. Ver docs/PLAN_DE_PRUEBAS.md."
+            --notes "APK compilado automáticamente desde main (${GITHUB_SHA::7}). Firmado con clave de depuración salvo que se configuren los secretos ABP_KEYSTORE_*. Resultado de la prueba en emulador de esta compilación: ver la pestaña Actions. Pendiente de validación física: cámara real, USB UVC, vMix, NDI con vMix, 4K y 60 FPS. Incluye NDI si el SDK estaba disponible al compilar (NDI® es una marca registrada de Vizrt NDI AB). Ver docs/PLAN_DE_PRUEBAS.md."
       - name: Publicar versión (solo etiquetas v*)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -118,6 +129,10 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Instalar FFmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Descargar NDI SDK (secreto NDI_SDK_URL; nunca se guarda en el repositorio)
+        env:
+          NDI_SDK_URL: ${{ secrets.NDI_SDK_URL }}
+        run: ./ci/fetch_ndi_sdk.sh
       - name: Compilar APK debug
         run: ./gradlew :app:assembleDebug --no-daemon
       - name: Ejecutar pruebas en el emulador

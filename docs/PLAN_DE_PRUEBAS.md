@@ -59,7 +59,7 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-02 | Cámara trasera → SRT (Listener y Rendezvous) → vMix | Conecta y mantiene 10 min | ⏳ |
 | P-03 | Cámara trasera → RTSP (UDP y TCP) → vMix | Conecta; reconecta tras cerrar/abrir la entrada en vMix | ⏳ |
 | P-04 | Cámara trasera → RTP + SDP → vMix | Verificar si vMix abre el SDP; si no, documentar y usar FFmpeg | ⏳ |
-| P-05 | Cámara trasera → NDI | — No incluido en v1.0 | — |
+| P-05 | Cámara trasera → NDI → vMix (Add Input → NDI) | Fuente visible en vMix, imagen y audio estables 10 min; medir CPU y temperatura | ⏳ |
 | P-06 | Cámara frontal con SRT, RTSP y RTP | Imagen correcta (sin espejo en la salida) | ⏳ |
 | P-07 | Capturadora USB (HDMI) con SRT, RTSP y RTP | Detección, modos listados, vista previa y salida | ⏳ |
 | P-08 | Desconectar y reconectar la capturadora en directo | La salida sigue y la imagen vuelve sola | ⏳ |

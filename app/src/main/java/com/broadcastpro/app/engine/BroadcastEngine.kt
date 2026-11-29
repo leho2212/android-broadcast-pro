@@ -328,7 +328,8 @@ class BroadcastEngine(private val context: Context) {
             port = s.rtspPort, path = s.rtspPath, maxClients = s.rtspMaxClients,
             clockUs = MediaClock::nowUs, includeAudio = s.audioInput != AudioInput.NONE, log = { AppLog.i("RTSP: $it") },
         )
-        Protocol.NDI -> throw IllegalStateException(NdiSupport.UNAVAILABLE_REASON)
+        Protocol.NDI -> if (NdiSupport.isAvailable) com.broadcastpro.app.output.NdiOutput(context, s.ndiName, s.fps)
+                        else throw IllegalStateException(NdiSupport.UNAVAILABLE_REASON)
     }
 
     /** Guarda el SDP de la salida RTP en Android/data/.../files/sdp/ para enviarlo a vMix. */

@@ -3,6 +3,18 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+// NDI: solo se compila si el SDK está presente fuera del repositorio (CI: secreto NDI_SDK_URL → ci/fetch_ndi_sdk.sh).
+// Sin SDK, el APK se genera sin NDI y la app lo muestra como «no disponible en esta compilación».
+val ndiInclude: String? = (System.getenv("NDI_INCLUDE_DIR") ?: findProperty("ndiIncludeDir") as String?)
+    ?.takeIf { file("$it/Processing.NDI.Lib.h").exists() }
+val ndiLibDir: String? = (System.getenv("NDI_LIB_DIR") ?: findProperty("ndiLibDir") as String?)
+    ?.takeIf { file(it).isDirectory }
+val appAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+val ndiAbis: List<String> = if (ndiInclude != null && ndiLibDir != null)
+    appAbis.filter { file("$ndiLibDir/$it/libndi.so").exists() } else emptyList()
+val ndiEnabled = ndiAbis.isNotEmpty()
+if (ndiEnabled) logger.lifecycle("NDI activado para: $ndiAbis") else logger.lifecycle("NDI desactivado (SDK no presente)")
+
 android {
     namespace = "com.broadcastpro.app"
     compileSdk = 35
@@ -14,7 +26,24 @@ android {
         versionCode = 1
         versionName = "1.0.0"
         // Bibliotecas nativas incluidas (libsrt y libuvc) para estas ABI.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
+        // Con NDI solo se generan las ABI para las que el SDK trae libndi.so.
+        ndk { abiFilters += if (ndiEnabled) ndiAbis else appAbis }
+        buildConfigField("boolean", "NDI_ENABLED", ndiEnabled.toString())
+        if (ndiEnabled) {
+            externalNativeBuild {
+                cmake {
+                    arguments += listOf("-DNDI_INCLUDE_DIR=$ndiInclude", "-DNDI_LIB_DIR=$ndiLibDir", "-DANDROID_STL=c++_shared")
+                }
+            }
+        }
+    }
+
+    buildFeatures { buildConfig = true }
+
+    if (ndiEnabled) {
+        externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
+        // libndi.so se empaqueta desde la carpeta del SDK descargado (nunca desde el repositorio).
+        sourceSets["main"].jniLibs.srcDir(ndiLibDir!!)
     }
 
     signingConfigs {
@@ -44,7 +73,10 @@ android {
     kotlinOptions { jvmTarget = "17" }
 
     packaging {
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = true
+            pickFirsts += listOf("**/libndi.so", "**/libc++_shared.so")
+        }
     }
     lint {
         abortOnError = false
