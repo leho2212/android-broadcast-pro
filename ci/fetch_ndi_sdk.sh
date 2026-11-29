@@ -16,7 +16,13 @@ rm -rf "$BASE"; mkdir -p "$BASE/dl" "$BASE/x" "$BASE/jni"
 echo "Descargando el NDI SDK (la URL es secreta y no se muestra)…"
 # Se limpian espacios y saltos de línea pegados por error al guardar el secreto.
 URL=$(printf '%s' "$NDI_SDK_URL" | tr -d '[:space:]')
+# Algunos servidores de descarga rechazan clientes sin agente de navegador: se reintenta con uno.
 CODE=$(curl -sSL --retry 3 --retry-delay 5 -o "$BASE/dl/sdk" -w '%{http_code}' "$URL") || true
+if [ "$CODE" != "200" ]; then
+  echo "Primer intento: HTTP $CODE ($(file -b "$BASE/dl/sdk" 2>/dev/null | cut -c1-60)); se reintenta con agente de navegador"
+  CODE=$(curl -sSL --retry 3 --retry-delay 10 --retry-all-errors -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" \
+    -o "$BASE/dl/sdk" -w '%{http_code}' "$URL") || true
+fi
 [ "$CODE" = "200" ] || skip "no se pudo descargar el SDK desde NDI_SDK_URL (respuesta HTTP ${CODE:-sin conexión})"
 echo "Descarga correcta: $(stat -c %s "$BASE/dl/sdk") bytes"
 echo "Tipo de archivo: $(file -b "$BASE/dl/sdk" | cut -c1-80)"
