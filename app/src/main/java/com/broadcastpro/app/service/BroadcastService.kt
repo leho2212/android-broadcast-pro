@@ -82,9 +82,9 @@ class BroadcastService : Service() {
     }
 
     /** Botón NDI: inicia NDI solo o lo añade a la transmisión en curso. Debe llamarse con la actividad en primer plano. */
-    fun startNdi(): String? {
+    fun startNdi(force: Boolean = false): String? {
         val wasLive = engine.isBroadcasting
-        val err = engine.startNdi()
+        val err = engine.startNdi(force)
         if (err != null) return err
         if (!wasLive) enterLive()
         statusListener?.invoke()

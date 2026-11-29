@@ -49,7 +49,7 @@ Cámara / USB / señal de prueba → codificador H.264 + AAC (hardware) ─┬�
 | Situación | Qué hace el botón |
 |---|---|
 | Sin transmisión | **◉ INICIAR NDI**: inicia una transmisión solo por NDI, sin tocar el protocolo configurado |
-| Transmitiendo por otro protocolo (SRT, RTP, RTSP, plataformas) | **◉ AÑADIR NDI A LA TRANSMISIÓN**: añade NDI con la misma codificación, sin cortar la salida principal. Requiere ≥ 4 GB de RAM y ≥ 6 núcleos (NDI decodifica el vídeo para enviarlo sin comprimir) |
+| Transmitiendo por otro protocolo (SRT, RTP, RTSP, plataformas) | **◉ AÑADIR NDI A LA TRANSMISIÓN**: añade NDI con la misma codificación, sin cortar la salida principal. Recomendado ≥ 4 GB de RAM y ≥ 6 núcleos (NDI decodifica el vídeo para enviarlo sin comprimir); por debajo, la app avisa y permite «Añadir de todos modos» |
 | NDI activo | **■ DETENER NDI**: apaga NDI; si era la única salida, detiene la transmisión |
 | APK sin NDI | El botón aparece desactivado: «NDI NO INCLUIDO EN ESTE APK» |
 

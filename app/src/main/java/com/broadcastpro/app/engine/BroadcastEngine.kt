@@ -276,14 +276,22 @@ class BroadcastEngine(private val context: Context) {
      * Botón NDI: sin transmisión, inicia una transmisión solo por NDI; con una transmisión en curso, añade NDI como
      * salida adicional con la misma codificación (sin cortar la salida principal).
      */
-    fun startNdi(): String? {
+    /** Si añadir NDI a la transmisión en curso supera lo recomendado para este teléfono, el motivo; si no, null. */
+    fun ndiAddWarning(): String? {
+        if (!broadcasting || ndiActive) return null
+        val (ok, why) = canRunSimultaneous()
+        return if (ok) null else why
+    }
+
+    fun startNdi(force: Boolean = false): String? {
         if (!NdiSupport.isAvailable) return NdiSupport.UNAVAILABLE_REASON
         if (ndiActive) return null
         if (!broadcasting) return startBroadcast(only = Protocol.NDI)
         val h = hub ?: return "No hay transmisión activa."
         val s = active
         val (ok, why) = canRunSimultaneous()
-        if (!ok) return "Este teléfono no admite NDI a la vez que ${s.protocol.label}: $why. Detenga la transmisión y pulse INICIAR NDI para emitir solo por NDI."
+        if (!ok && !force) return "Este teléfono no admite NDI a la vez que ${s.protocol.label}: $why. Detenga la transmisión y pulse INICIAR NDI para emitir solo por NDI."
+        if (!ok) AppLog.w("NDI añadido por decisión del operador aunque el teléfono está por debajo de lo recomendado: $why")
         val r = routeFor(Protocol.NDI, s)
         r.plan.error?.let { return it }
         return try {

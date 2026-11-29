@@ -138,7 +138,7 @@ class MainActivity : Activity() {
         val svc = service ?: return
         when (cmd) {
             "stop" -> onStop_()
-            "ndi_toggle" -> onNdi() // mismo efecto que pulsar el botón NDI
+            "ndi_toggle" -> onNdi(force = i.getBooleanExtra("abp_force", false)) // mismo efecto que pulsar el botón NDI
             "overlay" -> svc.engine.setOverlay(svc.engine.overlay.copy(enabled = i.getBooleanExtra("abp_overlay", false)))
             // Plantilla prediseñada con todos los elementos visibles (capturas de CI de cada plantilla).
             "overlay_theme" -> com.broadcastpro.app.overlay.OverlayTheme.values().firstOrNull { it.name == i.getStringExtra("abp_theme") }?.let { t ->
@@ -530,8 +530,17 @@ class MainActivity : Activity() {
         rebuildQuality(); refresh()
     }
 
-    private fun onNdi() {
+    private fun onNdi(force: Boolean = false) {
         val s = service ?: return
+        // NDI junto a otra salida decodifica el vídeo: en teléfonos por debajo de lo recomendado se pide confirmación.
+        if (!force && !s.engine.ndiActive) s.engine.ndiAddWarning()?.let { why ->
+            AlertDialog.Builder(this).setTitle("¿Añadir NDI a la transmisión?")
+                .setMessage("Este teléfono está por debajo de lo recomendado para emitir NDI a la vez que otra salida ($why). " +
+                    "Puede calentarse o perder fotogramas. Alternativa: detenga la transmisión y pulse INICIAR NDI para emitir solo por NDI.")
+                .setPositiveButton("Añadir de todos modos") { _, _ -> onNdi(force = true) }
+                .setNegativeButton("Cancelar", null).show()
+            return
+        }
         if (s.engine.ndiActive) { s.stopNdi(); if (!s.engine.isBroadcasting) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); rebuildQuality(); refresh(); return }
         if (s.engine.settings.audioInput != com.broadcastpro.app.settings.AudioInput.NONE &&
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -540,8 +549,9 @@ class MainActivity : Activity() {
         }
         s.engine.clearError()
         val wasLive = s.engine.isBroadcasting
-        val err = s.startNdi()
+        val err = s.startNdi(force)
         if (err != null) {
+            com.broadcastpro.app.util.AppLog.w("Botón NDI: $err")
             AlertDialog.Builder(this).setTitle("No se pudo iniciar NDI").setMessage(err).setPositiveButton("Aceptar", null).show()
         } else {
             if (s.engine.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

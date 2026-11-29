@@ -157,7 +157,8 @@ if unzip -l app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -q 'lib
   echo "== Botón NDI" | tee -a $R
   cmd --es abp_cmd start --es abp_source test --es abp_protocol RTSP --ei abp_port 8554 $COMMON
   sleep 8
-  cmd --es abp_cmd ndi_toggle; sleep 6
+  # abp_force = pulsar «Añadir de todos modos» (el emulador tiene menos RAM/núcleos de lo recomendado para NDI simultáneo).
+  cmd --es abp_cmd ndi_toggle --ez abp_force true; sleep 6
   shot 16_boton_ndi_anadido
   ndi_probe_result NDI_BOTON_ANADIDO
   timeout -k 5 30 ffmpeg -nostdin -y -v error -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 4 -c copy $OUT/16_rtsp_con_ndi.mkv > /dev/null 2>&1
