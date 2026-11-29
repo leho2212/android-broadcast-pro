@@ -201,7 +201,7 @@ JNIEXPORT jstring JNICALL Java_com_broadcastpro_app_output_NdiNative_nReceivePro
     fc.p_extra_ips = nullptr;
     NDIlib_find_instance_t f = NDIlib_find_create_v2(&fc);
     if (!f) return env->NewStringUTF("FALLO: no se pudo crear el buscador NDI");
-    std::string found, all;
+    std::string found, foundUrl, all;
     NDIlib_source_t src;
     const int64_t end = nowMs() + findTimeoutMs;
     while (found.empty() && nowMs() < end) {
@@ -212,7 +212,12 @@ JNIEXPORT jstring JNICALL Java_com_broadcastpro_app_output_NdiNative_nReceivePro
         for (uint32_t i = 0; i < n; ++i) {
             const char* nm = s[i].p_ndi_name ? s[i].p_ndi_name : "";
             all += std::string(nm) + "; ";
-            if (found.empty() && std::string(nm).find(want) != std::string::npos) found = nm;
+            if (found.empty() && std::string(nm).find(want) != std::string::npos) {
+                found = nm;
+                // Se conserva la dirección que da el buscador: sin ella el receptor tiene que volver a descubrir la
+                // fuente por su cuenta y, en redes con mDNS lento, no llega a conectarse.
+                foundUrl = s[i].p_url_address ? s[i].p_url_address : "";
+            }
         }
     }
     if (found.empty()) {
@@ -220,7 +225,7 @@ JNIEXPORT jstring JNICALL Java_com_broadcastpro_app_output_NdiNative_nReceivePro
         return env->NewStringUTF(("FALLO: no se encontró la fuente «" + want + "». Vistas: " + (all.empty() ? "ninguna" : all)).c_str());
     }
     src.p_ndi_name = found.c_str();
-    src.p_url_address = nullptr;
+    src.p_url_address = foundUrl.empty() ? nullptr : foundUrl.c_str();
     NDIlib_recv_create_v3_t rc;
     rc.source_to_connect_to = src;
     rc.color_format = NDIlib_recv_color_format_UYVY_BGRA;
@@ -252,10 +257,12 @@ JNIEXPORT jstring JNICALL Java_com_broadcastpro_app_output_NdiNative_nReceivePro
             default: break;
         }
     }
+    const int conns = NDIlib_recv_get_no_connections(r);
     NDIlib_recv_destroy(r);
-    char msg[512];
-    snprintf(msg, sizeof msg, "%s: fuente «%s»; vídeo %d fotogramas %dx%d a %.2f fps; audio %d bloques %d Hz %d canales",
-             video > 0 ? "OK" : "FALLO", found.c_str(), video, xres, yres, fps, audio, sr, ch);
+    char msg[640];
+    snprintf(msg, sizeof msg, "%s: fuente «%s» (%s, conexiones %d); vídeo %d fotogramas %dx%d a %.2f fps; audio %d bloques %d Hz %d canales",
+             video > 0 ? "OK" : "FALLO", found.c_str(), foundUrl.empty() ? "sin dirección" : foundUrl.c_str(), conns,
+             video, xres, yres, fps, audio, sr, ch);
     LOGI("%s", msg);
     return env->NewStringUTF(msg);
 }

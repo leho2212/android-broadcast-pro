@@ -116,6 +116,15 @@ r=mean(56,76,580,665)  # margen izquierdo del rótulo (sin texto), color esperad
 ok = r[0]>130 and r[1]<90 and r[2]<90
 print("[GRAFICOS] color medio en la zona del rótulo RGB=(%.0f,%.0f,%.0f) → %s"%(r[0],r[1],r[2],"OK: el rótulo está en el vídeo" if ok else "FALLO: no se detecta el rótulo"))
 PY
+# Plantillas prediseñadas: un fotograma del vídeo recibido por cada plantilla (evidencia visual, informativa).
+for T in CLASICO NOTICIAS DEPORTES CORPORATIVO MINIMAL; do
+  cmd --es abp_cmd overlay_theme --es abp_theme $T; sleep 3
+  timeout -k 5 30 ffmpeg -nostdin -y -v error -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 3 -c copy $OUT/13_plantilla.mkv > /dev/null 2>&1
+  timeout -k 5 20 ffmpeg -nostdin -y -v error -ss 2 -i $OUT/13_plantilla.mkv -frames:v 1 $OUT/13_plantilla_$T.png > /dev/null 2>&1
+  if [ -s $OUT/13_plantilla_$T.png ]; then echo "[PLANTILLA] $T: fotograma 13_plantilla_$T.png" | tee -a $R
+  else echo "[PLANTILLA] $T: sin fotograma (informativo)" | tee -a $R; fi
+done
+rm -f $OUT/13_plantilla.mkv
 cmd --es abp_cmd stop; sleep 3
 cmd --es abp_cmd overlay --ez abp_overlay false; sleep 1
 
@@ -126,7 +135,7 @@ if unzip -l app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -q 'lib
   for i in $(seq 1 30); do sleep 1; adb logcat -d 2>/dev/null | grep -q "NDI prueba autoprueba" && break; done
   L=$(adb logcat -d 2>/dev/null | grep -o "NDI prueba autoprueba: .*" | tail -1)
   echo "[NDI_AUTOPRUEBA] ${L:-sin resultado en 30 s}" | tee -a $R
-  cmd --es abp_cmd start --es abp_source test --es abp_protocol NDI --es abp_ndi_name "ABP CI" $COMMON
+  cmd --es abp_cmd start --es abp_source test --es abp_protocol NDI --es abp_ndi_name ABP_CI $COMMON
   sleep 10
   shot 15_ndi
   cmd --es abp_cmd ndi_probe

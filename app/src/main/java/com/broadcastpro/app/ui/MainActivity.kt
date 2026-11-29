@@ -136,6 +136,12 @@ class MainActivity : Activity() {
         when (cmd) {
             "stop" -> onStop_()
             "overlay" -> svc.engine.setOverlay(svc.engine.overlay.copy(enabled = i.getBooleanExtra("abp_overlay", false)))
+            // Plantilla prediseñada con todos los elementos visibles (capturas de CI de cada plantilla).
+            "overlay_theme" -> com.broadcastpro.app.overlay.OverlayTheme.values().firstOrNull { it.name == i.getStringExtra("abp_theme") }?.let { t ->
+                svc.engine.setOverlay(svc.engine.overlay.copy(theme = t, lowerThirdOn = true, clockOn = true, scoreOn = true, liveOn = true,
+                    clockCorner = com.broadcastpro.app.overlay.Corner.TOP_RIGHT, liveCorner = com.broadcastpro.app.overlay.Corner.TOP_LEFT,
+                    title = "María Fernanda López", subtitle = "Directora de Informativos", teamA = "Local", teamB = "Visitante", scoreA = 2, scoreB = 1))
+            }
             // Pruebas NDI en el propio dispositivo (resultado en logcat con la etiqueta «NDI prueba»).
             "ndi_selftest" -> kotlin.concurrent.thread {
                 com.broadcastpro.app.util.AppLog.i("NDI prueba autoprueba: " + com.broadcastpro.app.output.NdiSupport.selfTest(this))
@@ -155,7 +161,9 @@ class MainActivity : Activity() {
                 // Gráficos para la prueba de CI: rótulo inferior y reloj.
                 if (i.hasExtra("abp_overlay")) {
                     val on = i.getBooleanExtra("abp_overlay", false)
-                    svc.engine.setOverlay(svc.engine.overlay.copy(enabled = on, lowerThirdOn = on, clockOn = on, title = "ABP CI", subtitle = "Prueba de gráficos"))
+                    svc.engine.setOverlay(svc.engine.overlay.copy(enabled = on, lowerThirdOn = on, clockOn = on, title = "ABP CI", subtitle = "Prueba de gráficos",
+                        theme = com.broadcastpro.app.overlay.OverlayTheme.CLASICO, accent = com.broadcastpro.app.overlay.AccentColor.ROJO,
+                        logoOn = false, scoreOn = false, liveOn = false, clockCorner = com.broadcastpro.app.overlay.Corner.TOP_LEFT))
                 }
                 i.getStringExtra("abp_rtmp_url")?.let { u ->
                     st = st.copy(rtmpDestinations = listOf(com.broadcastpro.app.settings.RtmpDestination(
@@ -692,6 +700,15 @@ class MainActivity : Activity() {
         val corners = com.broadcastpro.app.overlay.Corner.values().toList()
         box.addView(check("Gráficos activados (el compositor se inicia con la transmisión)", o.enabled) { apply(o.copy(enabled = it)) })
         if (eng.isBroadcasting && !eng.overlayActive) box.addView(label("Para que los gráficos salgan en el vídeo, actívelos y reinicie la transmisión.", 11f, Palette.WARN))
+        box.addView(sectionTitle("Plantilla prediseñada"))
+        val themes = com.broadcastpro.app.overlay.OverlayTheme.values().toList()
+        box.addView(spinner(themes, o.theme.ordinal, { it.label }) { apply(o.copy(theme = themes[it])) })
+        val accents = com.broadcastpro.app.overlay.AccentColor.values().toList()
+        box.addView(spinner(accents, o.accent.ordinal, { "Color: ${it.label}" }) { apply(o.copy(accent = accents[it])) })
+        box.addView(sectionTitle("Etiqueta EN VIVO"))
+        box.addView(check("Mostrar etiqueta (con punto parpadeante)", o.liveOn) { apply(o.copy(liveOn = it)) })
+        box.addView(spinner(corners, o.liveCorner.ordinal, { it.label }) { apply(o.copy(liveCorner = corners[it])) })
+        box.addView(edit(o.liveText) { apply(o.copy(liveText = it)) })
         box.addView(sectionTitle("Logotipo (PNG con transparencia)"))
         box.addView(check("Mostrar logotipo", o.logoOn) { apply(o.copy(logoOn = it)) })
         box.addView(spinner(corners, o.logoCorner.ordinal, { it.label }) { apply(o.copy(logoCorner = corners[it])) })

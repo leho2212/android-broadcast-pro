@@ -41,6 +41,7 @@ class GlCompositor(private val encoderSurface: Surface, private val width: Int, 
     private var progOes = 0
     private var prog2d = 0
     private val stMatrix = FloatArray(16)
+    private var transformLogged = false
     private val identity = FloatArray(16).also { android.opengl.Matrix.setIdentityM(it, 0) }
     @Volatile var framesComposited = 0L; private set
 
@@ -117,7 +118,12 @@ class GlCompositor(private val encoderSurface: Surface, private val width: Int, 
         if (display == EGL14.EGL_NO_DISPLAY) return
         try {
             st.updateTexImage()
-            st.getTransformMatrix(stMatrix)
+            if (!transformLogged) {
+                st.getTransformMatrix(stMatrix)
+                transformLogged = true
+                if (!stMatrix.contentEquals(OVERLAY_FLIP))
+                    AppLog.i("La fuente pide una transformación de imagen (p. ej. giro de la cámara); se ignora, igual que hace el codificador sin gráficos")
+            }
             if (pendingSet) synchronized(this) {
                 val b = pendingOverlay
                 if (b != null) {
@@ -130,7 +136,10 @@ class GlCompositor(private val encoderSurface: Surface, private val width: Int, 
             }
             GLES20.glViewport(0, 0, width, height)
             GLES20.glDisable(GLES20.GL_BLEND)
-            draw(progOes, GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex, stMatrix)
+            // No se aplica la matriz de la SurfaceTexture: la cámara añade en ella el giro del sensor (90°) pensado para
+            // pantallas en vertical, y con ella el vídeo salía girado y deformado. El codificador sin gráficos ignora ese
+            // giro, así que se dibuja el búfer tal cual (solo se invierte la coordenada v), con la misma orientación.
+            draw(progOes, GLES11Ext.GL_TEXTURE_EXTERNAL_OES, oesTex, OVERLAY_FLIP)
             if (hasOverlay) {
                 GLES20.glEnable(GLES20.GL_BLEND)
                 // El mapa de bits de Android tiene alfa premultiplicado.

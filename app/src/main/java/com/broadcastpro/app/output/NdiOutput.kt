@@ -107,7 +107,7 @@ object NdiSupport {
             }
         }.apply { isDaemon = true; start() }
         return try {
-            NdiNative.nReceiveProbe(name, 8000, 2000)
+            NdiNative.nReceiveProbe(name, 15000, 3000)
         } finally {
             running.set(false); t.interrupt(); t.join(1000)
             NdiNative.nSenderDestroy(h)
