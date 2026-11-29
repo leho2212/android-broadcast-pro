@@ -33,8 +33,10 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-20 | **RTMP** a FFmpeg como servidor (`-listen 1`): H.264 1280×720 + AAC 48 kHz; 240/240 tramas de vídeo y 376/376 de audio; sin errores; inicio A/V alineado | ✅ |
 | A-21 | **RTMPS** (TLS) con el mismo resultado que A-20 | ✅ |
 | A-22 | Validación de URL RTMP (YouTube `live2`, Facebook `:443/rtmp/`) y codificación AMF0 | ✅ |
+| A-23 | App real en emulador → **RTMP** (protocolo «Plataformas») hacia FFmpeg como servidor: 238 tramas de vídeo y 452 de audio en ~10 s | ✅ |
+| A-24 | App real en emulador con **gráficos** (rótulo y reloj): en el fotograma decodificado del vídeo recibido (RTSP) el color medio de la zona del rótulo es RGB(168,29,27), el esperado; fotograma guardado como `12_graficos_fotograma.png` | ✅ |
 
-Notas sobre A-14 a A-17 (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
+Notas sobre A-14 a A-17 y A-23 (en RTMP, FFmpeg muestra avisos «non monotonically increasing dts» por marcas de tiempo repetidas al redondear a milisegundos; no son errores de imagen) (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
 `resultados-ci`: capturas, ffprobe, SDP generado y logcat):
 - En RTSP y RTP, `ffmpeg -f null` muestra entre 7 y 10 avisos *«non monotonically increasing dts»*: son marcas de tiempo
   repetidas al redondear a milisegundos en el archivo MKV de captura, no errores de decodificación de la imagen.
