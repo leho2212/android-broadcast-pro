@@ -27,8 +27,15 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
       - name: Instalar FFmpeg (receptor de referencia)
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
-      - name: Pruebas RTP, SDP, MPEG-TS y RTSP
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg avahi-daemon
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Receptor OMT oficial (libomtnet + libvmx, MIT) para las pruebas
+        run: |
+          sudo systemctl start avahi-daemon || sudo avahi-daemon -D || true
+          ./ci/build_omt_tool.sh
+      - name: Pruebas RTP, SDP, MPEG-TS, RTSP, RTMP y OMT
         run: ./gradlew -p broadcast-core test --no-daemon
       - name: Publicar informe de pruebas
         if: always()
