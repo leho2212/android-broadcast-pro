@@ -76,6 +76,17 @@ run_suite() {
   fi
   shot ${TAG}_rtp
   cmd --es abp_cmd stop; sleep 3
+
+  # RTMP (plataformas): teléfono → FFmpeg como servidor RTMP en el host (hace de YouTube/Facebook)
+  ( timeout -k 5 70 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1935/live2/clave-ci -t 10 -c copy $OUT/${TAG}_rtmp.flv > $OUT/${TAG}_rtmp_ffmpeg.log 2>&1 ) &
+  local FR=$!
+  sleep 2
+  cmd --es abp_cmd start --es abp_source $SRC --es abp_protocol RTMP --es abp_rtmp_url rtmp://10.0.2.2:1935/live2 --es abp_rtmp_key clave-ci $COMMON
+  sleep 8
+  shot ${TAG}_rtmp
+  wait $FR
+  probe $OUT/${TAG}_rtmp.flv ${TAG}_RTMP && echo "[${TAG}_RTMP] OK" | tee -a $R || { echo "[${TAG}_RTMP] FALLO" | tee -a $R; FAIL=1; }
+  cmd --es abp_cmd stop; sleep 3
   if [ $FAIL -ne 0 ] && [ "$REQUIRED" = 1 ]; then OK=1; fi
   if [ $FAIL -ne 0 ] && [ "$REQUIRED" = 0 ]; then echo "   (informativo: no bloquea el resultado global)" | tee -a $R; fi
 }

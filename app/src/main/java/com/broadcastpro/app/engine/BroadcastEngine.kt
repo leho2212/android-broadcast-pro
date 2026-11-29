@@ -253,6 +253,12 @@ class BroadcastEngine(private val context: Context) {
         s.secondaryProtocol?.takeIf { it != s.protocol }?.let { routes[it] = routeFor(it, s) }
         iface = ifaceOf(primary)
         routeWarnings = routes.values.flatMap { it.plan.warnings }.distinct()
+        if (s.usesRtmp) {
+            val n = s.activeRtmp.size
+            val mbps = n * (s.videoBitrateKbps + s.audioBitrateKbps) / 1000.0
+            routeWarnings = routeWarnings + "Plataformas: $n destino(s) → subida necesaria ≈ %.1f Mbps y ≈ %.1f GB por hora. "
+                .format(mbps, mbps * 3600 / 8 / 1000) + "El fotograma clave se fija cada ${s.effectiveGop} fotogramas (≤ 2 s), como piden las plataformas."
+        }
         routes.forEach { (p, r) -> AppLog.i("Ruta de ${p.label}: ${r.plan.description}") }
         routeWarnings.forEach { AppLog.w("Aviso de red: $it") }
         // libsrt crea sus sockets en código nativo: para que salgan por la interfaz elegida se fija la red del proceso.
@@ -270,7 +276,7 @@ class BroadcastEngine(private val context: Context) {
             }
         }
         hub = h
-        val enc = VideoEncoder(s.width, s.height, s.fps, s.videoBitrateKbps * 1000, s.gopFrames,
+        val enc = VideoEncoder(s.width, s.height, s.fps, s.videoBitrateKbps * 1000, s.effectiveGop,
             onConfig = { c -> h.onVideoConfig(c); main.post { writeSdpIfNeeded() } },
             onFrame = { f -> h.onFrame(f) },
             onError = { msg -> main.post { lastError = msg; notifyChanged(); recoverEncoder() } })
@@ -296,11 +302,11 @@ class BroadcastEngine(private val context: Context) {
             }
         }
         try {
-            h.add(createOutput(s.protocol, s))
+            createOutputs(s.protocol, s).forEach { h.add(it) }
             val second = s.secondaryProtocol
             if (second != null && second != s.protocol) {
                 val (ok, why) = canRunSimultaneous()
-                if (ok) h.add(createOutput(second, s))
+                if (ok) createOutputs(second, s).forEach { h.add(it) }
                 else { lastError = "Salida simultánea desactivada: $why"; AppLog.w(lastError!!) }
             }
         } catch (e: Exception) {
@@ -316,6 +322,14 @@ class BroadcastEngine(private val context: Context) {
         return null
     }
 
+    /** Salidas de un protocolo. «Plataformas» crea una salida RTMP por destino activo, todas con la misma codificación. */
+    private fun createOutputs(p: Protocol, s: StreamSettings): List<OutputSink> =
+        if (p == Protocol.RTMP) s.activeRtmp.map { d ->
+            com.broadcastpro.core.rtmp.RtmpOutput(d.name, d.target(),
+                socketFactory = { java.net.Socket().also { sock -> routes[Protocol.RTMP]?.iface?.network?.bindSocket(sock) } },
+                log = { AppLog.i(it) })
+        } else listOf(createOutput(p, s))
+
     private fun createOutput(p: Protocol, s: StreamSettings): OutputSink = when (p) {
         Protocol.RTP -> RtpUdpOutput(
             destination = s.rtpHost, videoPort = s.rtpPort, videoPayloadType = s.rtpPayloadType,
@@ -330,6 +344,7 @@ class BroadcastEngine(private val context: Context) {
         )
         Protocol.NDI -> if (NdiSupport.isAvailable) com.broadcastpro.app.output.NdiOutput(context, s.ndiName, s.fps)
                         else throw IllegalStateException(NdiSupport.UNAVAILABLE_REASON)
+        Protocol.RTMP -> throw IllegalStateException("RTMP usa createOutputs()")
     }
 
     /** Guarda el SDP de la salida RTP en Android/data/.../files/sdp/ para enviarlo a vMix. */
@@ -355,6 +370,7 @@ class BroadcastEngine(private val context: Context) {
         Protocol.SRT -> if (s.srtMode == SrtMode.LISTENER) network.route(s.networkInterface, null, Direction.INBOUND)
                         else network.route(s.networkInterface, s.srtHost, Direction.OUTBOUND)
         Protocol.RTSP, Protocol.NDI -> network.route(s.networkInterface, null, Direction.INBOUND)
+        Protocol.RTMP -> network.route(s.networkInterface, s.activeRtmp.firstOrNull()?.let { runCatching { it.target().host }.getOrNull() }, Direction.OUTBOUND)
     }
 
     private fun ifaceOf(r: Route): LocalInterface? =

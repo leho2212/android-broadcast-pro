@@ -14,6 +14,9 @@ import com.broadcastpro.app.audio.AudioEngine
 import com.broadcastpro.app.net.NetworkManager
 import com.broadcastpro.app.output.NdiSupport
 import com.broadcastpro.app.settings.AudioInput
+import com.broadcastpro.app.settings.PlatformPreset
+import com.broadcastpro.app.settings.PlatformStore
+import com.broadcastpro.app.settings.RtmpDestination
 import com.broadcastpro.app.settings.Protocol
 import com.broadcastpro.app.settings.SrtMode
 import com.broadcastpro.app.settings.StreamSettings
@@ -41,6 +44,9 @@ class SettingsActivity : Activity() {
     private var channels = 2
     private var audioKbps = 128
     private var netIf = ""
+    /** Filas de destinos RTMP (plataformas). */
+    private class DestRow(var preset: PlatformPreset, val enabled: CheckBox, val name: EditText, val url: EditText, val key: EditText, val hint: android.widget.TextView)
+    private val destRows = ArrayList<DestRow>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -105,6 +111,37 @@ class SettingsActivity : Activity() {
         }
         c1.addView(label(NdiSupport.TRADEMARK, 10f, Palette.MUTED))
 
+        // --- Plataformas
+        c2.addView(sectionTitle("Plataformas: YouTube, Facebook, TikTok (RTMP/RTMPS)"))
+        c2.addView(label("Elija «Plataformas» como protocolo (o como segunda salida). Cada destino activo recibe el mismo vídeo; " +
+            "si uno falla, los demás siguen. Cada destino sube el vídeo completo: 3 destinos a 6 Mbps necesitan ≥ 18 Mbps de " +
+            "subida estable y consumen unos 8 GB por hora. Las claves se guardan cifradas en el teléfono.", 11f, Palette.MUTED))
+        val dests = s.rtmpDestinations.ifEmpty { PlatformStore.load(this) }
+        val rows = (dests + List((PlatformStore.MAX - dests.size).coerceAtLeast(0)) {
+            RtmpDestination(PlatformPreset.CUSTOM, "Destino ${dests.size + it + 1}", "", "", false)
+        }).take(PlatformStore.MAX)
+        rows.forEach { d ->
+            val en = CheckBox(this).apply { text = "Activo"; setTextColor(Palette.TEXT); isChecked = d.enabled }
+            val name = field(d.name); val url = field(d.url); val key = field(d.streamKey, password = true)
+            val hint = label(d.preset.hint, 10f, Palette.MUTED)
+            val r = DestRow(d.preset, en, name, url, key, hint)
+            destRows.add(r)
+            val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            head.addView(en)
+            head.addView(spinner(PlatformPreset.values().toList(), d.preset.ordinal, { it.label }) { i ->
+                val p = PlatformPreset.values()[i]
+                if (p != r.preset) {
+                    r.preset = p
+                    if (p.defaultUrl.isNotEmpty() || url.text.isBlank()) url.setText(p.defaultUrl)
+                    if (name.text.isBlank() || PlatformPreset.values().any { it.label == name.text.toString() }) name.setText(p.label)
+                    hint.text = p.hint
+                }
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+            c2.addView(head, lp(top = dp(8)))
+            row(c2, "Nombre", name); row(c2, "URL servidor", url); row(c2, "Clave", key)
+            c2.addView(hint)
+        }
+
         // --- Salida simultánea
         c2.addView(sectionTitle("Salida simultánea (avanzado)"))
         val secOptions = listOf<Protocol?>(null) + Protocol.values().filter { it != Protocol.NDI || NdiSupport.isAvailable }
@@ -159,6 +196,12 @@ class SettingsActivity : Activity() {
         srtStreamId = srtStreamId.text.toString().trim(),
         rtspPort = rtspPort.int(s.rtspPort), rtspPath = rtspPath.text.toString().trim().trim('/'), rtspMaxClients = rtspMax.int(s.rtspMaxClients).coerceIn(1, 10),
         ndiName = ndiName.text.toString().trim(),
+        rtmpDestinations = destRows.mapIndexed { i, r ->
+            val base = r.name.text.toString().trim().ifEmpty { r.preset.label }
+            // Nombres únicos: identifican cada salida en las estadísticas.
+            val n = if (destRows.take(i).any { it.name.text.toString().trim() == base }) "$base ${i + 1}" else base
+            RtmpDestination(r.preset, n, r.url.text.toString().trim(), r.key.text.toString().trim(), r.enabled.isChecked)
+        },
         secondaryProtocol = secondary,
         gopFrames = gop.int(s.gopFrames).coerceIn(1, 600),
         audioInput = audioInput, audioSampleRate = sampleRate, audioChannels = channels, audioBitrateKbps = audioKbps,

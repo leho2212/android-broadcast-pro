@@ -30,6 +30,9 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-17 | Cámara emulada (Camera2) → codificador en el emulador | ❌ informativa (ver nota) |
 | A-18 | Selección de red (lógica `RoutePlanner`, 10 casos): datos móviles permitidos; aviso por IP privada sin VPN; VPN en la subred del destino; interfaz preferida ausente; avisos de CGNAT en RTSP/SRT Listener; error solo sin ninguna red | ✅ |
 | A-19 | MPEG-TS tras conectar o reconectar: no sale audio ni vídeo no clave antes del primer IDR; el flujo empieza por PAT y PMT | ✅ |
+| A-20 | **RTMP** a FFmpeg como servidor (`-listen 1`): H.264 1280×720 + AAC 48 kHz; 240/240 tramas de vídeo y 376/376 de audio; sin errores; inicio A/V alineado | ✅ |
+| A-21 | **RTMPS** (TLS) con el mismo resultado que A-20 | ✅ |
+| A-22 | Validación de URL RTMP (YouTube `live2`, Facebook `:443/rtmp/`) y codificación AMF0 | ✅ |
 
 Notas sobre A-14 a A-17 (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
 `resultados-ci`: capturas, ffprobe, SDP generado y logcat):
@@ -55,6 +58,7 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | ID | Prueba | Criterio de aceptación | Estado |
 |---|---|---|---|
 | P-00 | Datos móviles: SRT Caller a IP pública de vMix y a IP privada por VPN | Imagen y audio en vMix; la app muestra «Red: Datos móviles» o «VPN» | ⏳ |
+| P-06 | Plataformas: YouTube, Facebook y TikTok con claves reales, por separado y a la vez | Directo visible en cada plataforma 10 min; reconexión tras corte de red | ⏳ |
 | P-01 | Cámara trasera → SRT (Caller) → vMix | Imagen y audio estables 10 min, sin pérdidas visibles | ⏳ |
 | P-02 | Cámara trasera → SRT (Listener y Rendezvous) → vMix | Conecta y mantiene 10 min | ⏳ |
 | P-03 | Cámara trasera → RTSP (UDP y TCP) → vMix | Conecta; reconecta tras cerrar/abrir la entrada en vMix | ⏳ |

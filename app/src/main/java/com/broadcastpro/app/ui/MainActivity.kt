@@ -149,6 +149,10 @@ class MainActivity : Activity() {
                 var st = svc.engine.settings
                 i.getStringExtra("abp_protocol")?.let { p -> st = st.copy(protocol = Protocol.valueOf(p)) }
                 i.getStringExtra("abp_ndi_name")?.let { n -> st = st.copy(ndiName = n) }
+                i.getStringExtra("abp_rtmp_url")?.let { u ->
+                    st = st.copy(rtmpDestinations = listOf(com.broadcastpro.app.settings.RtmpDestination(
+                        com.broadcastpro.app.settings.PlatformPreset.CUSTOM, "RTMP prueba", u, i.getStringExtra("abp_rtmp_key") ?: "", true)))
+                }
                 i.getStringExtra("abp_host")?.let { h -> st = st.copy(rtpHost = h, srtHost = h) }
                 if (i.hasExtra("abp_port")) i.getIntExtra("abp_port", 0).let { p -> st = st.copy(rtpPort = p, srtPort = p, rtspPort = p) }
                 if (i.hasExtra("abp_width")) st = st.copy(width = i.getIntExtra("abp_width", 1280), height = i.getIntExtra("abp_height", 720))
@@ -330,6 +334,7 @@ class MainActivity : Activity() {
             } + " · latencia ${s.srtLatencyMs} ms" + if (s.srtPassphrase.isNotEmpty()) " · AES-${s.srtKeyLength * 8}" else ""
             Protocol.RTSP -> "rtsp://${engine?.status()?.localInterface?.ipv4 ?: "<IP>"}:${s.rtspPort}/${s.rtspPath}"
             Protocol.NDI -> "NDI «${s.ndiName}»"
+            Protocol.RTMP -> s.activeRtmp.joinToString(" + ") { it.name }.ifEmpty { "sin destinos activos" }
         }
         return one(s.protocol) + (s.secondaryProtocol?.let { "\n+ simultánea: " + one(it) } ?: "")
     }

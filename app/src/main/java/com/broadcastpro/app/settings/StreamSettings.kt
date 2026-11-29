@@ -7,6 +7,7 @@ enum class Protocol(val label: String) {
     SRT("SRT (MPEG-TS)"),
     RTSP("Servidor RTSP"),
     NDI("NDI"),
+    RTMP("Plataformas (RTMP/RTMPS)"),
 }
 
 enum class SrtMode(val label: String) { CALLER("Caller"), LISTENER("Listener"), RENDEZVOUS("Rendezvous") }
@@ -70,7 +71,14 @@ data class StreamSettings(
     val networkInterface: String = "",
     val keepScreenOn: Boolean = true,
     val thermalProtection: Boolean = true,
+    /** Destinos RTMP/RTMPS (YouTube, Facebook, TikTok…); se guardan aparte, con la clave cifrada. */
+    val rtmpDestinations: List<RtmpDestination> = emptyList(),
 ) {
+    val activeRtmp: List<RtmpDestination> get() = rtmpDestinations.filter { it.enabled }
+    val usesRtmp: Boolean get() = protocol == Protocol.RTMP || secondaryProtocol == Protocol.RTMP
+    /** Las plataformas piden un fotograma clave cada 2 s como máximo. */
+    val effectiveGop: Int get() = if (usesRtmp) gopFrames.coerceAtMost(fps * 2) else gopFrames
+
     companion object {
         private const val PREFS = "stream_settings"
 
@@ -109,6 +117,7 @@ data class StreamSettings(
                 networkInterface = p.getString("netIf", d.networkInterface)!!,
                 keepScreenOn = p.getBoolean("screenOn", d.keepScreenOn),
                 thermalProtection = p.getBoolean("thermal", d.thermalProtection),
+                rtmpDestinations = PlatformStore.load(ctx),
             )
         }
     }
@@ -130,6 +139,7 @@ data class StreamSettings(
             .putInt("abr", audioBitrateKbps).putFloat("again", audioGain)
             .putString("netIf", networkInterface).putBoolean("screenOn", keepScreenOn).putBoolean("thermal", thermalProtection)
             .apply()
+        PlatformStore.save(ctx, rtmpDestinations)
     }
 
     /** Valida la configuración del protocolo; devuelve un mensaje de error en español o null. */
@@ -154,5 +164,7 @@ data class StreamSettings(
             else -> null
         }
         Protocol.NDI -> if (ndiName.isBlank()) "Indica el nombre de la fuente NDI." else null
+        Protocol.RTMP -> if (activeRtmp.isEmpty()) "Active al menos un destino en Configuración → Plataformas."
+            else activeRtmp.mapNotNull { it.validate() }.firstOrNull()
     }
 }
