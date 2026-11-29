@@ -17,12 +17,12 @@
                 ▼                                     ▼
           ┌──────────────────────── StreamHub ────────────────────────┐
           │  una codificación → N salidas (sin codificar dos veces)   │
-          └──────┬──────────────┬──────────────┬──────────────┬───────┘
-                 ▼              ▼              ▼              ▼
-           RTP Engine      SRT Engine     RTSP Server     NDI Engine
-         (RtpUdpOutput)   (SrtOutput +   (RtspServer)    (no incluido)
-          RFC 3550/6184/   TsMuxer)
-          3640 + SDP
+          └──────┬──────────────┬──────────────┬──────────────┬──────────────┬──────────┘
+                 ▼              ▼              ▼              ▼              ▼
+           RTP Engine      SRT Engine     RTSP Server     NDI Engine     OMT Engine
+         (RtpUdpOutput)   (SrtOutput +   (RtspServer)    (NdiOutput)    (OmtOutput)
+          RFC 3550/6184/   TsMuxer)                       └── DecodingSink ──┘
+          3640 + SDP                                      H.264/AAC → YUV/PCM (MediaCodec)
 ```
 
 Componentes transversales: **Network Manager** (`net/`), **Broadcast Service** (`service/`),
@@ -37,6 +37,8 @@ Componentes transversales: **Network Manager** (`net/`), **Broadcast Service** (
 | Video Encoder | `app/.../encode/VideoEncoder.kt`, `MediaClock.kt` |
 | Audio Engine | `app/.../audio/AudioEngine.kt` |
 | NDI Engine | `app/.../output/NdiOutput.kt` + `app/src/main/cpp/abp_ndi.cpp` (decodifica H.264/AAC a NV12/PCM y envía NDI High Bandwidth con el NDI SDK; solo si el APK se compiló con el SDK) |
+| OMT Engine | `app/.../output/OmtOutput.kt` (DecodingSink → libvmx por JNI en `abp_omt.cpp` → `broadcast-core/.../omt/OmtSender.kt`) + anuncio DNS-SD `_omt._tcp` con NsdManager (`OmtNative.kt`). Detalle en `GUIA_OMT.md` |
+| Decodificación común NDI/OMT | `app/.../output/DecodingSink.kt` |
 | SRT Engine | `app/.../output/SrtOutput.kt` + `broadcast-core/.../ts/TsMuxer.kt` |
 | RTP Engine | `broadcast-core/.../rtp/*` |
 | RTSP Server | `broadcast-core/.../rtsp/RtspServer.kt` |
@@ -86,6 +88,12 @@ Componentes transversales: **Network Manager** (`net/`), **Broadcast Service** (
 No hay que tocar la captura, la codificación ni la interfaz principal.
 
 ## Transmisiones simultáneas
+
+NDI y OMT tienen además su propio botón en la pantalla principal (`BroadcastEngine.startExtra/stopExtra`): sin
+transmisión inician una transmisión solo con ese protocolo; con una transmisión en curso se añaden al `StreamHub`
+en caliente (reciben la configuración H.264/AAC guardada y piden un fotograma clave) y se pueden quitar sin cortar
+la salida principal. En equipos por debajo de lo recomendado se pide confirmación al operador. Si el codificador se
+reinicia por un error, las salidas añadidas se reponen.
 
 `StreamHub` reparte la misma codificación a varias salidas. La v1.0 permite una salida principal y una
 secundaria (p. ej. RTP + SRT o RTSP + SRT), solo si el equipo tiene ≥ 4 GB de RAM y ≥ 6 núcleos.

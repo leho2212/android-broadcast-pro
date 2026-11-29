@@ -88,6 +88,11 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-18 | Segundo plano y pantalla apagada 30 min | La transmisión continúa | ⏳ |
 | P-19 | Salida simultánea RTP + SRT | Ambas reciben; sin tramas descartadas | ⏳ |
 | P-20 | Cambio de fuente en directo (trasera ↔ USB) | La salida no se corta | ⏳ |
+| P-21 | **OMT → vMix**: INICIAR OMT con la cámara trasera; vMix Add Input → NDI / OMT | La fuente «EQUIPO (Fuente)» aparece sola en vMix; imagen y audio correctos; tally de programa visible en las estadísticas | ⏳ |
+| P-22 | OMT 720p30, 1080p30 y 1080p60 con calidad LOW, MEDIUM, HIGH y DEFAULT, por Wi-Fi y por Ethernet USB-C | Sin descartes en LAN; «VMX ms/fotograma» < 1000/FPS; anotar bitrate real | ⏳ |
+| P-23 | Latencia OMT (cronómetro en pantalla grabado junto a la salida de vMix) | Anotar ms; comparar con NDI y SRT en el mismo teléfono | ⏳ |
+| P-24 | OMT 60 min a 1080p30 + reconexión (cerrar y abrir la entrada en vMix; cortar Wi-Fi 30 s) | Sin cortes; vMix vuelve a recibir solo; temperatura sin protección térmica | ⏳ |
+| P-25 | OMT añadido a SRT/RTSP/plataformas en curso (botón AÑADIR OMT) | La salida principal no se corta; ambas reciben | ⏳ |
 
 ## C. Hoja de resultados físicos
 

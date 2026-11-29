@@ -199,6 +199,7 @@ if [ -n "${OMT_TOOL:-}" ] && unzip -l app/build/outputs/apk/debug/app-debug.apk 
   sleep 10
   shot 18_omt_720p30
   if omt_receive OMT_720P30 10 1280; then echo "[OMT_720P30] OK" | tee -a $R; else echo "[OMT_720P30] FALLO" | tee -a $R; OK=1; fi
+  adb logcat -d 2>/dev/null | grep -E "BroadcastPro.*OMT|OMT:" | tail -25 | sed 's/^/    [registro] /' | tee -a $R
   grep "OMT_COLOR $((1280 * 11 / 14)),200" $OUT/OMT_720P30.txt | grep -o "RGB=.*" | tr -d 'RGB=' | awk -F, '{ok=($1>150 && $2<70 && $3<70)} END{exit !ok}' \
     && echo "[OMT_720P30_COLOR] barra roja correcta" | tee -a $R || echo "[OMT_720P30_COLOR] barra roja fuera de rango (ver OMT_720P30.txt)" | tee -a $R
   # Descubrimiento DNS-SD (_omt._tcp) desde el propio teléfono con NsdManager (el mDNS del emulador no sale al host).

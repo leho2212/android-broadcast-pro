@@ -11,7 +11,7 @@ if(ANDROID_ABI STREQUAL "arm64-v8a")
     add_library(vmx STATIC ${VMX_DIR}/vmxcodec.cpp ${VMX_DIR}/vmxcodec_arm.cpp)
 elseif(ANDROID_ABI STREQUAL "x86_64")
     add_library(vmx STATIC ${VMX_DIR}/vmxcodec.cpp ${VMX_DIR}/vmxcodec_x86.cpp ${VMX_DIR}/vmxcodec_avx2.cpp)
-    # Opciones de build/buildlinuxx64.sh de libvmx. LZCNT/BMI son obligatorias (la app las comprueba en /proc/cpuinfo);
+    # Opciones de build/buildlinuxx64.sh de libvmx. LZCNT es obligatoria (la app la comprueba en /proc/cpuinfo);
     # AVX2 solo en vmxcodec_avx2.cpp, que libvmx usa únicamente si la CPU lo admite (__builtin_cpu_supports).
     target_compile_options(vmx PRIVATE -mlzcnt -mbmi)
     set_source_files_properties(${VMX_DIR}/vmxcodec_avx2.cpp PROPERTIES COMPILE_OPTIONS "-mavx2")

@@ -31,14 +31,19 @@ object OmtSupport {
     val isAvailable: Boolean by lazy {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: ""
         if (abi != "arm64-v8a" && abi != "x86_64") false
-        else if (abi == "x86_64" && !x86HasLzcnt()) { AppLog.w("OMT: la CPU x86_64 no tiene LZCNT/BMI1, que necesita libvmx"); false }
+        else if (abi == "x86_64" && !x86HasLzcnt()) { AppLog.w("OMT: la CPU x86_64 no tiene LZCNT, que necesita libvmx"); false }
         else try { System.loadLibrary("abp_omt"); true } catch (e: Throwable) { AppLog.w("OMT: no se pudo cargar libabp_omt", e); false }
     }
 
-    /** libvmx para x86_64 se compila con LZCNT y BMI1 (como su script oficial); en Linux aparecen como «abm» y «bmi1». */
+    /**
+     * libvmx para x86_64 usa LZCNT (en Linux, la marca «abm»): sin ella, la instrucción se ejecutaría como BSR y daría
+     * resultados erróneos. TZCNT (BMI1) solo se usa con valores distintos de cero, donde equivale a BSF, así que no se
+     * exige (el emulador de Android oculta «bmi1» aunque la CPU anfitriona la tenga).
+     */
     private fun x86HasLzcnt(): Boolean = try {
         val flags = java.io.File("/proc/cpuinfo").readLines().firstOrNull { it.startsWith("flags") }?.split(' ', '\t').orEmpty()
-        "abm" in flags && "bmi1" in flags
+        if ("bmi1" !in flags) AppLog.w("OMT: la CPU no anuncia BMI1; libvmx usa TZCNT solo con valores no nulos (equivale a BSF)")
+        "abm" in flags
     } catch (_: Exception) { false }
 
     val UNAVAILABLE_REASON: String
