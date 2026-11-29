@@ -94,6 +94,9 @@ class OmtSenderTest {
         }
         val sender = OmtSender(16400, 16600, log = { println(it) })
         sender.setSenderInfo("Android Broadcast Pro", "Android Broadcast Pro", "prueba")
+        // El tally se combina sobre las conexiones abiertas: se anota mientras el receptor está conectado.
+        val tallyProgram = java.util.concurrent.atomic.AtomicBoolean(false)
+        sender.onChanged = { if (sender.tally.program) tallyProgram.set(true) }
         val proc = ProcessBuilder("dotnet", File(tool, "OmtTool.dll").path, "receive", "omt://127.0.0.1:${sender.port}", "6",
             "1006,360", "90,360").directory(tool).redirectErrorStream(true).start()
         // 30 fps de vídeo y audio 48 kHz estéreo (tono de 1 kHz a −6 dBFS) durante 7 s, con marcas de tiempo comunes.
@@ -114,7 +117,6 @@ class OmtSenderTest {
         }
         val out = proc.inputStream.bufferedReader().readText()
         proc.waitFor(20, TimeUnit.SECONDS)
-        val tallyProgram = sender.tally.program
         sender.close()
         println(out)
         val r = Regex("OMT_RESULT video=(\\d+) (\\d+)x(\\d+).*audio=(\\d+) sr=(\\d+) canales=(\\d+) pico_audio=([0-9.]+)").find(out)
@@ -130,7 +132,7 @@ class OmtSenderTest {
         val gray = Regex("OMT_COLOR 90,360 RGB=(\\d+),(\\d+),(\\d+)").find(out)!!.destructured.toList().map { it.toInt() }
         assertTrue(gray.all { it in 170..215 }, "barra gris decodificada RGB=$gray")
         assertTrue(out.contains("OMTInfo"), "el receptor debe recibir la información del emisor")
-        assertTrue(tallyProgram, "el emisor debe recibir el tally de programa del receptor")
+        assertTrue(tallyProgram.get(), "el emisor debe recibir el tally de programa del receptor")
     }
 
     private fun run(tool: File, args: List<String>, timeoutS: Long): String {
