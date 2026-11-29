@@ -61,6 +61,25 @@ class ProtocolIntegrationTest {
         assertTrue(startDiff(p) < 0.05, "desfase inicial A/V ${startDiff(p)} s")
     }
 
+    @Test fun mpegTsStartsWithPsiAndIdrEvenIfAudioArrivesFirst() {
+        // Tras conectar/reconectar SRT puede llegar audio antes del primer IDR: no debe salir
+        // ningún paquete hasta PAT/PMT + IDR.
+        val packets = ArrayList<ByteArray>()
+        val mux = TsMuxer({ d, l -> var o = 0; while (o < l) { packets.add(d.copyOfRange(o, o + 188)); o += 188 } })
+        mux.setVideoConfig(TestMedia.videoConfig()); mux.setAudioConfig(TestMedia.audioConfig())
+        val audio = TestMedia.audioFrames()
+        val video = TestMedia.videoAccessUnits()
+        mux.writeAudio(audio[0], 0)
+        mux.writeVideo(video[1].first, 10_000, video[1].second) // fotograma P
+        assertEquals(0, packets.size, "no debe emitirse nada antes del primer IDR")
+        mux.writeVideo(video[0].first, 33_000, true)
+        mux.writeAudio(audio[1], 40_000)
+        fun pid(p: ByteArray) = ((p[1].toInt() and 0x1F) shl 8) or (p[2].toInt() and 0xFF)
+        assertEquals(0, pid(packets[0]), "el primer paquete debe ser la PAT")
+        assertEquals(TsMuxer.PID_PMT, pid(packets[1]), "el segundo paquete debe ser la PMT")
+        assertEquals(TsMuxer.PID_VIDEO, pid(packets[2]), "después debe ir el IDR")
+    }
+
     @Test fun rtpUdpWithSdpReceivedByFfmpeg() {
         TestMedia.assumeFfmpeg()
         val port = TestMedia.freePort(even = true)
