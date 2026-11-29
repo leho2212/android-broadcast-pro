@@ -14,7 +14,11 @@ fi
 BASE="${RUNNER_TEMP:-/tmp}/ndi"
 rm -rf "$BASE"; mkdir -p "$BASE/dl" "$BASE/x" "$BASE/jni"
 echo "Descargando el NDI SDK (la URL es secreta y no se muestra)…"
-curl -fsSL --retry 3 --retry-delay 5 -o "$BASE/dl/sdk" "$NDI_SDK_URL" || skip "no se pudo descargar el SDK desde NDI_SDK_URL"
+# Se limpian espacios y saltos de línea pegados por error al guardar el secreto.
+URL=$(printf '%s' "$NDI_SDK_URL" | tr -d '[:space:]')
+CODE=$(curl -sSL --retry 3 --retry-delay 5 -o "$BASE/dl/sdk" -w '%{http_code}' "$URL") || true
+[ "$CODE" = "200" ] || skip "no se pudo descargar el SDK desde NDI_SDK_URL (respuesta HTTP ${CODE:-sin conexión})"
+echo "Descarga correcta: $(stat -c %s "$BASE/dl/sdk") bytes"
 echo "Tipo de archivo: $(file -b "$BASE/dl/sdk" | cut -c1-80)"
 
 extract() { # $1 archivo, $2 destino
