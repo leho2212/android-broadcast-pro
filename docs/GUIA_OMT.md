@@ -146,3 +146,14 @@ Cada receptor adicional multiplica el tráfico. La app solo codifica VMX cuando 
 ## 9. Resultados de las pruebas
 
 Ver `docs/PLAN_DE_PRUEBAS.md`, filas **A-31 a A-36** (automáticas) y **P-21 a P-25** (pendientes de validación física).
+
+| Prueba (receptor oficial libomtnet) | Resultado |
+|---|---|
+| Núcleo Kotlin, 720p30 + audio 1 kHz | ✅ 178 fotogramas a 30 fps, colores exactos, audio pico 0,5, tally |
+| App en emulador 720p30 | ✅ imagen y audio correctos; ≈ 6–10 fps (límite del emulador) |
+| App en emulador 1080p30 | ✅ imagen correcta; ≈ 6–8 fps (límite del emulador) |
+| Descubrimiento DNS-SD en el dispositivo | ✅ «SDK_GPHONE64_X86_64 (ABP_CI)» |
+| Reconexión de un segundo receptor | ✅ |
+| OMT añadido a RTSP y retirado sin cortarlo | ✅ |
+| vMix | ⏳ pendiente (P-21) |
+| Teléfono real: 30/60 fps, latencia, 60 min | ⏳ pendiente (P-22 a P-24) |
