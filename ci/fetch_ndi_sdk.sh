@@ -60,6 +60,10 @@ fi
 
 echo "NDI SDK listo. Cabeceras: $(ls "$INC" | tr '\n' ' ')"
 echo "ABI disponibles:$ABIS"
+for abi in $ABIS; do echo "  $abi: libndi.so $(stat -c %s "$BASE/jni/$abi/libndi.so") bytes"; done
+if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+  echo "### NDI SDK descargado: ABI$ABIS" >> "$GITHUB_STEP_SUMMARY"
+fi
 grep -hE 'NDILIB_CPP_DEFAULT|define PROCESSINGNDILIB' "$INC"/Processing.NDI.Lib.h | head -3 || true
 if [ -n "${GITHUB_ENV:-}" ]; then
   echo "NDI_INCLUDE_DIR=$INC" >> "$GITHUB_ENV"
