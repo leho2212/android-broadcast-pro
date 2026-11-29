@@ -35,6 +35,10 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-22 | Validación de URL RTMP (YouTube `live2`, Facebook `:443/rtmp/`) y codificación AMF0 | ✅ |
 | A-23 | App real en emulador → **RTMP** (protocolo «Plataformas») hacia FFmpeg como servidor: 238 tramas de vídeo y 452 de audio en ~10 s | ✅ |
 | A-24 | App real en emulador con **gráficos** (rótulo y reloj): en el fotograma decodificado del vídeo recibido (RTSP) el color medio de la zona del rótulo es RGB(168,29,27), el esperado; fotograma guardado como `12_graficos_fotograma.png` | ✅ |
+| A-25 | **NDI SDK real** (NDI SDK for Android 6.4.0.2) descargado en CI desde el secreto `NDI_SDK_URL`; el módulo nativo `libabp_ndi.so` compila y el APK incluye `libndi.so` para arm64-v8a, armeabi-v7a y x86_64 | ✅ (ejecución 46232649847) |
+| A-26 | **Autoprueba NDI** en el emulador: emisor temporal → receptor NDI del SDK en el mismo dispositivo: fuente descubierta (10.0.2.16:5961), 1 conexión, 83 fotogramas 1280×720 a 30 fps y 83 bloques de audio 48 kHz estéreo | ✅ |
+| A-27 | App real en emulador → **salida NDI** (señal de prueba, H.264 decodificado → NV12): el receptor del SDK descubre «LOCALHOST (ABP_CI)», se conecta y recibe 42 fotogramas 1280×720 a 30 fps y 175 bloques de audio 48 kHz estéreo | ✅ |
+| A-28 | **Plantillas de gráficos** (Clásico, Noticias, Deportes, Corporativo, Minimalista): fotograma del vídeo recibido por RTSP con cada plantilla (`13_plantilla_<NOMBRE>.png`), revisado visualmente | ✅ |
 
 Notas sobre A-14 a A-17 y A-23 (en RTMP, FFmpeg muestra avisos «non monotonically increasing dts» por marcas de tiempo repetidas al redondear a milisegundos; no son errores de imagen) (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
 `resultados-ci`: capturas, ffprobe, SDP generado y logcat):
