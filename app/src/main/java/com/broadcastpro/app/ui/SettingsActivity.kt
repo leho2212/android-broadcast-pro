@@ -127,7 +127,7 @@ class SettingsActivity : Activity() {
         c2.addView(sectionTitle("Red"))
         val ifs = net.interfaces()
         val names = listOf("") + ifs.map { it.name }
-        row(c2, "Interfaz", spinner(names, names.indexOf(netIf).coerceAtLeast(0), { n -> if (n.isEmpty()) "Automática (Ethernet > Wi-Fi)" else ifs.first { it.name == n }.label }) { netIf = names[it] })
+        row(c2, "Interfaz", spinner(names, names.indexOf(netIf).coerceAtLeast(0), { n -> if (n.isEmpty()) "Automática (según destino: red local, VPN o datos móviles)" else ifs.first { it.name == n }.label }) { netIf = names[it] })
         c2.addView(consoleButton("DIAGNÓSTICO DE RED", Palette.ACCENT) { diagnose() }, lp(top = dp(6)))
 
         // --- Modo broadcast

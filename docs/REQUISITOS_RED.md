@@ -2,8 +2,26 @@
 
 * Funciona en **red local sin Internet**. Teléfono y PC con vMix en la misma subred (o enrutada sin NAT).
 * Preferencia: **Ethernet** (adaptador USB-C con chip compatible: RTL8153, AX88179) > Wi-Fi 5/6 GHz > 2,4 GHz.
-* La app elige Ethernet antes que Wi-Fi si ambas existen; se puede fijar la interfaz en Configuración → Red.
-  RTP se enlaza a esa red (`Network.bindSocket`); SRT y RTSP usan la tabla de rutas de Android.
+* Ruta automática (Configuración → Red → Interfaz «Automática»): si el destino está en la subred de una interfaz
+  (Wi-Fi, Ethernet, USB o VPN) se usa esa; si no, la ruta del sistema de Android, que incluye la VPN activa y los
+  datos móviles. Se puede fijar una interfaz concreta. RTP se enlaza a esa red (`Network.bindSocket`); SRT fija la
+  red del proceso (`bindProcessToNetwork`) porque libsrt crea sus sockets en código nativo; RTSP escucha en todas.
+* La pantalla principal muestra en «Red» por dónde sale la transmisión, y debajo los avisos de red.
+
+## Transmitir por datos móviles (4G/5G)
+
+La app permite transmitir por datos móviles; solo se bloquea si no hay ninguna red activa.
+
+| Modo | ¿Funciona por datos móviles? |
+|---|---|
+| **SRT Caller** hacia una **IP pública** (o nombre DNS) con el puerto UDP redirigido al PC de vMix | Sí. Es el modo recomendado |
+| SRT Caller o RTP hacia una **IP privada** (10.x, 172.16–31.x, 192.168.x) a través de una **VPN** (WireGuard, Tailscale, ZeroTier…) | Sí, si la VPN está activa en el teléfono y enruta esa IP |
+| SRT Caller o RTP hacia una **IP privada sin VPN** | No: esa IP no existe en Internet. La app transmite igualmente, pero muestra un aviso |
+| **RTSP** o **SRT Listener** (vMix se conecta al teléfono) | Normalmente no: el operador usa NAT (CGNAT) y no admite conexiones entrantes. La app avisa; use una VPN o SRT Caller |
+| SRT Rendezvous | Depende del NAT del operador; no está garantizado |
+
+Por datos móviles conviene un bitrate de 3–6 Mbps a 1080p30 y una latencia SRT de 1000–2000 ms (redes móviles con
+más fluctuación que una red local). El consumo es de unos 2,7 GB por hora a 6 Mbps.
 
 ## Puertos
 

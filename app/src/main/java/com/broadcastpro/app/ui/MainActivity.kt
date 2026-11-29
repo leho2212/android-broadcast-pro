@@ -472,8 +472,15 @@ class MainActivity : Activity() {
         val err = s.startBroadcast()
         if (err != null) {
             AlertDialog.Builder(this).setTitle("No se pudo iniciar").setMessage(err).setPositiveButton("Aceptar", null).show()
-        } else if (s.engine.settings.keepScreenOn) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            if (s.engine.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            // Avisos de red que no bloquean (p. ej. IP privada por datos móviles): se transmite igualmente.
+            val st = s.engine.status()
+            if (st.networkWarnings.isNotEmpty()) {
+                AlertDialog.Builder(this).setTitle("Transmitiendo por ${st.route}")
+                    .setMessage(st.networkWarnings.joinToString("\n\n"))
+                    .setPositiveButton("Aceptar", null).show()
+            }
         }
         rebuildQuality(); refresh()
     }
@@ -578,7 +585,9 @@ class MainActivity : Activity() {
         muteButton.background = rounded(if (st.audioMuted) Palette.LIVE else Palette.PANEL_2, dp(6).toFloat())
 
         statsText.text = buildString {
+            append("Red      : ${st.route}\n")
             append("IP local : ${st.localInterface?.label ?: "sin red"}\n")
+            st.networkWarnings.forEach { append("⚠ $it\n") }
             if (st.encoderInfo.isNotEmpty()) append("Códec    : ${st.encoderInfo}\n")
             append("Audio    : ${st.audioDevice}\n")
             for (o in st.outputs) {

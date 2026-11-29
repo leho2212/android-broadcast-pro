@@ -14,6 +14,9 @@ import com.broadcastpro.app.encode.MediaClock
 import com.broadcastpro.app.encode.VideoEncoder
 import com.broadcastpro.app.net.LocalInterface
 import com.broadcastpro.app.net.NetworkManager
+import com.broadcastpro.app.net.Route
+import com.broadcastpro.app.settings.SrtMode
+import com.broadcastpro.core.net.Direction
 import com.broadcastpro.app.output.NdiSupport
 import com.broadcastpro.app.output.SrtOutput
 import com.broadcastpro.app.settings.AudioInput
@@ -48,6 +51,10 @@ data class EngineStatus(
     val audioMuted: Boolean,
     val audioDevice: String,
     val localInterface: LocalInterface?,
+    /** Red por la que sale (o saldría) la salida principal. */
+    val route: String,
+    /** Avisos de red que no impiden transmitir (p. ej. IP privada por datos móviles). */
+    val networkWarnings: List<String>,
     val lastError: String?,
     val sdpFile: File?,
     val uptimeSec: Long,
@@ -75,6 +82,9 @@ class BroadcastEngine(private val context: Context) {
     private var broadcasting = false
     private var startedAtNs = 0L
     private var iface: LocalInterface? = null
+    private val routes = HashMap<Protocol, Route>()
+    private var routeWarnings: List<String> = emptyList()
+    private var processBound = false
     private var sdpFile: File? = null
     @Volatile private var audioMuted = false
     var onStatusChanged: (() -> Unit)? = null
@@ -235,8 +245,21 @@ class BroadcastEngine(private val context: Context) {
             return "El codificador H.264 de este dispositivo no admite ${s.width}x${s.height} a ${s.fps} FPS."
         }
         if (source == null) return sourceMessage ?: "No hay fuente de vídeo."
-        iface = network.select(s.networkInterface)
-        if (iface == null && s.protocol != Protocol.RTSP) return "No hay red local activa (Wi-Fi o Ethernet)."
+        // Red: se admiten Wi-Fi, Ethernet, USB, VPN y datos móviles. Solo se bloquea si no hay ninguna red.
+        val primary = routeFor(s.protocol, s)
+        primary.plan.error?.let { return it }
+        routes.clear()
+        routes[s.protocol] = primary
+        s.secondaryProtocol?.takeIf { it != s.protocol }?.let { routes[it] = routeFor(it, s) }
+        iface = ifaceOf(primary)
+        routeWarnings = routes.values.flatMap { it.plan.warnings }.distinct()
+        routes.forEach { (p, r) -> AppLog.i("Ruta de ${p.label}: ${r.plan.description}") }
+        routeWarnings.forEach { AppLog.w("Aviso de red: $it") }
+        // libsrt crea sus sockets en código nativo: para que salgan por la interfaz elegida se fija la red del proceso.
+        val srt = routes[Protocol.SRT]
+        if (s.srtMode != SrtMode.LISTENER && srt?.iface?.network != null) {
+            network.bindProcessTo(srt.iface); processBound = true
+        }
 
         val h = StreamHub { encoder?.requestKeyFrame() }
         h.stateListener = { sink, state, msg ->
@@ -256,6 +279,7 @@ class BroadcastEngine(private val context: Context) {
         } catch (e: Exception) {
             AppLog.e("No se pudo iniciar el codificador", e)
             hub = null
+            if (processBound) { network.bindProcessTo(null); processBound = false }
             return "No se pudo iniciar el codificador de vídeo: ${e.message}"
         }
         encoder = enc
@@ -296,7 +320,7 @@ class BroadcastEngine(private val context: Context) {
         Protocol.RTP -> RtpUdpOutput(
             destination = s.rtpHost, videoPort = s.rtpPort, videoPayloadType = s.rtpPayloadType,
             audioPayloadType = if (s.rtpPayloadType == 97) 98 else 97,
-            socketFactory = { network.udpSocket(iface) }, clockUs = MediaClock::nowUs,
+            socketFactory = { network.udpSocket(routes[Protocol.RTP]?.iface) }, clockUs = MediaClock::nowUs,
             includeAudio = s.audioInput != AudioInput.NONE,
         )
         Protocol.SRT -> SrtOutput(s.srtMode, s.srtHost, s.srtPort, s.srtLatencyMs, s.srtPassphrase, s.srtKeyLength, s.srtStreamId)
@@ -310,7 +334,7 @@ class BroadcastEngine(private val context: Context) {
     /** Guarda el SDP de la salida RTP en Android/data/.../files/sdp/ para enviarlo a vMix. */
     private fun writeSdpIfNeeded() {
         val rtp = hub?.outputs?.filterIsInstance<RtpUdpOutput>()?.firstOrNull() ?: return
-        val sdp = rtp.buildSdp(iface?.ipv4 ?: "0.0.0.0") ?: return
+        val sdp = rtp.buildSdp(sdpOrigin()) ?: return
         try {
             val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "sdp").apply { mkdirs() }
             val f = File(dir, "broadcastpro.sdp")
@@ -320,7 +344,20 @@ class BroadcastEngine(private val context: Context) {
         } catch (e: Exception) { AppLog.w("No se pudo guardar el SDP", e) }
     }
 
-    fun currentSdp(): String? = hub?.outputs?.filterIsInstance<RtpUdpOutput>()?.firstOrNull()?.buildSdp(iface?.ipv4 ?: "0.0.0.0")
+    fun currentSdp(): String? = hub?.outputs?.filterIsInstance<RtpUdpOutput>()?.firstOrNull()?.buildSdp(sdpOrigin())
+
+    private fun sdpOrigin(): String = routes[Protocol.RTP]?.plan?.advertisedIp ?: iface?.ipv4 ?: "0.0.0.0"
+
+    /** Ruta de una salida según su sentido: hacia vMix (Caller, Rendezvous, RTP) o desde vMix (RTSP, Listener). */
+    private fun routeFor(p: Protocol, s: StreamSettings): Route = when (p) {
+        Protocol.RTP -> network.route(s.networkInterface, s.rtpHost, Direction.OUTBOUND)
+        Protocol.SRT -> if (s.srtMode == SrtMode.LISTENER) network.route(s.networkInterface, null, Direction.INBOUND)
+                        else network.route(s.networkInterface, s.srtHost, Direction.OUTBOUND)
+        Protocol.RTSP, Protocol.NDI -> network.route(s.networkInterface, null, Direction.INBOUND)
+    }
+
+    private fun ifaceOf(r: Route): LocalInterface? =
+        r.iface ?: r.plan.advertisedIp?.let { ip -> network.interfaces().firstOrNull { it.ipv4 == ip } }
 
     private fun recoverEncoder() {
         if (!broadcasting) return
@@ -343,6 +380,9 @@ class BroadcastEngine(private val context: Context) {
         encoder?.stop(); encoder = null
         outputMessages.clear()
         sdpFile = null
+        if (processBound) { network.bindProcessTo(null); processBound = false }
+        routes.clear()
+        routeWarnings = emptyList()
     }
 
     fun requestKeyFrame() = encoder?.requestKeyFrame()
@@ -376,6 +416,8 @@ class BroadcastEngine(private val context: Context) {
             else -> Tally.CONNECTED // servidor activo esperando receptor
         }
         val e = encoder
+        // Sin transmitir, se muestra la ruta que se usaría con la configuración actual.
+        val preview = if (broadcasting) null else try { routeFor(settings.protocol, settings) } catch (_: Exception) { null }
         return EngineStatus(
             previewing = source != null,
             broadcasting = broadcasting,
@@ -389,7 +431,9 @@ class BroadcastEngine(private val context: Context) {
             audioRmsDb = audio?.rmsDb ?: -90f,
             audioMuted = audioMuted,
             audioDevice = audio?.deviceName ?: if (settings.audioInput == AudioInput.NONE) "Sin audio" else "—",
-            localInterface = iface ?: network.select(settings.networkInterface),
+            localInterface = if (broadcasting) iface else preview?.let { ifaceOf(it) },
+            route = if (broadcasting) routes[settings.protocol]?.plan?.description ?: "—" else preview?.plan?.description ?: "—",
+            networkWarnings = if (broadcasting) routeWarnings else preview?.plan?.let { listOfNotNull(it.error) + it.warnings } ?: emptyList(),
             lastError = lastError,
             sdpFile = sdpFile,
             uptimeSec = if (broadcasting) (System.nanoTime() - startedAtNs) / 1_000_000_000L else 0,

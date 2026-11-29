@@ -28,6 +28,8 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-15 | Igual que A-14 → **SRT Caller** (libsrt en el teléfono, FFmpeg *listener* en el host): 181 tramas de vídeo y 466 de audio; decodificación sin avisos | ✅ |
 | A-16 | Igual que A-14 → **RTP/UDP con el SDP que genera la app**: 184 tramas de vídeo y 333 de audio | ✅ |
 | A-17 | Cámara emulada (Camera2) → codificador en el emulador | ❌ informativa (ver nota) |
+| A-18 | Selección de red (lógica `RoutePlanner`, 10 casos): datos móviles permitidos; aviso por IP privada sin VPN; VPN en la subred del destino; interfaz preferida ausente; avisos de CGNAT en RTSP/SRT Listener; error solo sin ninguna red | ✅ |
+| A-19 | MPEG-TS tras conectar o reconectar: no sale audio ni vídeo no clave antes del primer IDR; el flujo empieza por PAT y PMT | ✅ |
 
 Notas sobre A-14 a A-17 (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
 `resultados-ci`: capturas, ffprobe, SDP generado y logcat):
@@ -52,6 +54,7 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 
 | ID | Prueba | Criterio de aceptación | Estado |
 |---|---|---|---|
+| P-00 | Datos móviles: SRT Caller a IP pública de vMix y a IP privada por VPN | Imagen y audio en vMix; la app muestra «Red: Datos móviles» o «VPN» | ⏳ |
 | P-01 | Cámara trasera → SRT (Caller) → vMix | Imagen y audio estables 10 min, sin pérdidas visibles | ⏳ |
 | P-02 | Cámara trasera → SRT (Listener y Rendezvous) → vMix | Conecta y mantiene 10 min | ⏳ |
 | P-03 | Cámara trasera → RTSP (UDP y TCP) → vMix | Conecta; reconecta tras cerrar/abrir la entrada en vMix | ⏳ |

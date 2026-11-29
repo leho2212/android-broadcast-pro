@@ -9,6 +9,8 @@
 | Capturadora no aparece | Sin OTG, cable sin datos, o falta alimentación | Usa hub con alimentación; comprueba OTG; reconecta |
 | «Permiso USB denegado» | Se rechazó el diálogo | Reconecta y acepta; marca «Usar siempre» |
 | «La capturadora no ofrece WxH» | Modo no soportado | El mensaje lista los modos reales; elige uno de ellos |
+| «Transmitiendo por Datos móviles» con aviso de IP privada | El destino (p. ej. 10.10.10.2) es una IP de red local y no hay VPN | Active la VPN que enlaza con el PC de vMix, o use la IP pública del router de vMix con el puerto UDP redirigido. Ver REQUISITOS_RED.md |
+| Aviso «vMix normalmente no podrá conectarse» (RTSP/SRT Listener por datos móviles) | El operador móvil no admite conexiones entrantes (CGNAT) | Use SRT Caller hacia vMix, una VPN, o Wi-Fi/Ethernet |
 | SRT «reconectando» sin fin (Caller) | vMix no escucha, IP/puerto erróneo, firewall | Revisa entrada SRT Listener en vMix y la regla UDP; usa DIAGNÓSTICO |
 | SRT conecta y cae | Contraseña/longitud de clave distinta | Deben coincidir exactamente en ambos lados |
 | Cortes con SRT por Wi-Fi | Latencia demasiado baja | Sube a 300–500 ms o baja el bitrate |

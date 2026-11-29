@@ -39,6 +39,9 @@ class TsMuxer(
     private val cc = HashMap<Int, Int>()
     private var baseUs = Long.MIN_VALUE
     private var lastPsiNs = 0L
+    /** El flujo empieza en el primer IDR: antes no se emite nada (ni audio) para que el receptor reciba PAT/PMT primero. */
+    var started = false
+        private set
     private val chunk = ByteArray(PACKET_SIZE * PACKETS_PER_CHUNK)
     private var chunkLen = 0
     private val pkt = ByteArray(PACKET_SIZE)
@@ -47,7 +50,7 @@ class TsMuxer(
     fun setAudioConfig(c: AudioConfig?) { audio = c; lastPsiNs = 0 }
 
     /** Reinicia contadores y base de tiempos (p. ej. tras reconectar). */
-    fun reset() { cc.clear(); baseUs = Long.MIN_VALUE; lastPsiNs = 0; chunkLen = 0 }
+    fun reset() { cc.clear(); baseUs = Long.MIN_VALUE; lastPsiNs = 0; chunkLen = 0; started = false }
 
     private fun to90k(ptsUs: Long): Long {
         if (baseUs == Long.MIN_VALUE) baseUs = ptsUs
@@ -57,6 +60,7 @@ class TsMuxer(
 
     fun writeVideo(accessUnit: ByteArray, ptsUs: Long, keyFrame: Boolean) {
         val v = video ?: return
+        if (!started) { if (!keyFrame) return; started = true }
         val now = System.nanoTime()
         if (keyFrame || now - lastPsiNs > psiIntervalMs * 1_000_000) { writePsi(); lastPsiNs = now }
         val nals = H264.splitAnnexB(accessUnit)
@@ -79,7 +83,7 @@ class TsMuxer(
 
     fun writeAudio(rawAac: ByteArray, ptsUs: Long) {
         val a = audio ?: return
-        if (video == null) return // el programa se anuncia cuando hay vídeo
+        if (video == null || !started) return // el programa se anuncia con el primer IDR
         val adts = Aac.adtsHeader(rawAac.size, a.sampleRate, a.channels)
         val es = ByteArray(adts.size + rawAac.size)
         System.arraycopy(adts, 0, es, 0, adts.size)
