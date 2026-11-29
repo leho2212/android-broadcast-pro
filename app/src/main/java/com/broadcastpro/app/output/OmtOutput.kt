@@ -78,6 +78,8 @@ class OmtOutput(
     override fun onVideoImage(img: Image, ptsUs: Long) {
         val s = sender ?: return
         if (s.videoReceivers == 0) return
+        // Si la CPU no da abasto, se codifican solo los fotogramas recientes: se pierde fluidez pero la latencia no crece.
+        if (latestVideoPtsUs - ptsUs > MAX_LAG_US) { stats.framesDropped.incrementAndGet(); lagSkipped++; return }
         val q = if (quality == OmtQuality.DEFAULT) s.suggestedQuality else quality
         activeQuality = q
         val profile = q.vmxProfile
@@ -110,12 +112,14 @@ class OmtOutput(
 
     override fun onTick() {
         val s = sender ?: return
+        // Bytes en cada llamada (el bitrate de las estadísticas se mide entre instantáneas de ≥ 0,5 s).
+        val b = s.bytesSent.get(); if (b != lastBytes) { stats.onPacket((b - lastBytes).toInt()); lastBytes = b }
         val now = System.nanoTime()
         if (now - lastPollNs < 1_000_000_000L) return
         lastPollNs = now
-        val b = s.bytesSent.get(); stats.onPacket((b - lastBytes).toInt()); lastBytes = b
         val d = s.framesDropped.get(); stats.framesDropped.addAndGet(d - lastDropped); lastDropped = d
         if (encodeCount > 0) { avgEncodeMs = encodeNsTotal / 1e6 / encodeCount; encodeNsTotal = 0; encodeCount = 0 }
+        if (lagSkipped > 0) { AppLog.w("OMT: $lagSkipped fotograma(s) sin codificar en 1 s por retraso > ${MAX_LAG_US / 1000} ms (CPU insuficiente)"); lagSkipped = 0 }
         val r = s.videoReceivers
         receivers = r
         stats.clients = r
@@ -130,4 +134,7 @@ class OmtOutput(
         }
     }
     private var lastMsg: String? = null
+    private var lagSkipped = 0L
+
+    private companion object { const val MAX_LAG_US = 150_000L }
 }
