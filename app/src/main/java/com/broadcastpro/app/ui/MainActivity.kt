@@ -64,6 +64,9 @@ class MainActivity : Activity() {
     private lateinit var startButton: View
     private lateinit var stopButton: View
     private lateinit var ndiButton: android.widget.Button
+    private lateinit var omtButton: android.widget.Button
+    /** Si OMT funciona en este teléfono (libvmx existe solo para 64 bits; carga la biblioteca nativa). */
+    private val omtInApk by lazy { com.broadcastpro.app.output.OmtSupport.isAvailable }
     /** Si el APK incluye NDI (se comprueba una vez; carga la biblioteca nativa). */
     private val ndiInApk by lazy { com.broadcastpro.app.output.NdiSupport.isAvailable }
     private lateinit var qualityBox: LinearLayout
@@ -139,6 +142,17 @@ class MainActivity : Activity() {
         when (cmd) {
             "stop" -> onStop_()
             "ndi_toggle" -> onNdi(force = i.getBooleanExtra("abp_force", false)) // mismo efecto que pulsar el botón NDI
+            "omt_toggle" -> { // mismo efecto que pulsar el botón OMT
+                i.getStringExtra("abp_omt_source")?.let { n -> svc.engine.applySettings(svc.engine.settings.copy(omtSourceName = n)) }
+                i.getStringExtra("abp_omt_device")?.let { n -> svc.engine.applySettings(svc.engine.settings.copy(omtDeviceName = n)) }
+                i.getStringExtra("abp_omt_quality")?.let { q -> com.broadcastpro.core.omt.OmtQuality.fromLabel(q)?.let { svc.engine.applySettings(svc.engine.settings.copy(omtQuality = it)) } }
+                onExtra(Protocol.OMT, force = i.getBooleanExtra("abp_force", false))
+            }
+            // Descubrimiento DNS-SD de fuentes OMT desde el propio teléfono (resultado en logcat: «OMT prueba descubrimiento»).
+            "omt_discover" -> kotlin.concurrent.thread {
+                val list = com.broadcastpro.app.output.OmtSupport.discover(this, 6000)
+                com.broadcastpro.app.util.AppLog.i("OMT prueba descubrimiento: ${list.size} fuente(s): ${list.joinToString(" | ")}")
+            }
             "overlay" -> svc.engine.setOverlay(svc.engine.overlay.copy(enabled = i.getBooleanExtra("abp_overlay", false)))
             // Plantilla prediseñada con todos los elementos visibles (capturas de CI de cada plantilla).
             "overlay_theme" -> com.broadcastpro.app.overlay.OverlayTheme.values().firstOrNull { it.name == i.getStringExtra("abp_theme") }?.let { t ->
@@ -162,6 +176,7 @@ class MainActivity : Activity() {
                 var st = svc.engine.settings
                 i.getStringExtra("abp_protocol")?.let { p -> st = st.copy(protocol = Protocol.valueOf(p)) }
                 i.getStringExtra("abp_ndi_name")?.let { n -> st = st.copy(ndiName = n) }
+                i.getStringExtra("abp_omt_source")?.let { n -> st = st.copy(omtSourceName = n) }
                 // Gráficos para la prueba de CI: rótulo inferior y reloj.
                 if (i.hasExtra("abp_overlay")) {
                     val on = i.getBooleanExtra("abp_overlay", false)
@@ -273,6 +288,9 @@ class MainActivity : Activity() {
         // NDI con un toque: solo NDI si no hay transmisión, o NDI añadido a la transmisión en curso.
         ndiButton = consoleButton("◉ INICIAR NDI", Palette.ACCENT) { onNdi() }
         col.addView(ndiButton, lp(top = dp(4)))
+        // OMT (Open Media Transport) con un toque, igual que NDI.
+        omtButton = consoleButton("◈ INICIAR OMT", Palette.ACCENT) { onExtra(Protocol.OMT) }
+        col.addView(omtButton, lp(top = dp(4)))
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(consoleButton("CAMBIAR FUENTE", Palette.PANEL_2) { chooseSource() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
         row.addView(consoleButton("CONFIGURACIÓN", Palette.PANEL_2) { startActivity(Intent(this, SettingsActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -333,10 +351,18 @@ class MainActivity : Activity() {
         val s = currentSettings()
         val protocols = Protocol.values().toList()
         val sp = spinner(protocols, protocols.indexOf(s.protocol),
-            { p -> if (p == Protocol.NDI && !NdiSupport.isAvailable) "NDI (no disponible en esta compilación)" else p.label }) { i ->
+            { p -> when {
+                p == Protocol.NDI && !NdiSupport.isAvailable -> "NDI (no disponible en esta compilación)"
+                p == Protocol.OMT && !omtInApk -> "OMT (no disponible en este teléfono)"
+                else -> p.label
+            } }) { i ->
             val p = protocols[i]
             if (p == Protocol.NDI && !NdiSupport.isAvailable) {
                 Toast.makeText(this, NdiSupport.UNAVAILABLE_REASON, Toast.LENGTH_LONG).show()
+                rebuildProtocol(); return@spinner
+            }
+            if (p == Protocol.OMT && !omtInApk) {
+                Toast.makeText(this, com.broadcastpro.app.output.OmtSupport.UNAVAILABLE_REASON, Toast.LENGTH_LONG).show()
                 rebuildProtocol(); return@spinner
             }
             if (engine?.isBroadcasting == true) {
@@ -361,6 +387,7 @@ class MainActivity : Activity() {
             } + " · latencia ${s.srtLatencyMs} ms" + if (s.srtPassphrase.isNotEmpty()) " · AES-${s.srtKeyLength * 8}" else ""
             Protocol.RTSP -> "rtsp://${engine?.status()?.localInterface?.ipv4 ?: "<IP>"}:${s.rtspPort}/${s.rtspPath}"
             Protocol.NDI -> "NDI «${s.ndiName}»"
+            Protocol.OMT -> "OMT «" + com.broadcastpro.core.omt.omtFullName(s.omtDeviceName.ifBlank { com.broadcastpro.app.output.OmtSupport.defaultDeviceName(this) }, s.omtSourceName) + "» · calidad ${s.omtQuality.label}"
             Protocol.RTMP -> s.activeRtmp.joinToString(" + ") { it.name }.ifEmpty { "sin destinos activos" }
         }
         return one(s.protocol) + (s.secondaryProtocol?.let { "\n+ simultánea: " + one(it) } ?: "")
@@ -530,33 +557,49 @@ class MainActivity : Activity() {
         rebuildQuality(); refresh()
     }
 
-    private fun onNdi(force: Boolean = false) {
+    private fun onNdi(force: Boolean = false) = onExtra(Protocol.NDI, force)
+
+    /**
+     * Botones NDI y OMT. Sin transmisión, emite solo por ese protocolo; con una transmisión en curso, lo añade sin
+     * cortarla (nunca se detiene otra salida). En teléfonos por debajo de lo recomendado se pide confirmación antes.
+     */
+    private fun onExtra(p: Protocol, force: Boolean = false) {
         val s = service ?: return
-        // NDI junto a otra salida decodifica el vídeo: en teléfonos por debajo de lo recomendado se pide confirmación.
-        if (!force && !s.engine.ndiActive) s.engine.ndiAddWarning()?.let { why ->
-            AlertDialog.Builder(this).setTitle("¿Añadir NDI a la transmisión?")
-                .setMessage("Este teléfono está por debajo de lo recomendado para emitir NDI a la vez que otra salida ($why). " +
-                    "Puede calentarse o perder fotogramas. Alternativa: detenga la transmisión y pulse INICIAR NDI para emitir solo por NDI.")
-                .setPositiveButton("Añadir de todos modos") { _, _ -> onNdi(force = true) }
+        val e = s.engine
+        val on = if (p == Protocol.OMT) e.omtActive else e.ndiActive
+        val n = p.name
+        if (!force && !on) e.addWarning(p)?.let { why ->
+            AlertDialog.Builder(this).setTitle("¿Añadir $n a la transmisión?")
+                .setMessage("Este teléfono está por debajo de lo recomendado para emitir $n a la vez que otra salida ($why). " +
+                    "$n decodifica el vídeo y lo vuelve a codificar, así que puede calentarse o perder fotogramas. " +
+                    "La transmisión en curso no se detiene. Alternativa: detenga la transmisión y pulse INICIAR $n para emitir solo por $n.")
+                .setPositiveButton("Añadir de todos modos") { _, _ -> onExtra(p, force = true) }
                 .setNegativeButton("Cancelar", null).show()
             return
         }
-        if (s.engine.ndiActive) { s.stopNdi(); if (!s.engine.isBroadcasting) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); rebuildQuality(); refresh(); return }
-        if (s.engine.settings.audioInput != com.broadcastpro.app.settings.AudioInput.NONE &&
+        if (on) { s.stopExtra(p); if (!e.isBroadcasting) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); rebuildQuality(); refresh(); return }
+        if (e.settings.audioInput != com.broadcastpro.app.settings.AudioInput.NONE &&
             checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            s.engine.applySettings(s.engine.settings.copy(audioInput = com.broadcastpro.app.settings.AudioInput.NONE))
-            Toast.makeText(this, "Sin permiso de micrófono: NDI sale sin audio.", Toast.LENGTH_LONG).show()
+            e.applySettings(e.settings.copy(audioInput = com.broadcastpro.app.settings.AudioInput.NONE))
+            Toast.makeText(this, "Sin permiso de micrófono: $n sale sin audio.", Toast.LENGTH_LONG).show()
         }
-        s.engine.clearError()
-        val wasLive = s.engine.isBroadcasting
-        val err = s.startNdi(force)
+        e.clearError()
+        val wasLive = e.isBroadcasting
+        val err = s.startExtra(p, force)
         if (err != null) {
-            com.broadcastpro.app.util.AppLog.w("Botón NDI: $err")
-            AlertDialog.Builder(this).setTitle("No se pudo iniciar NDI").setMessage(err).setPositiveButton("Aceptar", null).show()
+            com.broadcastpro.app.util.AppLog.w("Botón $n: $err")
+            AlertDialog.Builder(this).setTitle("No se pudo iniciar $n").setMessage(err).setPositiveButton("Aceptar", null).show()
         } else {
-            if (s.engine.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-            Toast.makeText(this, if (wasLive) "NDI añadido: «${s.engine.settings.ndiName}» visible en la red junto a la transmisión en curso."
-                else "NDI iniciado: en vMix, Add Input → NDI y elija «${s.engine.settings.ndiName}».", Toast.LENGTH_LONG).show()
+            if (e.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            val msg = if (p == Protocol.OMT) {
+                val name = e.omtOutput?.publishedName ?: e.settings.omtSourceName
+                if (wasLive) "OMT añadido: «$name» anunciado en la red junto a la transmisión en curso."
+                else "OMT iniciado: en vMix, Add Input → NDI / OMT y elija «$name»."
+            } else {
+                if (wasLive) "NDI añadido: «${e.settings.ndiName}» visible en la red junto a la transmisión en curso."
+                else "NDI iniciado: en vMix, Add Input → NDI y elija «${e.settings.ndiName}»."
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
         rebuildQuality(); refresh()
     }
@@ -667,6 +710,16 @@ class MainActivity : Activity() {
         ndiButton.isEnabled = ndiInApk
         ndiButton.alpha = if (ndiInApk) 1f else 0.4f
         ndiButton.background = rounded(if (ndiOn) Palette.LIVE else Palette.ACCENT, dp(6).toFloat())
+        val omtOn = s.engine.omtActive
+        omtButton.text = when {
+            !omtInApk -> "OMT NO DISPONIBLE (REQUIERE 64 BITS)"
+            omtOn -> "■ DETENER OMT"
+            st.broadcasting -> "◈ AÑADIR OMT A LA TRANSMISIÓN"
+            else -> "◈ INICIAR OMT"
+        }
+        omtButton.isEnabled = omtInApk
+        omtButton.alpha = if (omtInApk) 1f else 0.4f
+        omtButton.background = rounded(if (omtOn) Palette.LIVE else Palette.ACCENT, dp(6).toFloat())
 
         statusText.text = buildString {
             append(if (st.broadcasting) "EN TRANSMISIÓN" else "Listo para transmitir")
@@ -698,6 +751,12 @@ class MainActivity : Activity() {
                 if (x.packetsLost >= 0) append("  perdidos ${x.packetsLost} · retransmitidos ${x.packetsRetransmitted}\n")
                 if (x.rttMs >= 0) append("  RTT ${"%.1f".format(x.rttMs)} ms · ancho de banda est. ${"%.1f".format(x.linkBandwidthMbps)} Mbps\n")
                 if (x.clients >= 0) append("  clientes ${x.clients}\n")
+                if (o.name == "OMT") s.engine.omtOutput?.let { omt ->
+                    append("  fuente «${omt.publishedName}» · puerto TCP ${omt.port}\n")
+                    append("  ${ss.width}x${ss.height} · ${ss.fps} fps · calidad ${omt.activeQuality.label} · receptores ${omt.receivers}\n")
+                    append("  VMX ${"%.1f".format(omt.avgEncodeMs)} ms/fotograma · vídeo enviado ${omt.videoFramesSent}" +
+                        (if (omt.tallyText.isNotEmpty()) " · tally ${omt.tallyText}" else "") + "\n")
+                }
                 if (x.reconnects > 0) append("  reconexiones ${x.reconnects}\n")
             }
             append("Temp.    : ${s.thermalLabel()} · batería ${s.batteryPct}% ${if (s.charging) "(cargando)" else ""} ${"%.1f".format(s.batteryTempC)} °C")

@@ -41,6 +41,19 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-28 | **Plantillas de gráficos** (Clásico, Noticias, Deportes, Corporativo, Minimalista): fotograma del vídeo recibido por RTSP con cada plantilla (`13_plantilla_<NOMBRE>.png`), revisado visualmente | ✅ |
 | A-29 | **Botón INICIAR NDI** sin transmisión (emulador): inicia solo NDI; el receptor del SDK recibe 48 fotogramas 1280×720 a 30 fps y 186 bloques de audio 48 kHz estéreo | ✅ (ejecución 46290567457) |
 | A-30 | **Botón AÑADIR NDI** con RTSP en curso (emulador de 2 núcleos y 1,9 GB, confirmando «Añadir de todos modos»): el emisor NDI se crea y se anuncia, RTSP sigue entregando vídeo, y DETENER NDI lo quita sin cortar RTSP. El receptor de prueba **no llegó a descubrir** la fuente en 15 s; con la CPU del emulador saturada (RTSP bajó a ~12 fps) | ⚠️ parcial |
+| A-31 | **Emisor OMT (núcleo Kotlin) → receptor oficial libomtnet + libvmx (.NET 8)** en CI: 7 s de barras VMX 1280×720 a 30 fps y tono 1 kHz 48 kHz estéreo. Recibe 178 fotogramas a 30 fps, 177 bloques de audio (pico 0,5), barra roja RGB 191,0,0, gris 190,190,190, información del emisor y tally de programa (`OmtSenderTest`) | ✅ |
+| A-32 | **App real en emulador → salida OMT** (ejecuciones 46295649512 y 46299390558) (señal de prueba 720p30 → H.264 → decodificar → libvmx por JNI → emisor OMT), receptor oficial en el host por `adb forward`: vídeo 1280×720 con colores exactos (rojo 191,0,0; gris 192,192,192; azul 0,0,191), audio 48 kHz estéreo, `OMTInfo` y tally PGM en la app. **≈ 10 fps** en el emulador (2 núcleos, sin GPU, sin AVX2) | ✅ (funcional) · ⏳ rendimiento |
+| A-33 | **Descubrimiento DNS-SD** `_omt._tcp`: la app se anuncia como «SDK_GPHONE64_X86_64 (ABP_CI)» y NsdManager del propio dispositivo la encuentra; el anuncio se retira al detener. (El mDNS del emulador no sale al host: la búsqueda desde otro equipo queda para P-21) | ✅ |
+| A-34 | OMT **1080p30** en emulador: 1920×1080 con colores exactos, ≈ 7,8 fps (límite de CPU del emulador) | ✅ (funcional) · ⏳ rendimiento |
+| A-35 | **Reconexión OMT**: un segundo receptor se conecta tras cerrar el primero y recibe vídeo y audio | ✅ |
+| A-36 | **Botón AÑADIR OMT** con RTSP en curso (confirmando «Añadir de todos modos»): el receptor OMT recibe, RTSP sigue entregando vídeo y DETENER OMT lo quita sin cortar RTSP | ✅ |
+
+Notas sobre OMT (A-31 a A-36): el receptor es la biblioteca **oficial** de OMT, no una autoprueba propia. Cuando la CPU no da
+abasto, la app descarta los fotogramas con más de 150 ms de retraso en lugar de acumular latencia. En el emulador, la
+velocidad varía entre ejecuciones (6–10 fps a 720p, 6–8 fps a 1080p) y el desfase A/V medido al conectar va de ≈ 115 a
+≈ 580 ms a 720p y hasta ≈ 2 s a 1080p, porque la decodificación H.264 por software del emulador no llega a tiempo real;
+es una medida del emulador, no de un teléfono, y la sincronía real queda para P-22/P-23. El audio del emulador es silencio (pico 0); el nivel
+de audio se comprueba en A-31. Nada de esto sustituye la prueba con vMix ni en un teléfono real (P-21 a P-25).
 
 Notas sobre A-14 a A-17 y A-23 (en RTMP, FFmpeg muestra avisos «non monotonically increasing dts» por marcas de tiempo repetidas al redondear a milisegundos; no son errores de imagen) (trabajo «Extremo a extremo en emulador», script `ci/e2e_emulator.sh`; evidencias en la rama
 `resultados-ci`: capturas, ffprobe, SDP generado y logcat):
@@ -88,6 +101,11 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-18 | Segundo plano y pantalla apagada 30 min | La transmisión continúa | ⏳ |
 | P-19 | Salida simultánea RTP + SRT | Ambas reciben; sin tramas descartadas | ⏳ |
 | P-20 | Cambio de fuente en directo (trasera ↔ USB) | La salida no se corta | ⏳ |
+| P-21 | **OMT → vMix**: INICIAR OMT con la cámara trasera; vMix Add Input → NDI / OMT | La fuente «EQUIPO (Fuente)» aparece sola en vMix; imagen y audio correctos; tally de programa visible en las estadísticas | ⏳ |
+| P-22 | OMT 720p30, 1080p30 y 1080p60 con calidad LOW, MEDIUM, HIGH y DEFAULT, por Wi-Fi y por Ethernet USB-C | Sin descartes en LAN; «VMX ms/fotograma» < 1000/FPS; anotar bitrate real | ⏳ |
+| P-23 | Latencia OMT (cronómetro en pantalla grabado junto a la salida de vMix) | Anotar ms; comparar con NDI y SRT en el mismo teléfono | ⏳ |
+| P-24 | OMT 60 min a 1080p30 + reconexión (cerrar y abrir la entrada en vMix; cortar Wi-Fi 30 s) | Sin cortes; vMix vuelve a recibir solo; temperatura sin protección térmica | ⏳ |
+| P-25 | OMT añadido a SRT/RTSP/plataformas en curso (botón AÑADIR OMT) | La salida principal no se corta; ambas reciben | ⏳ |
 
 ## C. Hoja de resultados físicos
 

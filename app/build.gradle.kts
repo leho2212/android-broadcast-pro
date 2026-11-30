@@ -29,19 +29,19 @@ android {
         // Con NDI solo se generan las ABI para las que el SDK trae libndi.so.
         ndk { abiFilters += if (ndiEnabled) ndiAbis else appAbis }
         buildConfigField("boolean", "NDI_ENABLED", ndiEnabled.toString())
-        if (ndiEnabled) {
-            externalNativeBuild {
-                cmake {
-                    arguments += listOf("-DNDI_INCLUDE_DIR=$ndiInclude", "-DNDI_LIB_DIR=$ndiLibDir", "-DANDROID_STL=c++_shared")
-                }
+        // Código nativo: libvmx para OMT (siempre) y el puente NDI (solo con SDK).
+        externalNativeBuild {
+            cmake {
+                arguments += listOf("-DANDROID_STL=c++_shared")
+                if (ndiEnabled) arguments += listOf("-DNDI_INCLUDE_DIR=$ndiInclude", "-DNDI_LIB_DIR=$ndiLibDir")
             }
         }
     }
 
     buildFeatures { buildConfig = true }
 
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
     if (ndiEnabled) {
-        externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
         // libndi.so se empaqueta desde la carpeta del SDK descargado (nunca desde el repositorio).
         sourceSets["main"].jniLibs.srcDir(ndiLibDir!!)
     }

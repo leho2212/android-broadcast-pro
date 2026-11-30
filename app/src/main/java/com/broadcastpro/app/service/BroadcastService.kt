@@ -8,6 +8,7 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.broadcastpro.app.settings.Protocol
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.net.wifi.WifiManager
@@ -81,20 +82,23 @@ class BroadcastService : Service() {
         return null
     }
 
-    /** Botón NDI: inicia NDI solo o lo añade a la transmisión en curso. Debe llamarse con la actividad en primer plano. */
-    fun startNdi(force: Boolean = false): String? {
+    /** Botones NDI/OMT: inicia la salida sola o la añade a la transmisión en curso. Con la actividad en primer plano. */
+    fun startExtra(p: Protocol, force: Boolean = false): String? {
         val wasLive = engine.isBroadcasting
-        val err = engine.startNdi(force)
+        val err = engine.startExtra(p, force)
         if (err != null) return err
         if (!wasLive) enterLive()
         statusListener?.invoke()
         return null
     }
 
-    /** Apaga NDI; si era la única salida, detiene la transmisión. */
-    fun stopNdi() {
-        if (engine.stopNdi()) stopBroadcast() else statusListener?.invoke()
+    /** Apaga NDI/OMT; si era la única salida, detiene la transmisión. */
+    fun stopExtra(p: Protocol) {
+        if (engine.stopExtra(p)) stopBroadcast() else statusListener?.invoke()
     }
+
+    fun startNdi(force: Boolean = false): String? = startExtra(Protocol.NDI, force)
+    fun stopNdi() = stopExtra(Protocol.NDI)
 
     private fun enterLive() {
         val i = Intent(this, BroadcastService::class.java).setAction(ACTION_START)

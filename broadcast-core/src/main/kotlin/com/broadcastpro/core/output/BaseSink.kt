@@ -62,8 +62,13 @@ abstract class BaseSink(override val name: String, private val maxQueuedFrames: 
             if (!frame.isKeyFrame) { stats.framesDropped.incrementAndGet(); return }
             waitKeyFrame = false
         }
+        if (frame.kind == MediaKind.VIDEO) latestVideoPtsUs = frame.ptsUs
         queue.offer(frame)
     }
+
+    /** Marca de tiempo del último vídeo recibido del codificador (para que una salida lenta sepa cuánto se retrasa). */
+    @Volatile protected var latestVideoPtsUs: Long = Long.MIN_VALUE
+        private set
 
     /** Fuerza que el siguiente vídeo enviado empiece en fotograma clave (p. ej. tras reconectar). */
     protected fun resyncOnKeyFrame() {

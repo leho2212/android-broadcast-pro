@@ -34,6 +34,9 @@ class SettingsActivity : Activity() {
     private lateinit var srtPass: EditText; private lateinit var srtStreamId: EditText
     private lateinit var rtspPort: EditText; private lateinit var rtspPath: EditText; private lateinit var rtspMax: EditText
     private lateinit var ndiName: EditText
+    private lateinit var omtDevice: EditText
+    private lateinit var omtSource: EditText
+    private var omtQuality = com.broadcastpro.core.omt.OmtQuality.DEFAULT
     private lateinit var gop: EditText
     private lateinit var screenOn: CheckBox; private lateinit var thermal: CheckBox
     private var srtMode = SrtMode.CALLER
@@ -111,6 +114,29 @@ class SettingsActivity : Activity() {
         }
         c1.addView(label(NdiSupport.TRADEMARK, 10f, Palette.MUTED))
 
+        // --- OMT (Open Media Transport)
+        c1.addView(sectionTitle("OMT (Open Media Transport)"))
+        val omtOk = com.broadcastpro.app.output.OmtSupport.isAvailable
+        omtQuality = s.omtQuality
+        omtDevice = field(s.omtDeviceName).apply { hint = com.broadcastpro.app.output.OmtSupport.defaultDeviceName(this@SettingsActivity); isEnabled = omtOk }
+        omtSource = field(s.omtSourceName).apply { isEnabled = omtOk }
+        row(c1, "Nombre del equipo", omtDevice)
+        row(c1, "Nombre de fuente", omtSource)
+        val qualities = com.broadcastpro.core.omt.OmtQuality.values().toList()
+        row(c1, "Calidad VMX", spinner(qualities, qualities.indexOf(omtQuality), { q -> when (q) {
+            com.broadcastpro.core.omt.OmtQuality.DEFAULT -> "DEFAULT (la que pida vMix)"
+            com.broadcastpro.core.omt.OmtQuality.LOW -> "LOW (≈ 80 Mbps a 1080p60)"
+            com.broadcastpro.core.omt.OmtQuality.MEDIUM -> "MEDIUM (≈ 200 Mbps a 1080p60)"
+            com.broadcastpro.core.omt.OmtQuality.HIGH -> "HIGH (≈ 290 Mbps a 1080p60)"
+        } }) { omtQuality = qualities[it] })
+        if (!omtOk) c1.addView(label(com.broadcastpro.app.output.OmtSupport.UNAVAILABLE_REASON, 11f, Palette.WARN))
+        else {
+            c1.addView(label("vMix: Add Input → NDI / OMT → «EQUIPO (Fuente)». Se anuncia por DNS-SD (_omt._tcp) en los puertos TCP 6400–6600. " +
+                "OMT no comprime como H.264: necesita una red local rápida (Ethernet o Wi-Fi 5/6 de buena calidad).", 11f, Palette.MUTED))
+            c1.addView(consoleButton("BUSCAR FUENTES OMT EN LA RED", Palette.PANEL_2) { findOmt() }, lp(top = dp(6)))
+        }
+        c1.addView(label("OMT: Open Media Transport (libomtnet y libvmx, licencia MIT) — Open Media Transport Contributors.", 10f, Palette.MUTED))
+
         // --- Plataformas
         c2.addView(sectionTitle("Plataformas: YouTube, Facebook, TikTok (RTMP/RTMPS)"))
         c2.addView(label("Elija «Plataformas» como protocolo (o como segunda salida). Cada destino activo recibe el mismo vídeo; " +
@@ -144,7 +170,7 @@ class SettingsActivity : Activity() {
 
         // --- Salida simultánea
         c2.addView(sectionTitle("Salida simultánea (avanzado)"))
-        val secOptions = listOf<Protocol?>(null) + Protocol.values().filter { it != Protocol.NDI || NdiSupport.isAvailable }
+        val secOptions = listOf<Protocol?>(null) + Protocol.values().filter { (it != Protocol.NDI || NdiSupport.isAvailable) && (it != Protocol.OMT || com.broadcastpro.app.output.OmtSupport.isAvailable) }
         row(c2, "Segunda salida", spinner(secOptions, secOptions.indexOf(secondary), { it?.label ?: "Ninguna" }) { secondary = secOptions[it] })
         c2.addView(label("Usa la misma codificación (sin duplicarla). Solo se activa si el equipo tiene ≥ 4 GB de RAM y ≥ 6 núcleos.", 11f, Palette.MUTED))
 
@@ -196,6 +222,7 @@ class SettingsActivity : Activity() {
         srtStreamId = srtStreamId.text.toString().trim(),
         rtspPort = rtspPort.int(s.rtspPort), rtspPath = rtspPath.text.toString().trim().trim('/'), rtspMaxClients = rtspMax.int(s.rtspMaxClients).coerceIn(1, 10),
         ndiName = ndiName.text.toString().trim(),
+        omtDeviceName = omtDevice.text.toString().trim(), omtSourceName = omtSource.text.toString().trim(), omtQuality = omtQuality,
         rtmpDestinations = destRows.mapIndexed { i, r ->
             val base = r.name.text.toString().trim().ifEmpty { r.preset.label }
             // Nombres únicos: identifican cada salida en las estadísticas.
@@ -239,6 +266,17 @@ class SettingsActivity : Activity() {
             val text = if (list.isEmpty()) "No se encontró ninguna fuente NDI. Si vMix tiene salidas NDI activadas y no aparecen, " +
                 "revise que el teléfono y el PC estén en la misma red y que el firewall de Windows permita NDI."
             else list.joinToString("\n") { "• ${it.first}  ${it.second}" }
+            runOnUiThread { dlg.setMessage(text) }
+        }
+    }
+
+    private fun findOmt() {
+        val dlg = AlertDialog.Builder(this).setTitle("Fuentes OMT en la red").setMessage("Buscando por DNS-SD (_omt._tcp) durante 5 s…").setPositiveButton("Cerrar", null).show()
+        thread {
+            val list = com.broadcastpro.app.output.OmtSupport.discover(this, 5000)
+            val text = if (list.isEmpty()) "No se encontró ninguna fuente OMT. Si hay emisores OMT en la red y no aparecen, revise que el " +
+                "teléfono y el PC estén en la misma red y que el router no bloquee multidifusión (mDNS, puerto UDP 5353)."
+            else list.joinToString("\n") { "• $it" }
             runOnUiThread { dlg.setMessage(text) }
         }
     }

@@ -177,6 +177,72 @@ else
   echo "== NDI: el APK no incluye NDI (sin secreto NDI_SDK_URL)" | tee -a $R
 fi
 
+# 1c) OMT (Open Media Transport). Receptor REAL: la biblioteca oficial libomtnet + libvmx (ci/omt-tool) en el host,
+#     conectado por adb forward al emisor OMT de la app. Mide vídeo, colores de las barras, audio y FPS.
+omt_port() { adb logcat -d 2>/dev/null | grep -o "OMT: escuchando en el puerto TCP [0-9]*" | tail -1 | grep -o "[0-9]*$"; }
+omt_receive() { # $1 etiqueta, $2 segundos; barras de la señal de prueba (7 barras): roja x≈5.5/7, gris x≈0.5/7, azul x≈6.5/7
+  local TAG=$1 SECS=$2 W=$3 P
+  P=$(omt_port); P=${P:-6400}
+  adb forward tcp:$P tcp:$P >/dev/null
+  timeout -k 5 $((SECS + 40)) dotnet "$OMT_TOOL/OmtTool.dll" receive "omt://127.0.0.1:$P" $SECS \
+    "$((W * 11 / 14)),200" "$((W / 14)),200" "$((W * 13 / 14)),200" > $OUT/${TAG}.txt 2>&1
+  sed 's/^/    /' $OUT/${TAG}.txt | grep -E "OMT_(RESULT|COLOR|META)" | tee -a $R
+  local v; v=$(grep -o "OMT_RESULT video=[0-9]*" $OUT/${TAG}.txt | grep -o "[0-9]*$")
+  echo "[$TAG] puerto $P · fotogramas de vídeo recibidos por el receptor oficial: ${v:-0}" | tee -a $R
+  # Criterio: flujo continuo (≥ 5 fps de media; el emulador de 2 núcleos sin GPU decodifica + VMX a ~10 fps) y
+  # barra roja con el color exacto. El rendimiento real (30/60 fps) se valida en teléfono (P-22).
+  [ "${v:-0}" -ge $((SECS * 5)) ] && grep "OMT_COLOR $((W * 11 / 14)),200" $OUT/${TAG}.txt | grep -o "RGB=.*" | tr -d 'RGB=' \
+    | awk -F, '{ok=($1>150 && $2<70 && $3<70)} END{exit !ok}'
+}
+if [ -n "${OMT_TOOL:-}" ] && unzip -l app/build/outputs/apk/debug/app-debug.apk 2>/dev/null | grep -q 'x86_64/libabp_omt.so'; then
+  echo "== OMT (receptor oficial libomtnet en el host vía adb forward)" | tee -a $R
+  adb shell cat /proc/cpuinfo 2>/dev/null | grep -m1 "^flags" | grep -oE "\b(avx2|bmi1|bmi2|abm)\b" | tr '\n' ' ' | sed 's/^/[OMT] CPU del emulador: /' | tee -a $R; echo | tee -a $R
+  # (a) Solo OMT, 720p30, señal de prueba, botón «INICIAR OMT».
+  cmd --es abp_cmd start --es abp_source test --es abp_protocol OMT --es abp_omt_source ABP_CI $COMMON
+  sleep 10
+  shot 18_omt_720p30
+  if omt_receive OMT_720P30 10 1280; then echo "[OMT_720P30] OK" | tee -a $R; else echo "[OMT_720P30] FALLO" | tee -a $R; OK=1; fi
+  adb logcat -d 2>/dev/null | grep -E "BroadcastPro.*OMT|OMT:" | tail -25 | sed 's/^/    [registro] /' | tee -a $R
+  grep "OMT_COLOR $((1280 * 11 / 14)),200" $OUT/OMT_720P30.txt | grep -o "RGB=.*" | tr -d 'RGB=' | awk -F, '{ok=($1>150 && $2<70 && $3<70)} END{exit !ok}' \
+    && echo "[OMT_720P30_COLOR] barra roja correcta" | tee -a $R || echo "[OMT_720P30_COLOR] barra roja fuera de rango (ver OMT_720P30.txt)" | tee -a $R
+  # Descubrimiento DNS-SD (_omt._tcp) desde el propio teléfono con NsdManager (el mDNS del emulador no sale al host).
+  cmd --es abp_cmd omt_discover
+  for i in $(seq 1 20); do sleep 1; adb logcat -d 2>/dev/null | grep -q "OMT prueba descubrimiento" && break; done
+  L=$(adb logcat -d 2>/dev/null | grep -o "OMT prueba descubrimiento: .*" | tail -1)
+  echo "[OMT_DESCUBRIMIENTO] ${L:-sin resultado en 20 s}" | tee -a $R
+  adb logcat -d 2>/dev/null | grep -o "OMT: anunciado por DNS-SD como .*" | tail -1 | sed 's/^/[OMT_ANUNCIO] /' | tee -a $R
+  adb logcat -d 2>/dev/null | grep -o "OMT: codificador VMX .*" | tail -1 | sed 's/^/[OMT_VMX] /' | tee -a $R
+  # Reconexión: un segundo receptor tras cerrar el primero.
+  omt_receive OMT_RECONEXION 5 1280 && echo "[OMT_RECONEXION] OK" | tee -a $R || echo "[OMT_RECONEXION] FALLO (informativo)" | tee -a $R
+  cmd --es abp_cmd stop; sleep 3
+  adb logcat -d 2>/dev/null | grep -q "OMT: anuncio DNS-SD retirado" && echo "[OMT_LIBERADO] anuncio retirado al detener" | tee -a $R \
+    || echo "[OMT_LIBERADO] sin confirmación en el registro" | tee -a $R
+
+  # (b) 1080p30 (informativo: depende del decodificador/CPU del emulador).
+  cmd --es abp_cmd start --es abp_source test --es abp_protocol OMT --ei abp_width 1920 --ei abp_height 1080 --ei abp_fps 30 --ei abp_bitrate 8000 --ez abp_audio true
+  sleep 10
+  omt_receive OMT_1080P30 10 1920 && echo "[OMT_1080P30] OK" | tee -a $R || echo "[OMT_1080P30] por debajo de 5 fps, sin datos o color incorrecto (informativo)" | tee -a $R
+  adb logcat -d 2>/dev/null | grep -o "OMT: codificador VMX .*" | tail -1 | sed 's/^/[OMT_VMX] /' | tee -a $R
+  cmd --es abp_cmd stop; sleep 3
+
+  # (c) OMT añadido a una transmisión RTSP en curso con el botón; RTSP debe seguir entregando vídeo.
+  cmd --es abp_cmd start --es abp_source test --es abp_protocol RTSP --ei abp_port 8554 $COMMON
+  sleep 8
+  cmd --es abp_cmd omt_toggle --ez abp_force true; sleep 6
+  shot 19_omt_anadido_a_rtsp
+  omt_receive OMT_ANADIDO_A_RTSP 8 1280 && echo "[OMT_ANADIDO_A_RTSP] OK" | tee -a $R || echo "[OMT_ANADIDO_A_RTSP] FALLO (informativo)" | tee -a $R
+  timeout -k 5 30 ffmpeg -nostdin -y -v error -rtsp_transport tcp -i rtsp://127.0.0.1:8554/live -t 4 -c copy $OUT/19_rtsp_con_omt.mkv > /dev/null 2>&1
+  NV=$(timeout -k 5 20 ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of csv=p=0 $OUT/19_rtsp_con_omt.mkv 2>/dev/null | head -1)
+  echo "[OMT_RTSP_SIGUE] RTSP con OMT añadido: ${NV:-0} tramas de vídeo en 4 s" | tee -a $R
+  cmd --es abp_cmd omt_toggle; sleep 3
+  adb logcat -d 2>/dev/null | grep -q "OMT detenido; la transmisión principal continúa" \
+    && echo "[OMT_BOTON_QUITAR] OK: OMT detenido y RTSP sigue" | tee -a $R || echo "[OMT_BOTON_QUITAR] sin confirmación en el registro" | tee -a $R
+  cmd --es abp_cmd stop; sleep 3
+  adb logcat -d 2>/dev/null | grep -E "OMT" | grep -iE "error|excep|fallo|no se pudo" | tail -20 > $OUT/omt_errores.txt || true
+else
+  echo "== OMT: sin receptor oficial (OMT_TOOL) o el APK no incluye libabp_omt.so para x86_64" | tee -a $R
+fi
+
 # 2) Cámara emulada (Camera2) → mismas salidas. En emulador sin GPU puede no entregar
 #    fotogramas al codificador; se registra como informativa.
 run_suite 0 20_camara_emulada 0

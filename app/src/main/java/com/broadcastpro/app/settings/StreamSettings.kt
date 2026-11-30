@@ -1,12 +1,14 @@
 package com.broadcastpro.app.settings
 
 import android.content.Context
+import com.broadcastpro.core.omt.OmtQuality
 
 enum class Protocol(val label: String) {
     RTP("RTP/UDP + SDP"),
     SRT("SRT (MPEG-TS)"),
     RTSP("Servidor RTSP"),
     NDI("NDI"),
+    OMT("OMT (Open Media Transport)"),
     RTMP("Plataformas (RTMP/RTMPS)"),
 }
 
@@ -60,6 +62,10 @@ data class StreamSettings(
     val rtspMaxClients: Int = 4,
     // NDI
     val ndiName: String = "Android Broadcast Pro",
+    // OMT: se anuncia como «EQUIPO (Fuente)». Equipo vacío = nombre del teléfono.
+    val omtDeviceName: String = "",
+    val omtSourceName: String = "Android Broadcast Pro",
+    val omtQuality: OmtQuality = OmtQuality.DEFAULT,
     // Audio
     val audioInput: AudioInput = AudioInput.BUILTIN_MIC,
     val audioSampleRate: Int = 48000,
@@ -109,6 +115,9 @@ data class StreamSettings(
                 rtspPath = p.getString("rtspPath", d.rtspPath)!!,
                 rtspMaxClients = p.getInt("rtspMax", d.rtspMaxClients),
                 ndiName = p.getString("ndiName", d.ndiName)!!,
+                omtDeviceName = p.getString("omtDevice", d.omtDeviceName)!!,
+                omtSourceName = p.getString("omtSource", d.omtSourceName)!!,
+                omtQuality = enumOf(OmtQuality.values(), "omtQuality", d.omtQuality),
                 audioInput = enumOf(AudioInput.values(), "audioInput", d.audioInput),
                 audioSampleRate = p.getInt("asr", d.audioSampleRate),
                 audioChannels = p.getInt("ach", d.audioChannels),
@@ -135,6 +144,7 @@ data class StreamSettings(
             .putString("srtStreamId", srtStreamId)
             .putInt("rtspPort", rtspPort).putString("rtspPath", rtspPath).putInt("rtspMax", rtspMaxClients)
             .putString("ndiName", ndiName)
+            .putString("omtDevice", omtDeviceName).putString("omtSource", omtSourceName).putString("omtQuality", omtQuality.name)
             .putString("audioInput", audioInput.name).putInt("asr", audioSampleRate).putInt("ach", audioChannels)
             .putInt("abr", audioBitrateKbps).putFloat("again", audioGain)
             .putString("netIf", networkInterface).putBoolean("screenOn", keepScreenOn).putBoolean("thermal", thermalProtection)
@@ -164,6 +174,12 @@ data class StreamSettings(
             else -> null
         }
         Protocol.NDI -> if (ndiName.isBlank()) "Indica el nombre de la fuente NDI." else null
+        Protocol.OMT -> when {
+            omtSourceName.isBlank() -> "Indica el nombre de la fuente OMT."
+            omtSourceName.contains('(') || omtSourceName.contains(')') || omtDeviceName.contains('(') || omtDeviceName.contains(')') ->
+                "Los nombres OMT no pueden contener paréntesis (el formato es «EQUIPO (Fuente)»)."
+            else -> null
+        }
         Protocol.RTMP -> if (activeRtmp.isEmpty()) "Active al menos un destino en Configuración → Plataformas."
             else activeRtmp.mapNotNull { it.validate() }.firstOrNull()
     }
