@@ -1,0 +1,400 @@
+11-30 03:55:54.723  3432 11226 D CCodec  :   int64_t android._C2MemoryUsage = 1
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t color-format = 2130708361
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t android._color-format = 2130708361
+11-30 03:55:54.723  3432 11226 D CCodec  : }
+11-30 03:55:54.723  3432 11226 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t bitrate = 4000000
+11-30 03:55:54.723  3432 11226 D CCodec  :   Rect crop(0, 0, 1279, 719)
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t color-standard = 0
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t color-range = 0
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t color-transfer = 0
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t frame-rate = 30
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t height = 720
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t intra-refresh-period = 0
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t level = 4096
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t max-bitrate = 4000000
+11-30 03:55:54.723  3432 11226 D CCodec  :   string mime = "video/avc"
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t profile = 65536
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t video-qp-average = 0
+11-30 03:55:54.723  3432 11226 D CCodec  :   int32_t width = 1280
+11-30 03:55:54.723  3432 11226 D CCodec  : }
+11-30 03:55:54.723  3432 11226 I CCodecConfig: query failed after returning 13 values (BAD_INDEX)
+11-30 03:55:54.730  3432 11226 D CCodec  : input format changed to AMessage(what = 0x00000000) = {
+11-30 03:55:54.730  3432 11226 D CCodec  :   Rect crop(0, 0, 1279, 719)
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t color-standard = 1
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t color-range = 2
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t color-transfer = 3
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t frame-rate = 30
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t height = 720
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t intra-refresh-period = 0
+11-30 03:55:54.730  3432 11226 D CCodec  :   string mime = "video/raw"
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t video-qp-average = 0
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t width = 1280
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t android._dataspace = 260
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t using-sw-read-often = 1
+11-30 03:55:54.730  3432 11226 D CCodec  :   int64_t android._C2MemoryUsage = 1
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t color-format = 2130708361
+11-30 03:55:54.730  3432 11226 D CCodec  :   int32_t android._color-format = 2130708361
+11-30 03:55:54.730  3432 11226 D CCodec  : }
+11-30 03:55:54.731  3432 11226 D GraphicBufferSource: setting dataspace: 0x104, acquired=0
+11-30 03:55:54.731  3432 11226 D CCodec  : ISConfig not changed
+11-30 03:55:54.731  3432  3432 D MediaCodec: keep callback message for reclaim
+11-30 03:55:54.732  3432 11226 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 03:55:54.732  3432 11226 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 03:55:54.732  3432 11226 D CCodecBufferChannel: [c2.android.avc.encoder#388] Using basic input block pool with poolID 1 => got 1 - OK (0)
+11-30 03:55:54.734  3432 11226 I CCodecBufferChannel: [c2.android.avc.encoder#388] Created output block pool with allocatorID 16 => poolID 61 - OK
+11-30 03:55:54.734  3432 11226 D CCodecBufferChannel: [c2.android.avc.encoder#388] Configured output block pool ids 61 => OK
+11-30 03:55:54.757  3432  3432 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+11-30 03:55:54.757  3432 11235 D CCodec  : allocate(c2.android.aac.encoder)
+11-30 03:55:54.758  3432 11235 I CCodec  : setting up 'default' as default (vendor) store
+11-30 03:55:54.760  3432 11235 I CCodec  : Created component [c2.android.aac.encoder]
+11-30 03:55:54.760  3432 11235 D CCodecConfig: read media type: audio/mp4a-latm
+11-30 03:55:54.764  3432 11235 I CCodecConfig: query failed after returning 9 values (BAD_INDEX)
+11-30 03:55:54.765  3432 11235 D CCodecConfig: c2 config diff is Dict {
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 coded.pl.level = 0
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   string input.media-type.value = "audio/raw"
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+11-30 03:55:54.765  3432 11235 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+11-30 03:55:54.765  3432 11235 D CCodecConfig: }
+11-30 03:55:54.765  3432  3432 D MediaCodec: shapeMediaFormat: deltas(0): AMessage(what = 0x00000000) = {
+11-30 03:55:54.765  3432  3432 D MediaCodec:   }
+11-30 03:55:54.765  3432 11235 D MediaCodec: flushMediametrics
+11-30 03:55:54.765  3432 11235 D CCodec  : [c2.android.aac.encoder] buffers are bound to CCodec for this session
+11-30 03:55:54.765  3432 11235 D CCodecConfig: no c2 equivalents for flags
+11-30 03:55:54.765  3432 11235 D CCodecConfig: no c2 equivalents for encoder
+11-30 03:55:54.766  3432 11235 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 128000
+11-30 03:55:54.766  3432 11235 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 4096
+11-30 03:55:54.766  3432 11235 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+11-30 03:55:54.766  3432 11235 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+11-30 03:55:54.766  3432 11235 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 03:55:54.766  3432 11235 D CCodec  : encoding statistics level = 0
+11-30 03:55:54.766  3432 11235 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t sample-rate = 48000
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t channel-count = 2
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t max-input-size = 8192
+11-30 03:55:54.766  3432 11235 D CCodec  :   string mime = "audio/raw"
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t android._config-pcm-encoding = 2
+11-30 03:55:54.766  3432 11235 D CCodec  : }
+11-30 03:55:54.766  3432 11235 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t sample-rate = 48000
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t bitrate = 128000
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t channel-count = 2
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t level = 0
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t max-bitrate = 128000
+11-30 03:55:54.766  3432 11235 D CCodec  :   string mime = "audio/mp4a-latm"
+11-30 03:55:54.766  3432 11235 D CCodec  :   int32_t profile = 2
+11-30 03:55:54.766  3432 11235 D CCodec  : }
+11-30 03:55:54.766  3432 11235 I CCodecConfig: query failed after returning 9 values (BAD_INDEX)
+11-30 03:55:54.767  3432 11235 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 03:55:54.767  3432 11235 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 03:55:54.767  3432 11235 W Codec2Client: query -- param skipped: index = 3254792206.
+11-30 03:55:54.767  3432 11235 W Codec2Client: query -- param skipped: index = 3254792194.
+11-30 03:55:54.767  3432 11235 D CCodecBufferChannel: [c2.android.aac.encoder#236] Created input block pool with allocatorID 16 => poolID 45 - OK (0)
+11-30 03:55:54.768  3432 11235 I CCodecBufferChannel: [c2.android.aac.encoder#236] Created output block pool with allocatorID 16 => poolID 62 - OK
+11-30 03:55:54.768  3432 11235 D CCodecBufferChannel: [c2.android.aac.encoder#236] Configured output block pool ids 62 => OK
+11-30 03:55:54.786  3432 11225 D CCodec  : ISConfig not changed
+11-30 03:55:54.789   424   424 E Camera3-Stream: startConfiguration: In error state
+11-30 03:55:54.789   424   424 E Camera3-Device: Camera 0: configureStreamsLocked: Can't start output stream configuration
+11-30 03:55:54.789   424   424 E CameraDeviceClient: endConfigure: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:55:54.793  3432 11225 D CCodecConfig: c2 config diff is   c2::u32 coding.request-sync-frame.value = 1
+11-30 03:56:45.546   424  3449 E Camera3-Stream: startConfiguration: In error state
+11-30 03:56:45.546   424  3449 E Camera3-Device: Camera 0: configureStreamsLocked: Can't start output stream configuration
+11-30 03:56:45.546   424  3449 E CameraDeviceClient: endConfigure: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:56:45.563  3432 11235 D CCodecBufferChannel: [c2.android.aac.encoder#236] MediaCodec discarded an unknown buffer
+11-30 03:56:45.563  3432 11235 D CCodecBufferChannel: [c2.android.aac.encoder#236] MediaCodec discarded an unknown buffer
+11-30 03:56:45.563  3432 11235 D CCodecBufferChannel: [c2.android.aac.encoder#236] MediaCodec discarded an unknown buffer
+11-30 03:56:45.563  3432 11235 D CCodecBufferChannel: [c2.android.aac.encoder#236] MediaCodec discarded an unknown buffer
+11-30 03:56:45.565  3432 11235 D MediaCodec: flushMediametrics
+11-30 03:56:45.565  3432 11235 D MediaCodec: flushMediametrics
+11-30 03:56:45.582  3432 11225 D MediaCodec: flushMediametrics
+11-30 03:56:45.583  3432 11225 D MediaCodec: flushMediametrics
+11-30 03:56:53.091  3432 11271 D CCodec  : allocate(c2.android.avc.encoder)
+11-30 03:56:53.091  3432 11271 I CCodec  : setting up 'default' as default (vendor) store
+11-30 03:56:53.093  3432 11271 I CCodec  : Created component [c2.android.avc.encoder]
+11-30 03:56:53.093  3432 11271 D CCodecConfig: read media type: video/avc
+11-30 03:56:53.094  3432 11271 D CCodecConfig: ignoring local param raw.color (0xc2001809) as it is already supported
+11-30 03:56:53.095  3432 11271 I CCodecConfig: query failed after returning 12 values (BAD_INDEX)
+11-30 03:56:53.095  3432 11271 D CCodecConfig: c2 config diff is Dict {
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::i32 coded.average-qp.value = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::float coded.frame-rate.value = 1
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.picture-type.value = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.pl.level = 20492
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coding.intra-refresh.mode = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::float coding.intra-refresh.period = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 coding.request-sync-frame.value = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::i64 coding.sync-frame-interval.value = 1000000
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   string input.media-type.value = "video/raw"
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   string output.media-type.value = "video/avc"
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 raw.color.range = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 raw.color.transfer = 0
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 raw.size.height = 16
+11-30 03:56:53.095  3432 11271 D CCodecConfig:   c2::u32 raw.size.width = 16
+11-30 03:56:53.095  3432 11271 D CCodecConfig: }
+11-30 03:56:53.096  3432 11270 I MediaCodec: MediaCodec will operate in async mode
+11-30 03:56:53.096  3432  3432 D MediaCodec: shapeMediaFormat: deltas(1): AMessage(what = 0x00000000) = {
+11-30 03:56:53.096  3432  3432 D MediaCodec:     int32_t android._encoding-quality-level = 0
+11-30 03:56:53.096  3432  3432 D MediaCodec:   }
+11-30 03:56:53.096  3432 11270 D MediaCodec: flushMediametrics
+11-30 03:56:53.096  3432 11271 D CCodec  : [c2.android.avc.encoder] buffers are bound to CCodec for this session
+11-30 03:56:53.096  3432 11271 D CCodecConfig: no c2 equivalents for color-format
+11-30 03:56:53.097  3432 11271 D CCodecConfig: no c2 equivalents for max-bframes
+11-30 03:56:53.097  3432 11271 D CCodecConfig: no c2 equivalents for flags
+11-30 03:56:53.097  3432 11271 D CCodecConfig: no c2 equivalents for encoder
+11-30 03:56:53.098  3432 11271 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 4000000
+11-30 03:56:53.098  3432 11271 D CCodecConfig:   c2::float coded.frame-rate.value = 30
+11-30 03:56:53.098  3432 11271 D CCodecConfig:   c2::u32 coded.pl.profile = 20482
+11-30 03:56:53.098  3432 11271 D CCodecConfig:   c2::u32 raw.size.height = 720
+11-30 03:56:53.098  3432 11271 D CCodecConfig:   c2::u32 raw.size.width = 1280
+11-30 03:56:53.098  3432 11271 E CCodec  : Failed to set KEY_PREPEND_HEADER_TO_SYNC_FRAMES
+11-30 03:56:53.098  3432 11270 E MediaCodec: Codec reported err 0xffffffea/BAD_VALUE, actionCode 0, while in state 3/CONFIGURING
+11-30 03:56:53.098  3432 11270 D MediaCodec: flushMediametrics
+11-30 03:56:53.098  3432  3432 E MediaCodec: configure failed with err 0xffffffea, resetting...
+11-30 03:56:53.100  3432 11271 D CCodec  : allocate(c2.android.avc.encoder)
+11-30 03:56:53.101  3432 11271 I CCodec  : setting up 'default' as default (vendor) store
+11-30 03:56:53.102  3432 11271 I CCodec  : Created component [c2.android.avc.encoder]
+11-30 03:56:53.102  3432 11271 D CCodecConfig: read media type: video/avc
+11-30 03:56:53.105  3432 11271 D CCodecConfig: ignoring local param raw.color (0xc2001809) as it is already supported
+11-30 03:56:53.105  3432 11271 I CCodecConfig: query failed after returning 12 values (BAD_INDEX)
+11-30 03:56:53.105  3432 11271 D CCodecConfig: c2 config diff is Dict {
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::i32 coded.average-qp.value = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::float coded.frame-rate.value = 1
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.picture-type.value = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.pl.level = 20492
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coding.intra-refresh.mode = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::float coding.intra-refresh.period = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 coding.request-sync-frame.value = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::i64 coding.sync-frame-interval.value = 1000000
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   string input.media-type.value = "video/raw"
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   string output.media-type.value = "video/avc"
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 raw.color.range = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 raw.color.transfer = 0
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 raw.size.height = 16
+11-30 03:56:53.105  3432 11271 D CCodecConfig:   c2::u32 raw.size.width = 16
+11-30 03:56:53.105  3432 11271 D CCodecConfig: }
+11-30 03:56:53.106  3432 11270 I MediaCodec: MediaCodec will operate in async mode
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:56:53.107  3432 11271 D CCodec  : allocate(c2.android.avc.encoder)
+11-30 03:56:53.108  3432 11271 I CCodec  : setting up 'default' as default (vendor) store
+11-30 03:56:53.109  3432 11271 I CCodec  : Created component [c2.android.avc.encoder]
+11-30 03:56:53.109  3432 11271 D CCodecConfig: read media type: video/avc
+11-30 03:56:53.110  3432 11271 D CCodecConfig: ignoring local param raw.color (0xc2001809) as it is already supported
+11-30 03:56:53.110  3432 11271 I CCodecConfig: query failed after returning 12 values (BAD_INDEX)
+11-30 03:56:53.110  3432 11271 D CCodecConfig: c2 config diff is Dict {
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::i32 coded.average-qp.value = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::float coded.frame-rate.value = 1
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.picture-type.value = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.pl.level = 20492
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.pl.profile = 20481
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.matrix = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.primaries = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.range = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coded.vui.color.transfer = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coding.intra-refresh.mode = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::float coding.intra-refresh.period = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 coding.request-sync-frame.value = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::i64 coding.sync-frame-interval.value = 1000000
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   string input.media-type.value = "video/raw"
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   string output.media-type.value = "video/avc"
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 raw.color.matrix = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 raw.color.primaries = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 raw.color.range = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 raw.color.transfer = 0
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 raw.size.height = 16
+11-30 03:56:53.110  3432 11271 D CCodecConfig:   c2::u32 raw.size.width = 16
+11-30 03:56:53.110  3432 11271 D CCodecConfig: }
+11-30 03:56:53.111  3432 11270 I MediaCodec: MediaCodec will operate in async mode
+11-30 03:56:53.111  3432  3432 D MediaCodec: shapeMediaFormat: deltas(1): AMessage(what = 0x00000000) = {
+11-30 03:56:53.111  3432  3432 D MediaCodec:     int32_t android._encoding-quality-level = 0
+11-30 03:56:53.111  3432  3432 D MediaCodec:   }
+11-30 03:56:53.111  3432 11270 D MediaCodec: flushMediametrics
+11-30 03:56:53.111  3432 11271 D CCodec  : [c2.android.avc.encoder] buffers are bound to CCodec for this session
+11-30 03:56:53.111  3432 11271 D CCodecConfig: no c2 equivalents for color-format
+11-30 03:56:53.111  3432 11271 D CCodecConfig: no c2 equivalents for flags
+11-30 03:56:53.111  3432 11271 D CCodecConfig: no c2 equivalents for encoder
+11-30 03:56:53.111  3432 11271 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 4000000
+11-30 03:56:53.111  3432 11271 D CCodecConfig:   c2::float coded.frame-rate.value = 30
+11-30 03:56:53.111  3432 11271 D CCodecConfig:   c2::u32 raw.size.height = 720
+11-30 03:56:53.111  3432 11271 D CCodecConfig:   c2::u32 raw.size.width = 1280
+11-30 03:56:53.111  3432 11271 D CCodec  : encoding statistics level = 0
+11-30 03:56:53.111  3432 11271 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+11-30 03:56:53.111  3432 11271 D CCodec  :   Rect crop(0, 0, 1279, 719)
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t color-standard = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t color-range = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t color-transfer = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t frame-rate = 30
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t height = 720
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t intra-refresh-period = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   string mime = "video/raw"
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t video-qp-average = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t width = 1280
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t android._dataspace = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t using-sw-read-often = 1
+11-30 03:56:53.111  3432 11271 D CCodec  :   int64_t android._C2MemoryUsage = 1
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t color-format = 2130708361
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t android._color-format = 2130708361
+11-30 03:56:53.111  3432 11271 D CCodec  : }
+11-30 03:56:53.111  3432 11271 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t bitrate = 4000000
+11-30 03:56:53.111  3432 11271 D CCodec  :   Rect crop(0, 0, 1279, 719)
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t color-standard = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t color-range = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t color-transfer = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t frame-rate = 30
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t height = 720
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t intra-refresh-period = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t level = 4096
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t max-bitrate = 4000000
+11-30 03:56:53.111  3432 11271 D CCodec  :   string mime = "video/avc"
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t profile = 65536
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t video-qp-average = 0
+11-30 03:56:53.111  3432 11271 D CCodec  :   int32_t width = 1280
+11-30 03:56:53.111  3432 11271 D CCodec  : }
+11-30 03:56:53.111  3432 11271 I CCodecConfig: query failed after returning 13 values (BAD_INDEX)
+11-30 03:56:53.112  3432 11271 D CCodec  : input format changed to AMessage(what = 0x00000000) = {
+11-30 03:56:53.112  3432 11271 D CCodec  :   Rect crop(0, 0, 1279, 719)
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t color-standard = 1
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t color-range = 2
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t color-transfer = 3
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t frame-rate = 30
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t height = 720
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t intra-refresh-period = 0
+11-30 03:56:53.112  3432 11271 D CCodec  :   string mime = "video/raw"
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t video-qp-average = 0
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t width = 1280
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t android._dataspace = 260
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t using-sw-read-often = 1
+11-30 03:56:53.112  3432 11271 D CCodec  :   int64_t android._C2MemoryUsage = 1
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t color-format = 2130708361
+11-30 03:56:53.112  3432 11271 D CCodec  :   int32_t android._color-format = 2130708361
+11-30 03:56:53.112  3432 11271 D CCodec  : }
+11-30 03:56:53.112  3432 11271 D GraphicBufferSource: setting dataspace: 0x104, acquired=0
+11-30 03:56:53.112  3432 11271 D CCodec  : ISConfig not changed
+11-30 03:56:53.112  3432  3432 D MediaCodec: keep callback message for reclaim
+11-30 03:56:53.112  3432 11271 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 03:56:53.112  3432 11271 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 03:56:53.112  3432 11271 D CCodecBufferChannel: [c2.android.avc.encoder#699] Using basic input block pool with poolID 1 => got 1 - OK (0)
+11-30 03:56:53.113  3432 11271 I CCodecBufferChannel: [c2.android.avc.encoder#699] Created output block pool with allocatorID 16 => poolID 63 - OK
+11-30 03:56:53.113  3432 11271 D CCodecBufferChannel: [c2.android.avc.encoder#699] Configured output block pool ids 63 => OK
+11-30 03:56:53.120  3432  3432 D MediaCodecList: codecHandlesFormat: no format, so no extra checks
+11-30 03:56:53.121  3432 11280 D CCodec  : allocate(c2.android.aac.encoder)
+11-30 03:56:53.121  3432 11280 I CCodec  : setting up 'default' as default (vendor) store
+11-30 03:56:53.122  3432 11280 I CCodec  : Created component [c2.android.aac.encoder]
+11-30 03:56:53.122  3432 11280 D CCodecConfig: read media type: audio/mp4a-latm
+11-30 03:56:53.125  3432 11280 I CCodecConfig: query failed after returning 9 values (BAD_INDEX)
+11-30 03:56:53.125  3432 11280 D CCodecConfig: c2 config diff is Dict {
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 coded.bitrate.value = 64000
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 coded.pl.level = 0
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 coded.pl.profile = 8192
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 coding.aac-sbr-mode.value = 3
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 2048
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 input.delay.value = 0
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   string input.media-type.value = "audio/raw"
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   string output.media-type.value = "audio/mp4a-latm"
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 raw.channel-count.value = 1
+11-30 03:56:53.125  3432 11280 D CCodecConfig:   c2::u32 raw.sample-rate.value = 44100
+11-30 03:56:53.125  3432 11280 D CCodecConfig: }
+11-30 03:56:53.126  3432  3432 D MediaCodec: shapeMediaFormat: deltas(0): AMessage(what = 0x00000000) = {
+11-30 03:56:53.126  3432  3432 D MediaCodec:   }
+11-30 03:56:53.126  3432 11280 D MediaCodec: flushMediametrics
+11-30 03:56:53.126  3432 11280 D CCodec  : [c2.android.aac.encoder] buffers are bound to CCodec for this session
+11-30 03:56:53.126  3432 11280 D CCodecConfig: no c2 equivalents for flags
+11-30 03:56:53.126  3432 11280 D CCodecConfig: no c2 equivalents for encoder
+11-30 03:56:53.126  3432 11280 D CCodecConfig: c2 config diff is   c2::u32 coded.bitrate.value = 128000
+11-30 03:56:53.126  3432 11280 D CCodecConfig:   c2::u32 input.buffers.max-size.value = 4096
+11-30 03:56:53.126  3432 11280 D CCodecConfig:   c2::u32 raw.channel-count.value = 2
+11-30 03:56:53.126  3432 11280 D CCodecConfig:   c2::u32 raw.sample-rate.value = 48000
+11-30 03:56:53.126  3432 11280 W Codec2Client: query -- param skipped: index = 1107298332.
+11-30 03:56:53.126  3432 11280 D CCodec  : encoding statistics level = 0
+11-30 03:56:53.126  3432 11280 D CCodec  : setup formats input: AMessage(what = 0x00000000) = {
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t sample-rate = 48000
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t channel-count = 2
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t max-input-size = 8192
+11-30 03:56:53.126  3432 11280 D CCodec  :   string mime = "audio/raw"
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t android._config-pcm-encoding = 2
+11-30 03:56:53.126  3432 11280 D CCodec  : }
+11-30 03:56:53.126  3432 11280 D CCodec  : setup formats output: AMessage(what = 0x00000000) = {
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t sample-rate = 48000
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t bitrate = 128000
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t channel-count = 2
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t level = 0
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t max-bitrate = 128000
+11-30 03:56:53.126  3432 11280 D CCodec  :   string mime = "audio/mp4a-latm"
+11-30 03:56:53.126  3432 11280 D CCodec  :   int32_t profile = 2
+11-30 03:56:53.126  3432 11280 D CCodec  : }
+11-30 03:56:53.127  3432 11280 I CCodecConfig: query failed after returning 9 values (BAD_INDEX)
+11-30 03:56:53.128  3432 11280 W Codec2Client: query -- param skipped: index = 1342179345.
+11-30 03:56:53.128  3432 11280 W Codec2Client: query -- param skipped: index = 2415921170.
+11-30 03:56:53.128  3432 11280 W Codec2Client: query -- param skipped: index = 3254792206.
+11-30 03:56:53.128  3432 11280 W Codec2Client: query -- param skipped: index = 3254792194.
+11-30 03:56:53.128  3432 11280 D CCodecBufferChannel: [c2.android.aac.encoder#830] Created input block pool with allocatorID 16 => poolID 46 - OK (0)
+11-30 03:56:53.129  3432 11280 I CCodecBufferChannel: [c2.android.aac.encoder#830] Created output block pool with allocatorID 16 => poolID 64 - OK
+11-30 03:56:53.129  3432 11280 D CCodecBufferChannel: [c2.android.aac.encoder#830] Configured output block pool ids 64 => OK
+11-30 03:56:53.135  3432 11270 D CCodec  : ISConfig not changed
+11-30 03:56:53.135  3432 11270 D CCodecConfig: c2 config diff is   c2::u32 coding.request-sync-frame.value = 1
+11-30 03:56:53.136   424  3112 E Camera3-Stream: startConfiguration: In error state
+11-30 03:56:53.136   424  3112 E Camera3-Device: Camera 0: configureStreamsLocked: Can't start output stream configuration
+11-30 03:56:53.136   424  3112 E CameraDeviceClient: endConfigure: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:57:31.225   484  2338 I ActivityManager: Process com.google.android.apps.messaging (pid 2934) has died: cch+15 CEM 
+11-30 03:57:58.592   424  3112 E Camera3-Stream: startConfiguration: In error state
+11-30 03:57:58.592   424  3112 E Camera3-Device: Camera 0: configureStreamsLocked: Can't start output stream configuration
+11-30 03:57:58.592   424  3112 E CameraDeviceClient: endConfigure: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:57:58.614  3432 11280 D CCodecBufferChannel: [c2.android.aac.encoder#830] MediaCodec discarded an unknown buffer
+11-30 03:57:58.614  3432 11280 D CCodecBufferChannel: [c2.android.aac.encoder#830] MediaCodec discarded an unknown buffer
+11-30 03:57:58.614  3432 11280 D CCodecBufferChannel: [c2.android.aac.encoder#830] MediaCodec discarded an unknown buffer
+11-30 03:57:58.614  3432 11280 D CCodecBufferChannel: [c2.android.aac.encoder#830] MediaCodec discarded an unknown buffer
+11-30 03:57:58.615  3432 11280 D MediaCodec: flushMediametrics
+11-30 03:57:58.615  3432 11280 D MediaCodec: flushMediametrics
+11-30 03:57:58.619  3432 11270 D MediaCodec: flushMediametrics
+11-30 03:57:58.620  3432 11270 D MediaCodec: flushMediametrics

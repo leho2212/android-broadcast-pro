@@ -1,0 +1,2 @@
+[sdp @ 0x56e7cd6a7f40] Could not find codec parameters for stream 0 (Video: h264, none, 1280x720): unspecified pixel format
+Consider increasing the value for the 'analyzeduration' (0) and 'probesize' (5000000) options

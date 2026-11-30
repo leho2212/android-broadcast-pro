@@ -1,0 +1,4 @@
+[rtsp @ 0x570fc36f2f40] method DESCRIBE failed: 503Service Unavailable
+[in#0 @ 0x570fc36f2c80] Error opening input: Server returned 5XX Server Error reply
+Error opening input file rtsp://127.0.0.1:8554/live.
+Error opening input files: Server returned 5XX Server Error reply

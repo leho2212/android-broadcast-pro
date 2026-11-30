@@ -1,0 +1,919 @@
+11-30 03:48:36.719  3432  3432 I BroadcastPro: ==== Inicio de la aplicación Google sdk_gphone64_x86_64, Android 13 (API 33) ====
+11-30 03:48:38.562  3432  3432 W BroadcastPro: Cámara Trasera (id 0) · 3.3 mm no admite 1920x1080@30; se usa 1280x720@30
+11-30 03:48:38.685  3432  3551 I BroadcastPro: Cámara 0 abierta (1280x720, rango FPS [30, 30])
+11-30 03:48:38.706  3432  3551 I BroadcastPro: Sesión de captura activa: vista previa=true, codificador=false
+11-30 03:48:39.051  3432  3432 I BroadcastPro: NDI inicializado: NDI SDK ANDROID 14:04:08 Nov 17 2026 6.4.0.2
+11-30 03:48:39.150  3432  3432 W BroadcastPro: OMT: la CPU no anuncia BMI1; libvmx usa TZCNT solo con valores no nulos (equivale a BSF)
+11-30 03:48:40.584  3432  3432 I BroadcastPro: Fuente activa: Cámara Trasera (id 0) · 3.3 mm
+11-30 03:48:40.768  3432  3551 I BroadcastPro: Sesión de captura activa: vista previa=true, codificador=false
+11-30 03:48:46.989  3432  3432 I BroadcastPro: Automatización: inicio RTSP 1280x720@30
+11-30 03:48:47.221  3432  3432 I BroadcastPro: Fuente activa: Señal de prueba (barras de color) 1280x720@30
+11-30 03:48:49.541  3432  3432 I BroadcastPro: Ruta de Servidor RTSP: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:48:50.132  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:48:50.132  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:48:50.132  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:48:50.382  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:48:51.221  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:48:51.244  3432  3432 I BroadcastPro: Transmisión iniciada: Servidor RTSP, 1280x720@30, 4000 kbps
+11-30 03:48:51.880  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Servidor RTSP en el puerto 8554, ruta /live
+11-30 03:48:52.224  3432  3851 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:48:52.227  3432  3851 I BroadcastPro: Primera trama codificada (18098 bytes, clave=true)
+11-30 03:48:56.358  3432  3924 I BroadcastPro: Deriva de audio corregida: 88 ms
+11-30 03:48:56.591  3432  4092 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:48:56.634  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:48:56.666  3432  4092 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:49:01.113  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=181, RTSP=LIVE 466 kbps, enviadas=628, descartadas=0, térmico=Normal, batería=100%
+11-30 03:49:05.772  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:49:05.776  3432  4092 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:49:06.680  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:49:11.745  3432  3432 I BroadcastPro: Automatización: inicio SRT 1280x720@30
+11-30 03:49:14.249  3432  3432 I BroadcastPro: Ruta de SRT (MPEG-TS): Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:49:14.386  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:49:14.386  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:49:14.386  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:49:14.488  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:49:14.603  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:49:14.623  3432  3432 I BroadcastPro: Transmisión iniciada: SRT (MPEG-TS), 1280x720@30, 4000 kbps
+11-30 03:49:14.652  3432  4688 I BroadcastPro: SRT conectado (Caller) 10.0.2.2:9000, latencia 120 ms
+11-30 03:49:14.787  3432  3432 I BroadcastPro: SRT: CONNECTING — Llamando a srt://10.0.2.2:9000
+11-30 03:49:14.788  3432  3432 I BroadcastPro: SRT: LIVE — SRT Caller conectado
+11-30 03:49:15.050  3432  4659 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:49:15.053  3432  4659 I BroadcastPro: Primera trama codificada (18454 bytes, clave=true)
+11-30 03:49:18.913  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=62, SRT=LIVE 493 kbps, enviadas=258, descartadas=0, térmico=Normal, batería=100%
+11-30 03:49:26.061  3432  4689 W BroadcastPro: SRT: conexión perdida (Connection was broken)
+11-30 03:49:26.067  3432  3432 I BroadcastPro: SRT: RECONNECTING — Conexión SRT perdida. Reconectando…
+11-30 03:49:26.181  3432  3432 I BroadcastPro: SRT: RECONNECTING — Llamando a srt://10.0.2.2:9000
+11-30 03:49:28.728  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:49:29.754  3432  3432 I BroadcastPro: Automatización: inicio RTP 1280x720@30
+11-30 03:49:32.257  3432  3432 I BroadcastPro: Ruta de RTP/UDP + SDP: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:49:32.309  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:49:32.309  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:49:32.309  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:49:32.336  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:49:32.426  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:49:32.429  3432  3432 I BroadcastPro: Transmisión iniciada: RTP/UDP + SDP, 1280x720@30, 4000 kbps
+11-30 03:49:32.486  3432  3432 I BroadcastPro: RTP: LIVE — RTP → 10.0.2.2:5004
+11-30 03:49:32.635  3432  5460 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:49:32.643  3432  5460 I BroadcastPro: Primera trama codificada (18832 bytes, clave=true)
+11-30 03:49:34.613  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=52, RTP=LIVE 603 kbps, enviadas=151, descartadas=0, térmico=Normal, batería=100%
+11-30 03:49:44.873  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=270, RTP=LIVE 847 kbps, enviadas=850, descartadas=0, térmico=Normal, batería=100%
+11-30 03:49:46.837  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:49:51.927  3432  3432 I BroadcastPro: Automatización: inicio RTMP 1280x720@30
+11-30 03:49:54.431  3432  3432 I BroadcastPro: Ruta de Plataformas (RTMP/RTMPS): Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:49:54.432  3432  3432 W BroadcastPro: Aviso de red: Plataformas: 1 destino(s) → subida necesaria ≈ 4.1 Mbps y ≈ 1.9 GB por hora. 
+11-30 03:49:54.432  3432  3432 W BroadcastPro: Aviso de red: El fotograma clave se fija cada 30 fotogramas (≤ 2 s), como piden las plataformas.
+11-30 03:49:54.478  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:49:54.478  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:49:54.478  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:49:54.499  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:49:54.559  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:49:54.560  3432  3432 I BroadcastPro: Transmisión iniciada: Plataformas (RTMP/RTMPS), 1280x720@30, 4000 kbps
+11-30 03:49:54.746  3432  5940 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:49:54.747  3432  5940 I BroadcastPro: Primera trama codificada (17905 bytes, clave=true)
+11-30 03:49:54.751  3432  3432 I BroadcastPro: RTMP prueba: CONNECTING — Conectando con rtmp://10.0.2.2:1935/live2
+11-30 03:49:55.248  3432  5954 I BroadcastPro: RTMP prueba: publicando en rtmp://10.0.2.2:1935/live2
+11-30 03:49:55.250  3432  3432 I BroadcastPro: RTMP prueba: LIVE — Publicando en rtmp://10.0.2.2:1935/live2
+11-30 03:50:02.994  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=207, RTMP prueba=LIVE 659 kbps, enviadas=565, descartadas=1, térmico=Normal, batería=100%
+11-30 03:50:05.867  3432  5954 I BroadcastPro: RTMP prueba: Conexión perdida: Broken pipe
+11-30 03:50:05.868  3432  3432 I BroadcastPro: RTMP prueba: RECONNECTING — Conexión perdida: Broken pipe
+11-30 03:50:06.698  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:50:09.500  3432  3432 I BroadcastPro: Automatización: inicio RTSP 1280x720@30
+11-30 03:50:12.016  3432  3432 I BroadcastPro: Ruta de Servidor RTSP: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:50:12.180  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:50:12.180  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:50:12.180  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:50:12.249  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:50:12.393  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:50:12.543  3432  6839 I BroadcastPro: Compositor de gráficos activo 1280x720 (OpenGL ES 1.0)
+11-30 03:50:12.550  3432  3432 I BroadcastPro: Transmisión iniciada: Servidor RTSP, 1280x720@30, 4000 kbps
+11-30 03:50:12.851  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Servidor RTSP en el puerto 8554, ruta /live
+11-30 03:50:13.323  3432  6775 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:50:13.327  3432  6775 I BroadcastPro: Primera trama codificada (21532 bytes, clave=true)
+11-30 03:50:19.652  3432  7065 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:50:19.680  3432  7065 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:50:19.680  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:50:19.760  6710  6710 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:50:19.830  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=58, RTSP=LIVE 0 kbps, enviadas=398, descartadas=0, térmico=Normal, batería=100%
+11-30 03:50:20.185  7073  7073 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:50:24.304  3432  7065 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:50:24.307  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:50:28.423  3432  7379 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:50:28.479  3432  7379 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:50:28.480  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:50:30.883  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=166, RTSP=LIVE 241 kbps, enviadas=1023, descartadas=0, térmico=Normal, batería=100%
+11-30 03:50:34.296  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:50:34.307  3432  7379 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:50:38.231  3432  7633 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:50:38.314  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:50:38.319  3432  7633 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:50:40.836  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:50:40.843  3432  7633 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:50:42.320  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=271, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=1663, descartadas=0, térmico=Normal, batería=100%
+11-30 03:50:44.299  3432  7795 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:50:44.450  3432  7795 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:50:44.450  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:50:47.517  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:50:47.526  3432  7795 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:50:50.996  3432  7919 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:50:51.091  3432  7919 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:50:51.102  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:50:52.544  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=417, RTSP=LIVE 541 kbps, enviadas=2289, descartadas=0, térmico=Normal, batería=100%
+11-30 03:50:53.824  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:50:53.833  3432  7919 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:50:57.272  3432  8040 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:50:57.431  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:50:57.499  3432  8040 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:51:00.930  3432  8040 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:51:00.977  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:51:01.676  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:51:07.073  8251  8251 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:51:07.462  8284  8284 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:51:07.604  8303  8303 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:51:10.228  3432  8222 I BroadcastPro-NDI: OK: fuente «LOCALHOST (ABP Autoprueba)» (10.0.2.16:5961, conexiones 1); vídeo 81 fotogramas 1280x720 a 30.00 fps; audio 79 bloques 48000 Hz 2 canales
+11-30 03:51:10.253  3432  8222 I BroadcastPro: NDI prueba autoprueba: OK: fuente «LOCALHOST (ABP Autoprueba)» (10.0.2.16:5961, conexiones 1); vídeo 81 fotogramas 1280x720 a 30.00 fps; audio 79 bloques 48000 Hz 2 canales
+11-30 03:51:10.750  3432  3432 I BroadcastPro: Automatización: inicio NDI 1280x720@30
+11-30 03:51:13.253  3432  3432 I BroadcastPro: Ruta de NDI: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:51:13.362  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:51:13.362  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:51:13.362  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:51:13.400  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:51:13.467  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:51:13.485  3432  3432 I BroadcastPro: NDI: emisor creado como «LOCALHOST (ABP_CI)»
+11-30 03:51:13.485  3432  3432 I BroadcastPro: Transmisión iniciada: NDI, 1280x720@30, 4000 kbps
+11-30 03:51:13.546  3432  3432 I BroadcastPro: NDI: WAITING_FOR_RECEIVER — Anunciado en la red como «LOCALHOST (ABP_CI)»
+11-30 03:51:13.894  3432  8366 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:51:13.903  3432  8366 I BroadcastPro: Primera trama codificada (18568 bytes, clave=true)
+11-30 03:51:14.189  3432  8387 I BroadcastPro: NDI: decodificador c2.goldfish.h264.decoder 1280x720
+11-30 03:51:14.884  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=13, NDI=WAITING_FOR_RECEIVER 17546 kbps, enviadas=36, descartadas=4, térmico=Normal, batería=100%
+11-30 03:51:23.574  3432  8380 I BroadcastPro: Deriva de audio corregida: 110 ms
+11-30 03:51:25.426  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=90, NDI=WAITING_FOR_RECEIVER 85713 kbps, enviadas=640, descartadas=4, térmico=Normal, batería=100%
+11-30 03:51:27.772  3432  3432 I BroadcastPro: NDI: LIVE — 1 receptor(es) NDI conectado(s)
+11-30 03:51:28.641  3432  8380 I BroadcastPro: Deriva de audio corregida: 95 ms
+11-30 03:51:31.148  3432  8493 I BroadcastPro-NDI: OK: fuente «LOCALHOST (ABP_CI)» (10.0.2.16:5961, conexiones 1); vídeo 28 fotogramas 1280x720 a 30.00 fps; audio 180 bloques 48000 Hz 2 canales
+11-30 03:51:31.148  3432  8493 I BroadcastPro: NDI prueba transmisión: OK: fuente «LOCALHOST (ABP_CI)» (10.0.2.16:5961, conexiones 1); vídeo 28 fotogramas 1280x720 a 30.00 fps; audio 180 bloques 48000 Hz 2 canales
+11-30 03:51:31.776  3432  3432 I BroadcastPro: NDI: WAITING_FOR_RECEIVER — Sin receptores NDI conectados
+11-30 03:51:33.318  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:51:35.581  3432  3432 I BroadcastPro: Automatización: inicio RTSP 1280x720@30
+11-30 03:51:38.093  3432  3432 I BroadcastPro: Ruta de Servidor RTSP: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:51:38.147  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:51:38.147  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:51:38.147  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:51:38.175  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:51:38.262  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:51:38.269  3432  3432 I BroadcastPro: Transmisión iniciada: Servidor RTSP, 1280x720@30, 4000 kbps
+11-30 03:51:38.364  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Servidor RTSP en el puerto 8554, ruta /live
+11-30 03:51:38.451  3432  8767 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:51:38.452  3432  8767 I BroadcastPro: Primera trama codificada (18821 bytes, clave=true)
+11-30 03:51:41.473  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=94, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=241, descartadas=0, térmico=Normal, batería=100%
+11-30 03:51:43.476  3432  8781 I BroadcastPro: Deriva de audio corregida: -64 ms
+11-30 03:51:43.676  3432  3432 W BroadcastPro: NDI añadido por decisión del operador aunque el teléfono está por debajo de lo recomendado: RAM 1.9 GB, 2 núcleos (se requieren ≥ 4 GB y ≥ 6 núcleos)
+11-30 03:51:43.734  3432  3432 I BroadcastPro: NDI: emisor creado como «LOCALHOST (ABP_CI)»
+11-30 03:51:43.734  3432  3432 I BroadcastPro: NDI añadido a la transmisión en curso (Wi-Fi · wlan0 · 10.0.2.16/24)
+11-30 03:51:43.934  3432  3432 I BroadcastPro: NDI: WAITING_FOR_RECEIVER — Anunciado en la red como «LOCALHOST (ABP_CI)»
+11-30 03:51:44.078  3432  8960 I BroadcastPro: NDI: decodificador c2.goldfish.h264.decoder 1280x720
+11-30 03:51:51.902  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=222, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=857, descartadas=0, NDI=WAITING_FOR_RECEIVER 76009 kbps, enviadas=441, descartadas=4, térmico=Normal, batería=100%
+11-30 03:51:58.567  3432  8781 I BroadcastPro: Deriva de audio corregida: 32 ms
+11-30 03:52:01.806  3432  9101 I BroadcastPro: NDI prueba transmisión: FALLO: no se encontró la fuente «ABP_CI». Vistas: ninguna
+11-30 03:52:02.322  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=314, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=1429, descartadas=0, NDI=WAITING_FOR_RECEIVER 65948 kbps, enviadas=983, descartadas=5, térmico=Normal, batería=100%
+11-30 03:52:03.130  3432  9229 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:52:03.177  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:52:03.184  3432  9229 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:52:07.663  3432  9229 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:52:07.725  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:52:08.073  3432  3432 I BroadcastPro: NDI detenido; la transmisión principal continúa
+11-30 03:52:08.617  3432  8781 I BroadcastPro: Deriva de audio corregida: 61 ms
+11-30 03:52:11.588  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:52:14.574  3432  3432 I BroadcastPro: Ruta de NDI: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:52:14.614  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:52:14.614  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startExtra(BroadcastEngine.kt:310)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startExtra(BroadcastService.kt:88)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onExtra(MainActivity.kt:588)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onNdi(MainActivity.kt:560)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation(MainActivity.kt:144)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onNewIntent(MainActivity.kt:129)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.Activity.performNewIntent(Activity.java:8358)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1517)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.Instrumentation.callActivityOnNewIntent(Instrumentation.java:1530)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.deliverNewIntents(ActivityThread.java:3822)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.handleNewIntent(ActivityThread.java:3829)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.servertransaction.NewIntentItem.execute(NewIntentItem.java:56)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.servertransaction.ActivityTransactionItem.execute(ActivityTransactionItem.java:45)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:138)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:95)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2307)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:106)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:52:14.614  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:52:14.639  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:52:14.670  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:52:14.684  3432  3432 I BroadcastPro: NDI: emisor creado como «LOCALHOST (ABP_CI)»
+11-30 03:52:14.685  3432  3432 I BroadcastPro: Transmisión iniciada: NDI, 1280x720@30, 4000 kbps
+11-30 03:52:14.787  3432  3432 I BroadcastPro: NDI: WAITING_FOR_RECEIVER — Anunciado en la red como «LOCALHOST (ABP_CI)»
+11-30 03:52:14.985  3432  9418 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:52:14.985  3432  9418 I BroadcastPro: Primera trama codificada (17739 bytes, clave=true)
+11-30 03:52:15.190  3432  9439 I BroadcastPro: NDI: decodificador c2.goldfish.h264.decoder 1280x720
+11-30 03:52:15.879  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=9, NDI=WAITING_FOR_RECEIVER 0 kbps, enviadas=44, descartadas=3, térmico=Normal, batería=100%
+11-30 03:52:19.755  3432  9432 I BroadcastPro: Deriva de audio corregida: 134 ms
+11-30 03:52:26.531  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=104, NDI=WAITING_FOR_RECEIVER 110142 kbps, enviadas=632, descartadas=6, térmico=Normal, batería=100%
+11-30 03:52:28.836  3432  3432 I BroadcastPro: NDI: LIVE — 1 receptor(es) NDI conectado(s)
+11-30 03:52:29.771  3432  9432 I BroadcastPro: Deriva de audio corregida: 59 ms
+11-30 03:52:32.307  3432  9543 I BroadcastPro-NDI: OK: fuente «LOCALHOST (ABP_CI)» (10.0.2.16:5961, conexiones 1); vídeo 35 fotogramas 1280x720 a 30.00 fps; audio 200 bloques 48000 Hz 2 canales
+11-30 03:52:32.307  3432  9543 I BroadcastPro: NDI prueba transmisión: OK: fuente «LOCALHOST (ABP_CI)» (10.0.2.16:5961, conexiones 1); vídeo 35 fotogramas 1280x720 a 30.00 fps; audio 200 bloques 48000 Hz 2 canales
+11-30 03:52:33.143  3432  3432 I BroadcastPro: NDI: WAITING_FOR_RECEIVER — Sin receptores NDI conectados
+11-30 03:52:34.835  3432  9432 I BroadcastPro: Deriva de audio corregida: 138 ms
+11-30 03:52:35.001  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:52:37.461  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:52:40.533  3432  3432 I BroadcastPro: Automatización: inicio OMT 1280x720@30
+11-30 03:52:43.037  3432  3432 I BroadcastPro: Ruta de OMT (Open Media Transport): Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:52:43.055  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:52:43.055  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:52:43.055  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:52:43.070  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:52:43.097  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:52:43.100  3432  3432 I BroadcastPro: OMT: escuchando en el puerto TCP 6400
+11-30 03:52:43.116  3432  3432 I BroadcastPro: Transmisión iniciada: OMT (Open Media Transport), 1280x720@30, 4000 kbps
+11-30 03:52:43.162  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Anunciado como «SDK_GPHONE64_X86_64 (ABP_CI)» (puerto TCP 6400)
+11-30 03:52:43.177  3432  9719 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:52:43.179  3432  9719 I BroadcastPro: Primera trama codificada (18662 bytes, clave=true)
+11-30 03:52:43.235  3432  9735 I BroadcastPro: OMT: decodificador c2.goldfish.h264.decoder 1280x720
+11-30 03:52:43.947  3432  8223 I BroadcastPro: OMT: anunciado por DNS-SD como «SDK_GPHONE64_X86_64 (ABP_CI)» (_omt._tcp, puerto 6400)
+11-30 03:52:45.174  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=17, OMT=WAITING_FOR_RECEIVER 0 kbps, enviadas=106, descartadas=1, térmico=Normal, batería=100%
+11-30 03:52:53.205  3432  9733 I BroadcastPro: Deriva de audio corregida: 59 ms
+11-30 03:52:53.712  3432  9734 I BroadcastPro: OMT: conexión de /127.0.0.1:37345
+11-30 03:52:53.724  3432  9734 I BroadcastPro: OMT: conexión de /127.0.0.1:47327
+11-30 03:52:53.941  3432  9735 I BroadcastPro: OMT: codificador VMX 1280x720 calidad Default (perfil 166, 2 hilos)
+11-30 03:52:54.569  3432  9735 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:52:54.571  3432  3432 I BroadcastPro: OMT: LIVE — 1 receptor(es) OMT · calidad Default · tally PGM
+11-30 03:52:55.412  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=109, OMT=LIVE 4857 kbps, enviadas=672, descartadas=8, térmico=Normal, batería=100%
+11-30 03:52:55.572  3432  9735 W BroadcastPro: OMT: 5 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:52:56.635  3432  9735 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:52:57.713  3432  9735 W BroadcastPro: OMT: 1 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:52:58.210  3432  9733 I BroadcastPro: Deriva de audio corregida: -59 ms
+11-30 03:52:58.677  3432  9735 W BroadcastPro: OMT: 5 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:00.741  3432  9735 W BroadcastPro: OMT: 2 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:01.799  3432  9735 W BroadcastPro: OMT: 2 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:02.835  3432  9735 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:03.742  3432  9844 I BroadcastPro: OMT: desconexión de /127.0.0.1:37345
+11-30 03:53:03.746  3432  9846 I BroadcastPro: OMT: desconexión de /127.0.0.1:47327
+11-30 03:53:03.836  3432  9735 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:03.864  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Sin receptores OMT conectados
+11-30 03:53:05.684  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=201, OMT=WAITING_FOR_RECEIVER 0 kbps, enviadas=1252, descartadas=31, térmico=Normal, batería=100%
+11-30 03:53:08.261  3432  9733 I BroadcastPro: Deriva de audio corregida: 29 ms
+11-30 03:53:11.098  3432  9961 I BroadcastPro: OMT prueba descubrimiento: 1 fuente(s): SDK_GPHONE64_X86_64 (ABP_CI)
+11-30 03:53:13.274  3432  9733 I BroadcastPro: Deriva de audio corregida: 82 ms
+11-30 03:53:13.990  3432  9734 I BroadcastPro: OMT: conexión de /127.0.0.1:58515
+11-30 03:53:14.004  3432  9734 I BroadcastPro: OMT: conexión de /127.0.0.1:41017
+11-30 03:53:14.203  3432  3432 I BroadcastPro: OMT: LIVE — 1 receptor(es) OMT · calidad Default · tally PGM
+11-30 03:53:15.248  3432  9735 W BroadcastPro: OMT: 8 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:16.259  3432  9735 W BroadcastPro: OMT: 10 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:16.308  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=297, OMT=LIVE 1367 kbps, enviadas=1790, descartadas=51, térmico=Normal, batería=100%
+11-30 03:53:17.268  3432  9735 W BroadcastPro: OMT: 10 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:18.269  3432  9735 W BroadcastPro: OMT: 7 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:18.285  3432  9733 I BroadcastPro: Deriva de audio corregida: 67 ms
+11-30 03:53:18.989  3432 10083 I BroadcastPro: OMT: desconexión de /127.0.0.1:58515
+11-30 03:53:18.990  3432 10085 I BroadcastPro: OMT: desconexión de /127.0.0.1:41017
+11-30 03:53:19.275  3432  8223 I BroadcastPro: OMT: anuncio DNS-SD retirado
+11-30 03:53:19.296  3432  3432 I BroadcastPro: OMT: emisor cerrado
+11-30 03:53:19.349  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:53:22.435  3432  3432 I BroadcastPro: Automatización: inicio OMT 1920x1080@30
+11-30 03:53:22.460  3432  3432 I BroadcastPro: Fuente activa: Señal de prueba (barras de color) 1920x1080@30
+11-30 03:53:24.942  3432  3432 I BroadcastPro: Ruta de OMT (Open Media Transport): Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:53:24.968  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1920, bitrate-mode=1, bitrate=8000000, priority=0, max-bframes=0, frame-rate=30, height=1080}; reintento con formato mínimo
+11-30 03:53:24.968  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:53:24.968  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:53:24.993  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1920x1080@30, 8000 kbps por defecto, GOP 30
+11-30 03:53:25.034  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:53:25.034  3432  3432 I BroadcastPro: OMT: escuchando en el puerto TCP 6400
+11-30 03:53:25.035  3432  3432 I BroadcastPro: Transmisión iniciada: OMT (Open Media Transport), 1920x1080@30, 8000 kbps
+11-30 03:53:25.101  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Anunciado como «SDK_GPHONE64_X86_64 (ABP_CI)» (puerto TCP 6400)
+11-30 03:53:25.462  3432 10171 I BroadcastPro: Formato de salida del codificador: {max-bitrate=8000000, crop-right=1919, level=4096, mime=video/avc, profile=65536, bitrate=8000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=1079, video-qp-average=0, crop-left=0, width=1920, color-range=2, crop-top=0, frame-rate=30, height=1080, csd-0=java.nio.HeapByteBuffer[pos=0 lim=23 cap=23]}
+11-30 03:53:25.463  3432 10171 I BroadcastPro: Primera trama codificada (31056 bytes, clave=true)
+11-30 03:53:25.695  3432  8223 I BroadcastPro: OMT: anunciado por DNS-SD como «SDK_GPHONE64_X86_64 (ABP_CI)» (_omt._tcp, puerto 6400)
+11-30 03:53:25.797  3432 10186 I BroadcastPro: OMT: decodificador c2.goldfish.h264.decoder 1920x1080
+11-30 03:53:30.103  3432 10184 I BroadcastPro: Deriva de audio corregida: 40 ms
+11-30 03:53:32.744  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=48, OMT=WAITING_FOR_RECEIVER 0 kbps, enviadas=402, descartadas=0, térmico=Normal, batería=100%
+11-30 03:53:33.250  3432 10185 I BroadcastPro: OMT: conexión de /127.0.0.1:37941
+11-30 03:53:33.264  3432 10185 I BroadcastPro: OMT: conexión de /127.0.0.1:44625
+11-30 03:53:33.336  3432 10186 I BroadcastPro: OMT: codificador VMX 1920x1080 calidad Default (perfil 166, 2 hilos)
+11-30 03:53:34.078  3432 10186 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:34.080  3432  3432 I BroadcastPro: OMT: LIVE — 1 receptor(es) OMT · calidad Default · tally PGM
+11-30 03:53:35.086  3432 10186 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:36.116  3432 10186 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:37.234  3432 10186 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:38.352  3432 10186 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:39.371  3432 10186 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:40.379  3432 10186 W BroadcastPro: OMT: 1 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:41.390  3432 10186 W BroadcastPro: OMT: 5 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:42.416  3432 10186 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:43.172  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=123, OMT=LIVE 2356 kbps, enviadas=960, descartadas=33, térmico=Normal, batería=100%
+11-30 03:53:43.312  3432 10259 I BroadcastPro: OMT: desconexión de /127.0.0.1:37941
+11-30 03:53:43.376  3432 10260 I BroadcastPro: OMT: desconexión de /127.0.0.1:44625
+11-30 03:53:43.417  3432 10186 W BroadcastPro: OMT: 5 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:53:43.442  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Sin receptores OMT conectados
+11-30 03:53:44.249  3432  8223 I BroadcastPro: OMT: anuncio DNS-SD retirado
+11-30 03:53:44.260  3432  3432 I BroadcastPro: OMT: emisor cerrado
+11-30 03:53:44.386  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:53:47.162  3432  3432 I BroadcastPro: Automatización: inicio RTSP 1280x720@30
+11-30 03:53:47.182  3432  3432 I BroadcastPro: Fuente activa: Señal de prueba (barras de color) 1280x720@30
+11-30 03:53:49.666  3432  3432 I BroadcastPro: Ruta de Servidor RTSP: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:53:49.689  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:53:49.689  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:53:49.689  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:53:49.719  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:53:49.748  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:53:49.752  3432  3432 I BroadcastPro: Transmisión iniciada: Servidor RTSP, 1280x720@30, 4000 kbps
+11-30 03:53:49.795  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Servidor RTSP en el puerto 8554, ruta /live
+11-30 03:53:49.884  3432 10368 I BroadcastPro: Formato de salida del codificador: {max-bitrate=4000000, crop-right=1279, level=4096, mime=video/avc, profile=65536, bitrate=4000000, intra-refresh-period=0, color-standard=1, csd-1=java.nio.HeapByteBuffer[pos=0 lim=10 cap=10], color-transfer=3, crop-bottom=719, video-qp-average=0, crop-left=0, width=1280, color-range=2, crop-top=0, frame-rate=30, height=720, csd-0=java.nio.HeapByteBuffer[pos=0 lim=22 cap=22]}
+11-30 03:53:49.885  3432 10368 I BroadcastPro: Primera trama codificada (18330 bytes, clave=true)
+11-30 03:53:55.196  3432  3432 W BroadcastPro: OMT añadido por decisión del operador aunque el teléfono está por debajo de lo recomendado: RAM 1.9 GB, 2 núcleos (se requieren ≥ 4 GB y ≥ 6 núcleos)
+11-30 03:53:55.203  3432  3432 I BroadcastPro: OMT: escuchando en el puerto TCP 6400
+11-30 03:53:55.224  3432  3432 I BroadcastPro: OMT añadido a la transmisión en curso (Wi-Fi · wlan0 · 10.0.2.16/24)
+11-30 03:53:55.272  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Anunciado como «SDK_GPHONE64_X86_64 (ABP_CI)» (puerto TCP 6400)
+11-30 03:53:55.479  3432 10558 I BroadcastPro: OMT: decodificador c2.goldfish.h264.decoder 1280x720
+11-30 03:53:56.327  3432  8223 I BroadcastPro: OMT: anunciado por DNS-SD como «SDK_GPHONE64_X86_64 (ABP_CI)» (_omt._tcp, puerto 6400)
+11-30 03:53:59.039  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=199, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=632, descartadas=0, OMT=WAITING_FOR_RECEIVER 0 kbps, enviadas=208, descartadas=2, térmico=Normal, batería=100%
+11-30 03:53:59.858  3432 10381 I BroadcastPro: Deriva de audio corregida: 19 ms
+11-30 03:54:02.705  3432 10557 I BroadcastPro: OMT: conexión de /127.0.0.1:46537
+11-30 03:54:02.707  3432 10557 I BroadcastPro: OMT: conexión de /127.0.0.1:52571
+11-30 03:54:02.743  3432 10558 I BroadcastPro: OMT: codificador VMX 1280x720 calidad Default (perfil 166, 2 hilos)
+11-30 03:54:03.525  3432 10558 W BroadcastPro: OMT: 1 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:54:03.526  3432  3432 I BroadcastPro: OMT: LIVE — 1 receptor(es) OMT · calidad Default · tally PGM
+11-30 03:54:04.544  3432 10558 W BroadcastPro: OMT: 2 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:54:05.548  3432 10558 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:54:06.607  3432 10558 W BroadcastPro: OMT: 2 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:54:08.693  3432 10558 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:54:09.686  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=290, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=1222, descartadas=0, OMT=LIVE 3357 kbps, enviadas=802, descartadas=19, térmico=Normal, batería=100%
+11-30 03:54:09.693  3432 10558 W BroadcastPro: OMT: 5 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:54:10.703  3432 10639 I BroadcastPro: OMT: desconexión de /127.0.0.1:46537
+11-30 03:54:10.704  3432 10641 I BroadcastPro: OMT: desconexión de /127.0.0.1:52571
+11-30 03:54:10.705  3432 10558 W BroadcastPro: OMT: 6 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+11-30 03:54:10.733  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Sin receptores OMT conectados
+11-30 03:54:10.862  3432 10725 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:54:10.876  3432 10725 I BroadcastPro: RTSP: Cliente 127.0.0.1 reproduciendo (TCP)
+11-30 03:54:10.910  3432  3432 I BroadcastPro: RTSP: LIVE — 1 cliente(s) RTSP
+11-30 03:54:14.983  3432 10381 I BroadcastPro: Deriva de audio corregida: 69 ms
+11-30 03:54:15.005  3432 10725 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:54:15.007  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Esperando clientes RTSP
+11-30 03:54:15.085  3432  3432 I BroadcastPro: OMT: emisor cerrado
+11-30 03:54:15.086  3432  8223 I BroadcastPro: OMT: anuncio DNS-SD retirado
+11-30 03:54:15.093  3432  3432 I BroadcastPro: OMT detenido; la transmisión principal continúa
+11-30 03:54:18.508  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:54:21.859  3432  3432 I BroadcastPro: Automatización: inicio RTSP 1280x720@30
+11-30 03:54:21.861  3432 10907 I BroadcastPro: Cámara 0 abierta (1280x720, rango FPS [30, 30])
+11-30 03:54:21.870  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:54:21.870  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:54:21.870  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:54:21.871  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 1 superficies
+11-30 03:54:21.906  3432  3432 I BroadcastPro: Fuente activa: Cámara Trasera (id 0) · 3.3 mm
+11-30 03:54:24.364  3432  3432 I BroadcastPro: Ruta de Servidor RTSP: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:54:24.385  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:54:24.385  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:54:24.385  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:54:24.398  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:54:24.422  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:54:24.424  3432  3432 I BroadcastPro: Transmisión iniciada: Servidor RTSP, 1280x720@30, 4000 kbps
+11-30 03:54:24.426  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:54:24.426  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:54:24.426  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:54:24.426  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 2 superficies
+11-30 03:54:24.466  3432  3432 I BroadcastPro: RTSP: WAITING_FOR_RECEIVER — Servidor RTSP en el puerto 8554, ruta /live
+11-30 03:54:25.475  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=47, descartadas=0, térmico=Normal, batería=100%
+11-30 03:54:30.905  3432 10946 I BroadcastPro: RTSP: Conexión RTSP desde 127.0.0.1
+11-30 03:54:35.518  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTSP=WAITING_FOR_RECEIVER 0 kbps, enviadas=518, descartadas=0, térmico=Normal, batería=100%
+11-30 03:54:35.926  3432 10946 I BroadcastPro: RTSP: Conexión RTSP cerrada: 127.0.0.1
+11-30 03:54:35.957  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:54:35.957  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:54:35.957  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:54:35.957  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 1 superficies
+11-30 03:54:35.999  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:54:40.990  3432  3432 I BroadcastPro: Automatización: inicio SRT 1280x720@30
+11-30 03:54:43.493  3432  3432 I BroadcastPro: Ruta de SRT (MPEG-TS): Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:54:43.506  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:54:43.506  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:54:43.506  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:54:43.518  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:54:43.544  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:54:43.546  3432  3432 I BroadcastPro: Transmisión iniciada: SRT (MPEG-TS), 1280x720@30, 4000 kbps
+11-30 03:54:43.548  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:54:43.548  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:54:43.548  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:54:43.548  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 2 superficies
+11-30 03:54:43.562  3432 10984 I BroadcastPro: SRT conectado (Caller) 10.0.2.2:9000, latencia 120 ms
+11-30 03:54:43.581  3432  3432 I BroadcastPro: SRT: CONNECTING — Llamando a srt://10.0.2.2:9000
+11-30 03:54:43.596  3432  3432 I BroadcastPro: SRT: LIVE — SRT Caller conectado
+11-30 03:54:52.612  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, SRT=LIVE 0 kbps, enviadas=423, descartadas=0, térmico=Normal, batería=100%
+11-30 03:55:00.031 11012 11012 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:55:00.158 11046 11046 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:55:00.309 11064 11064 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:55:02.647  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, SRT=LIVE 0 kbps, enviadas=894, descartadas=0, térmico=Normal, batería=100%
+11-30 03:55:11.559 11183 11198 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+11-30 03:55:12.684  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, SRT=LIVE 0 kbps, enviadas=1364, descartadas=0, térmico=Normal, batería=100%
+11-30 03:55:22.718  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, SRT=LIVE 0 kbps, enviadas=1834, descartadas=0, térmico=Normal, batería=100%
+11-30 03:55:32.748  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, SRT=LIVE 0 kbps, enviadas=2306, descartadas=0, térmico=Normal, batería=100%
+11-30 03:55:42.779  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, SRT=LIVE 0 kbps, enviadas=2774, descartadas=0, térmico=Normal, batería=100%
+11-30 03:55:49.107  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:55:49.107  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:55:49.107  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:55:49.108  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 1 superficies
+11-30 03:55:49.218  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:55:52.156  3432  3432 I BroadcastPro: Automatización: inicio RTP 1280x720@30
+11-30 03:55:54.659  3432  3432 I BroadcastPro: Ruta de RTP/UDP + SDP: Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:55:54.714  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:55:54.714  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:55:54.714  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:55:54.735  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:55:54.781  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:55:54.785  3432  3432 I BroadcastPro: Transmisión iniciada: RTP/UDP + SDP, 1280x720@30, 4000 kbps
+11-30 03:55:54.790  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:55:54.790  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:55:54.790  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:55:54.791  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 2 superficies
+11-30 03:55:54.819  3432  3432 I BroadcastPro: RTP: LIVE — RTP → 10.0.2.2:5004
+11-30 03:55:57.835  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTP=LIVE 136 kbps, enviadas=141, descartadas=0, térmico=Normal, batería=100%
+11-30 03:56:07.866  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTP=LIVE 136 kbps, enviadas=612, descartadas=0, térmico=Normal, batería=100%
+11-30 03:56:17.900  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTP=LIVE 131 kbps, enviadas=1082, descartadas=0, térmico=Normal, batería=100%
+11-30 03:56:27.932  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTP=LIVE 131 kbps, enviadas=1552, descartadas=0, térmico=Normal, batería=100%
+11-30 03:56:37.961  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTP=LIVE 130 kbps, enviadas=2022, descartadas=0, térmico=Normal, batería=100%
+11-30 03:56:45.546  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:56:45.546  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:56:45.546  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:56:45.548  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 1 superficies
+11-30 03:56:45.581  3432  3432 I BroadcastPro: Transmisión detenida por el usuario
+11-30 03:56:50.585  3432  3432 I BroadcastPro: Automatización: inicio RTMP 1280x720@30
+11-30 03:56:53.088  3432  3432 I BroadcastPro: Ruta de Plataformas (RTMP/RTMPS): Wi-Fi · wlan0 · 10.0.2.16/24
+11-30 03:56:53.089  3432  3432 W BroadcastPro: Aviso de red: Plataformas: 1 destino(s) → subida necesaria ≈ 4.1 Mbps y ≈ 1.9 GB por hora. 
+11-30 03:56:53.089  3432  3432 W BroadcastPro: Aviso de red: El fotograma clave se fija cada 30 fotogramas (≤ 2 s), como piden las plataformas.
+11-30 03:56:53.106  3432  3432 W BroadcastPro: configure() rechazó {color-format=2130708361, i-frame-interval=1.0, prepend-sps-pps-to-idr-frames=1, mime=video/avc, profile=2, width=1280, bitrate-mode=1, bitrate=4000000, priority=0, max-bframes=0, frame-rate=30, height=720}; reintento con formato mínimo
+11-30 03:56:53.106  3432  3432 W BroadcastPro: java.lang.IllegalArgumentException
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.native_configure(Native Method)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2215)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.media.MediaCodec.configure(MediaCodec.java:2131)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.encode.VideoEncoder.start(VideoEncoder.kt:126)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast(BroadcastEngine.kt:402)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.engine.BroadcastEngine.startBroadcast$default(BroadcastEngine.kt:353)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.service.BroadcastService.startBroadcast(BroadcastService.kt:79)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.onStart_(MainActivity.kt:544)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.handleAutomation$lambda$18(MainActivity.kt:203)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity.$r8$lambda$WWm8696pW1LgO6i-GsO41Qu7rF0(Unknown Source:0)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.broadcastpro.app.ui.MainActivity$$ExternalSyntheticLambda38.run(D8$$SyntheticClass:0)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at android.app.ActivityThread.main(ActivityThread.java:7924)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at java.lang.reflect.Method.invoke(Native Method)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+11-30 03:56:53.106  3432  3432 W BroadcastPro: 	at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:936)
+11-30 03:56:53.113  3432  3432 I BroadcastPro: Codificador c2.android.avc.encoder (software) iniciado: 1280x720@30, 4000 kbps por defecto, GOP 30
+11-30 03:56:53.134  3432  3432 I BroadcastPro: Audio iniciado: Micrófono integrado: sdk_gphone64_x86_64, fuente 5, 48000 Hz, 2 canal(es), AAC 128 kbps
+11-30 03:56:53.135  3432  3432 I BroadcastPro: Transmisión iniciada: Plataformas (RTMP/RTMPS), 1280x720@30, 4000 kbps
+11-30 03:56:53.137  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:56:53.137  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:56:53.137  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:56:53.137  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 2 superficies
+11-30 03:56:53.180  3432  3432 I BroadcastPro: RTMP prueba: CONNECTING — Conectando con rtmp://10.0.2.2:1935/live2
+11-30 03:56:55.192  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTMP prueba=CONNECTING 0 kbps, enviadas=94, descartadas=0, térmico=Normal, batería=100%
+11-30 03:57:05.227  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTMP prueba=CONNECTING 0 kbps, enviadas=565, descartadas=0, térmico=Normal, batería=100%
+11-30 03:57:15.255  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTMP prueba=CONNECTING 0 kbps, enviadas=1034, descartadas=0, térmico=Normal, batería=100%
+11-30 03:57:25.284  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTMP prueba=CONNECTING 0 kbps, enviadas=1505, descartadas=0, térmico=Normal, batería=100%
+11-30 03:57:35.317  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTMP prueba=CONNECTING 0 kbps, enviadas=1975, descartadas=0, térmico=Normal, batería=100%
+11-30 03:57:45.348  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTMP prueba=CONNECTING 0 kbps, enviadas=2445, descartadas=0, térmico=Normal, batería=100%
+11-30 03:57:55.377  3432  3432 I BroadcastPro: Estado: DISCONNECTED, tramas de vídeo=0, RTMP prueba=CONNECTING 0 kbps, enviadas=2915, descartadas=0, térmico=Normal, batería=100%
+11-30 03:57:58.593  3432 10907 E BroadcastPro: createCaptureSession falló
+11-30 03:57:58.593  3432 10907 E BroadcastPro: android.hardware.camera2.CameraAccessException: CAMERA_ERROR (3): endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.CameraManager.throwAsPublicException(CameraManager.java:1489)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:119)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.configureStreamsChecked(CameraDeviceImpl.java:519)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSessionInternal(CameraDeviceImpl.java:726)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.CameraDeviceImpl.createCaptureSession(CameraDeviceImpl.java:563)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.createSession(CameraEngine.kt:188)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.setSurfaces$lambda$7(CameraEngine.kt:176)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine.$r8$lambda$2Z_V5v24ev2nMKC03q9IrnFQZrA(Unknown Source:0)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at com.broadcastpro.app.capture.CameraEngine$$ExternalSyntheticLambda1.run(D8$$SyntheticClass:0)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Handler.handleCallback(Handler.java:942)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Handler.dispatchMessage(Handler.java:99)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Looper.loopOnce(Looper.java:201)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Looper.loop(Looper.java:288)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.HandlerThread.run(HandlerThread.java:67)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: Caused by: android.os.ServiceSpecificException: endConfigure:656: Camera 0: Error configuring streams: Function not implemented (-38) (code 10)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Parcel.createExceptionOrNull(Parcel.java:3025)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Parcel.createException(Parcel.java:2995)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2978)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.os.Parcel.readException(Parcel.java:2920)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.ICameraDeviceUser$Stub$Proxy.endConfigure(ICameraDeviceUser.java:705)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	at android.hardware.camera2.impl.ICameraDeviceUserWrapper.endConfigure(ICameraDeviceUserWrapper.java:116)
+11-30 03:57:58.593  3432 10907 E BroadcastPro: 	... 12 more
+11-30 03:57:58.593  3432 10907 E BroadcastPro: No se pudo configurar la sesión de cámara 1 superficies
+11-30 03:57:58.617  3432  3432 I BroadcastPro: Transmisión detenida por el usuario

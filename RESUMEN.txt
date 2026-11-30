@@ -1,0 +1,117 @@
+== Dispositivo: sdk_gphone64_x86_64 Android 13 (API 33)
+Performing Streamed Install
+Success
+== Fuente: test
+[10_senal_prueba_RTSP_TCP] vídeo=262 paquetes, audio=416 paquetes, líneas de error al decodificar=16
+    stream|codec_name=h264|codec_type=video|width=1280|height=720|start_time=0.000000
+    stream|codec_name=aac|codec_type=audio|sample_rate=48000|channels=2|start_time=0.000000
+[10_senal_prueba_RTSP_TCP] OK
+[10_senal_prueba_SRT_CALLER] vídeo=175 paquetes, audio=457 paquetes, líneas de error al decodificar=0
+    program|stream|codec_name=h264|codec_type=video|width=1280|height=720|start_time=1.400000
+    stream|codec_name=aac|codec_type=audio|sample_rate=48000|channels=2|start_time=1.659078
+    
+    stream|codec_name=h264|codec_type=video|width=1280|height=720|start_time=1.400000
+    stream|codec_name=aac|codec_type=audio|sample_rate=48000|channels=2|start_time=1.659078
+[10_senal_prueba_SRT_CALLER] OK
+[10_senal_prueba_RTP] vídeo=160 paquetes, audio=331 paquetes, líneas de error al decodificar=13
+    stream|codec_name=h264|codec_type=video|width=1280|height=720|start_time=0.724000
+    stream|codec_name=aac|codec_type=audio|sample_rate=48000|channels=2|start_time=0.000000
+[10_senal_prueba_RTP] OK
+[10_senal_prueba_RTMP] vídeo=255 paquetes, audio=440 paquetes, líneas de error al decodificar=20
+    stream|codec_name=h264|codec_type=video|width=1280|height=720|start_time=0.000000
+    stream|codec_name=aac|codec_type=audio|sample_rate=48000|channels=2|start_time=0.625000
+[10_senal_prueba_RTMP] OK
+== Gráficos sobre la imagen
+[GRAFICOS] color medio en la zona del rótulo RGB=(182,40,39) → OK: el rótulo está en el vídeo
+[PLANTILLA] CLASICO: fotograma 13_plantilla_CLASICO.png
+[PLANTILLA] NOTICIAS: fotograma 13_plantilla_NOTICIAS.png
+[PLANTILLA] DEPORTES: fotograma 13_plantilla_DEPORTES.png
+[PLANTILLA] CORPORATIVO: fotograma 13_plantilla_CORPORATIVO.png
+[PLANTILLA] MINIMAL: fotograma 13_plantilla_MINIMAL.png
+== NDI (receptor NDI del SDK en el mismo dispositivo)
+[NDI_AUTOPRUEBA] NDI prueba autoprueba: OK: fuente «LOCALHOST (ABP Autoprueba)» (10.0.2.16:5961, conexiones 1); vídeo 81 fotogramas 1280x720 a 30.00 fps; audio 79 bloques 48000 Hz 2 canales
+[NDI_TRANSMISION] NDI prueba transmisión: OK: fuente «LOCALHOST (ABP_CI)» (10.0.2.16:5961, conexiones 1); vídeo 28 fotogramas 1280x720 a 30.00 fps; audio 180 bloques 48000 Hz 2 canales
+   (informativo: no bloquea el resultado global)
+== Botón NDI
+[NDI_BOTON_ANADIDO] NDI prueba transmisión: FALLO: no se encontró la fuente «ABP_CI». Vistas: ninguna
+[NDI_BOTON_RTSP_SIGUE] RTSP con NDI añadido: 32 tramas de vídeo en 4 s
+[NDI_BOTON_QUITAR] OK: NDI detenido y RTSP sigue
+[NDI_BOTON_SOLO] NDI prueba transmisión: OK: fuente «LOCALHOST (ABP_CI)» (10.0.2.16:5961, conexiones 1); vídeo 35 fotogramas 1280x720 a 30.00 fps; audio 200 bloques 48000 Hz 2 canales
+== OMT (receptor oficial libomtnet en el host vía adb forward)
+[OMT] CPU del emulador: abm 
+    OMT_RESULT video=62 1280x720 fps_cabecera=30 fps_medido=6.63 primer_video_ms=387 bytes_video=3268218 audio=465 sr=48000 canales=2 pico_audio=0 desfase_av_ms=625.6 metadatos=2
+    OMT_COLOR 1005,200 RGB=191,0,0
+    OMT_COLOR 91,200 RGB=192,192,192
+    OMT_COLOR 1188,200 RGB=0,0,191
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+[OMT_720P30] puerto 6400 · fotogramas de vídeo recibidos por el receptor oficial: 62
+[OMT_720P30] OK
+    [registro] 11-30 03:52:40.533  3432  3432 I BroadcastPro: Automatización: inicio OMT 1280x720@30
+    [registro] 11-30 03:52:43.037  3432  3432 I BroadcastPro: Ruta de OMT (Open Media Transport): Wi-Fi · wlan0 · 10.0.2.16/24
+    [registro] 11-30 03:52:43.100  3432  3432 I BroadcastPro: OMT: escuchando en el puerto TCP 6400
+    [registro] 11-30 03:52:43.116  3432  3432 I BroadcastPro: Transmisión iniciada: OMT (Open Media Transport), 1280x720@30, 4000 kbps
+    [registro] 11-30 03:52:43.162  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Anunciado como «SDK_GPHONE64_X86_64 (ABP_CI)» (puerto TCP 6400)
+    [registro] 11-30 03:52:43.235  3432  9735 I BroadcastPro: OMT: decodificador c2.goldfish.h264.decoder 1280x720
+    [registro] 11-30 03:52:43.947  3432  8223 I BroadcastPro: OMT: anunciado por DNS-SD como «SDK_GPHONE64_X86_64 (ABP_CI)» (_omt._tcp, puerto 6400)
+    [registro] 11-30 03:52:45.174  3432  3432 I BroadcastPro: Estado: CONNECTED, tramas de vídeo=17, OMT=WAITING_FOR_RECEIVER 0 kbps, enviadas=106, descartadas=1, térmico=Normal, batería=100%
+    [registro] 11-30 03:52:53.712  3432  9734 I BroadcastPro: OMT: conexión de /127.0.0.1:37345
+    [registro] 11-30 03:52:53.724  3432  9734 I BroadcastPro: OMT: conexión de /127.0.0.1:47327
+    [registro] 11-30 03:52:53.941  3432  9735 I BroadcastPro: OMT: codificador VMX 1280x720 calidad Default (perfil 166, 2 hilos)
+    [registro] 11-30 03:52:54.569  3432  9735 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:52:54.571  3432  3432 I BroadcastPro: OMT: LIVE — 1 receptor(es) OMT · calidad Default · tally PGM
+    [registro] 11-30 03:52:55.412  3432  3432 I BroadcastPro: Estado: LIVE, tramas de vídeo=109, OMT=LIVE 4857 kbps, enviadas=672, descartadas=8, térmico=Normal, batería=100%
+    [registro] 11-30 03:52:55.572  3432  9735 W BroadcastPro: OMT: 5 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:52:56.635  3432  9735 W BroadcastPro: OMT: 3 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:52:57.713  3432  9735 W BroadcastPro: OMT: 1 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:52:58.677  3432  9735 W BroadcastPro: OMT: 5 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:53:00.741  3432  9735 W BroadcastPro: OMT: 2 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:53:01.799  3432  9735 W BroadcastPro: OMT: 2 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:53:02.835  3432  9735 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:53:03.742  3432  9844 I BroadcastPro: OMT: desconexión de /127.0.0.1:37345
+    [registro] 11-30 03:53:03.746  3432  9846 I BroadcastPro: OMT: desconexión de /127.0.0.1:47327
+    [registro] 11-30 03:53:03.836  3432  9735 W BroadcastPro: OMT: 4 fotograma(s) sin codificar en 1 s por retraso > 150 ms (CPU insuficiente)
+    [registro] 11-30 03:53:03.864  3432  3432 I BroadcastPro: OMT: WAITING_FOR_RECEIVER — Sin receptores OMT conectados
+[OMT_720P30_COLOR] barra roja correcta
+[OMT_DESCUBRIMIENTO] OMT prueba descubrimiento: 1 fuente(s): SDK_GPHONE64_X86_64 (ABP_CI)
+[OMT_ANUNCIO] OMT: anunciado por DNS-SD como «SDK_GPHONE64_X86_64 (ABP_CI)» (_omt._tcp, puerto 6400)
+[OMT_VMX] OMT: codificador VMX 1280x720 calidad Default (perfil 166, 2 hilos)
+    OMT_RESULT video=6 1280x720 fps_cabecera=30 fps_medido=13.95 primer_video_ms=4275 bytes_video=333160 audio=259 sr=48000 canales=2 pico_audio=0 desfase_av_ms=-4774.4 metadatos=2
+    OMT_COLOR 1005,200 RGB=191,0,0
+    OMT_COLOR 91,200 RGB=192,192,192
+    OMT_COLOR 1188,200 RGB=0,0,191
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+[OMT_RECONEXION] puerto 6400 · fotogramas de vídeo recibidos por el receptor oficial: 6
+[OMT_RECONEXION] FALLO (informativo)
+[OMT_LIBERADO] anuncio retirado al detener
+    OMT_RESULT video=38 1920x1080 fps_cabecera=30 fps_medido=3.74 primer_video_ms=227 bytes_video=3392368 audio=463 sr=48000 canales=2 pico_audio=0 desfase_av_ms=2435.5 metadatos=2
+    OMT_COLOR 1508,200 RGB=191,0,0
+    OMT_COLOR 137,200 RGB=192,192,192
+    OMT_COLOR 1782,200 RGB=0,0,191
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+[OMT_1080P30] puerto 6400 · fotogramas de vídeo recibidos por el receptor oficial: 38
+[OMT_1080P30] por debajo de 5 fps, sin datos o color incorrecto (informativo)
+[OMT_VMX] OMT: codificador VMX 1920x1080 calidad Default (perfil 166, 2 hilos)
+    OMT_RESULT video=48 1280x720 fps_cabecera=30 fps_medido=6.98 primer_video_ms=136 bytes_video=2453451 audio=374 sr=48000 canales=2 pico_audio=0 desfase_av_ms=500.3 metadatos=2
+    OMT_COLOR 1005,200 RGB=191,0,0
+    OMT_COLOR 91,200 RGB=192,192,192
+    OMT_COLOR 1188,200 RGB=0,0,191
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+    OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+[OMT_ANADIDO_A_RTSP] puerto 6400 · fotogramas de vídeo recibidos por el receptor oficial: 48
+[OMT_ANADIDO_A_RTSP] OK
+[OMT_RTSP_SIGUE] RTSP con OMT añadido: 34 tramas de vídeo en 4 s
+[OMT_BOTON_QUITAR] OK: OMT detenido y RTSP sigue
+== Fuente: 0
+[20_camara_emulada_RTSP_TCP] FALLO: no se recibió nada
+[20_camara_emulada_RTSP_TCP] FALLO
+[20_camara_emulada_SRT_CALLER] FALLO: no se recibió nada
+[20_camara_emulada_SRT_CALLER] FALLO
+[20_camara_emulada_RTP] FALLO: no se recibió nada
+[20_camara_emulada_RTP] FALLO
+[20_camara_emulada_RTMP] FALLO: no se recibió nada
+[20_camara_emulada_RTMP] FALLO
+   (informativo: no bloquea el resultado global)
+== Resultado global: OK

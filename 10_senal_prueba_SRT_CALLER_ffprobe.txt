@@ -1,0 +1,5 @@
+program|stream|codec_name=h264|codec_type=video|width=1280|height=720|start_time=1.400000
+stream|codec_name=aac|codec_type=audio|sample_rate=48000|channels=2|start_time=1.659078
+
+stream|codec_name=h264|codec_type=video|width=1280|height=720|start_time=1.400000
+stream|codec_name=aac|codec_type=audio|sample_rate=48000|channels=2|start_time=1.659078

@@ -1,0 +1,2 @@
+[rtmp @ 0x58a07ec5c500] Cannot open connection tcp://0.0.0.0:1935?listen&listen_timeout=-1000&tcp_nodelay=0
+Error opening input file rtmp://0.0.0.0:1935/live2/clave-ci.

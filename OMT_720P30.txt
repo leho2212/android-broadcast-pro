@@ -1,0 +1,7 @@
+OMT_RECEIVE conectando a omt://127.0.0.1:6400
+OMT_RESULT video=62 1280x720 fps_cabecera=30 fps_medido=6.63 primer_video_ms=387 bytes_video=3268218 audio=465 sr=48000 canales=2 pico_audio=0 desfase_av_ms=625.6 metadatos=2
+OMT_COLOR 1005,200 RGB=191,0,0
+OMT_COLOR 91,200 RGB=192,192,192
+OMT_COLOR 1188,200 RGB=0,0,191
+OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
+OMT_META <OMTInfo ProductName="Android Broadcast Pro" Manufacturer="Android Broadcast Pro" Version="1.0.0" />
