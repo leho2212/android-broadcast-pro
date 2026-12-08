@@ -41,6 +41,13 @@ abstract class DecodingSink(
     @Volatile private var reconfigure = false
     /** Fotogramas de vídeo entregados al decodificador y aún no recogidos. */
     private var pendingVideo = 0
+    /**
+     * true mientras el decodificador entregue cada fotograma poco después de recibirlo (lo normal en hardware con
+     * baja latencia). Algunos (p. ej. el de software del emulador) retienen el fotograma hasta recibir el siguiente:
+     * con ellos esperar solo resta tiempo al envío, así que tras [MAX_WAIT_MISSES] esperas vacías se deja de esperar.
+     */
+    private var promptDecoder = true
+    private var waitMisses = 0
     private var lagSkipped = 0L
     private var lastLagLogNs = 0L
     /** Nombre del decodificador de vídeo en uso (para el registro y las estadísticas). */
@@ -56,7 +63,7 @@ abstract class DecodingSink(
     override fun onConfigChanged() { reconfigure = true }
     override fun onIdle() { drainVideo(0); logLag(); onTick() }
     /** Con fotogramas dentro del decodificador se sondea a menudo para no retenerlos. */
-    override fun idlePollMs(): Long = if (pendingVideo > 0) 5 else 200
+    override fun idlePollMs(): Long = if (pendingVideo > 0 && promptDecoder) 5 else 200
 
     override fun send(frame: EncodedFrame) {
         if (reconfigure) { releaseDecoders(); reconfigure = false }
@@ -104,7 +111,7 @@ abstract class DecodingSink(
         val dec = videoDec ?: run {
             if (!f.isKeyFrame) return
             createVideoDecoder(cfg.width, cfg.height, cfg.sps, cfg.pps).also {
-                videoDec = it; pendingVideo = 0
+                videoDec = it; pendingVideo = 0; promptDecoder = true; waitMisses = 0
                 videoDecoderName = it.name
                 AppLog.i("$name: decodificador ${it.name} ${cfg.width}x${cfg.height}")
             }
@@ -125,9 +132,17 @@ abstract class DecodingSink(
     /** Recoge los fotogramas decodificados disponibles; espera hasta [firstTimeoutUs] por el primero. */
     private fun drainVideo(firstTimeoutUs: Long) {
         val dec = videoDec ?: return
-        var timeout = if (pendingVideo > 0) firstTimeoutUs else 0L
+        var timeout = if (pendingVideo > 0 && promptDecoder) firstTimeoutUs else 0L
         while (true) {
             val idx = try { dec.dequeueOutputBuffer(vInfo, timeout) } catch (e: IllegalStateException) { return }
+            if (timeout > 0) {
+                if (idx == MediaCodec.INFO_TRY_AGAIN_LATER) {
+                    if (++waitMisses >= MAX_WAIT_MISSES) {
+                        promptDecoder = false
+                        AppLog.i("$name: el decodificador ${dec.name} retiene fotogramas; se recogen sin esperar")
+                    }
+                } else waitMisses = 0
+            }
             timeout = 0L
             if (idx < 0) break
             if (pendingVideo > 0) pendingVideo--
@@ -213,5 +228,6 @@ abstract class DecodingSink(
     private companion object {
         /** Espera máxima por el fotograma recién entregado (el resto del intervalo queda para el envío). */
         const val FIRST_OUTPUT_WAIT_US = 12_000L
+        const val MAX_WAIT_MISSES = 5
     }
 }
