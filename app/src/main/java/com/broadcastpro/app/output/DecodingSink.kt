@@ -48,6 +48,8 @@ abstract class DecodingSink(
      */
     private var promptDecoder = true
     private var waitMisses = 0
+    /** Fotogramas entregados al decodificador actual (los primeros son de arranque y no cuentan como esperas vacías). */
+    private var fedFrames = 0L
     private var lagSkipped = 0L
     private var lastLagLogNs = 0L
     /** Nombre del decodificador de vídeo en uso (para el registro y las estadísticas). */
@@ -111,7 +113,7 @@ abstract class DecodingSink(
         val dec = videoDec ?: run {
             if (!f.isKeyFrame) return
             createVideoDecoder(cfg.width, cfg.height, cfg.sps, cfg.pps).also {
-                videoDec = it; pendingVideo = 0; promptDecoder = true; waitMisses = 0
+                videoDec = it; pendingVideo = 0; promptDecoder = true; waitMisses = 0; fedFrames = 0
                 videoDecoderName = it.name
                 AppLog.i("$name: decodificador ${it.name} ${cfg.width}x${cfg.height}")
             }
@@ -125,6 +127,8 @@ abstract class DecodingSink(
             return
         }
         pendingVideo++
+        // Se vuelve a probar de vez en cuando: la retención puede ser solo pasajera (arranque, CPU cargada).
+        if (++fedFrames % REPROBE_FRAMES == 0L && !promptDecoder) { promptDecoder = true; waitMisses = 0 }
         // Espera corta a que salga el fotograma recién entregado (normalmente unos pocos ms en hardware).
         drainVideo(FIRST_OUTPUT_WAIT_US)
     }
@@ -137,9 +141,9 @@ abstract class DecodingSink(
             val idx = try { dec.dequeueOutputBuffer(vInfo, timeout) } catch (e: IllegalStateException) { return }
             if (timeout > 0) {
                 if (idx == MediaCodec.INFO_TRY_AGAIN_LATER) {
-                    if (++waitMisses >= MAX_WAIT_MISSES) {
+                    if (fedFrames > WARMUP_FRAMES && ++waitMisses >= MAX_WAIT_MISSES) {
                         promptDecoder = false
-                        AppLog.i("$name: el decodificador ${dec.name} retiene fotogramas; se recogen sin esperar")
+                        if (fedFrames < REPROBE_FRAMES) AppLog.i("$name: el decodificador ${dec.name} retiene fotogramas; se recogen sin esperar")
                     }
                 } else waitMisses = 0
             }
@@ -229,5 +233,7 @@ abstract class DecodingSink(
         /** Espera máxima por el fotograma recién entregado (el resto del intervalo queda para el envío). */
         const val FIRST_OUTPUT_WAIT_US = 12_000L
         const val MAX_WAIT_MISSES = 5
+        const val WARMUP_FRAMES = 30L
+        const val REPROBE_FRAMES = 150L
     }
 }
