@@ -21,8 +21,13 @@ namespace {
 
 struct Sender {
     NDIlib_send_instance_t send = nullptr;
-    std::vector<uint8_t> nv12;
-    std::mutex lock;
+    // Doble búfer para el envío asíncrono: NDI comprime buf[cur] en su propio hilo mientras se rellena el otro.
+    std::vector<uint8_t> buf[2];
+    int cur = 0;
+    bool inFlight = false;
+    // Bloqueos separados: el audio no espera a que termine la compresión de un fotograma de vídeo.
+    std::mutex videoLock;
+    std::mutex audioLock;
 };
 
 std::string jstr(JNIEnv* env, jstring s) {
@@ -72,8 +77,13 @@ JNIEXPORT void JNICALL Java_com_broadcastpro_app_output_NdiNative_nSenderDestroy
     auto* h = reinterpret_cast<Sender*>(handle);
     if (!h) return;
     {
-        std::lock_guard<std::mutex> g(h->lock);
-        if (h->send) NDIlib_send_destroy(h->send);
+        std::lock_guard<std::mutex> gv(h->videoLock);
+        std::lock_guard<std::mutex> ga(h->audioLock);
+        if (h->send) {
+            // Espera a que NDI termine con el último búfer asíncrono antes de liberarlo.
+            if (h->inFlight) NDIlib_send_send_video_async_v2(h->send, nullptr);
+            NDIlib_send_destroy(h->send);
+        }
         h->send = nullptr;
     }
     delete h;
@@ -93,8 +103,11 @@ JNIEXPORT jint JNICALL Java_com_broadcastpro_app_output_NdiNative_nConnections(J
 }
 
 /**
- * Envía un fotograma YUV 4:2:0 (planos Y, U, V de android.media.Image) convertido a NV12.
- * uvPixelStride = 1 (planar) o 2 (semiplanar). timecode en unidades de 100 ns.
+ * Envía un fotograma YUV 4:2:0 (planos Y, U, V de android.media.Image). timecode en unidades de 100 ns.
+ * - Semiplanar NV12 (uvPixelStride = 2 y V = U + 1, lo habitual en decodificadores por hardware): copia fila a fila.
+ * - Planar (uvPixelStride = 1): se envía como I420, también con copias de filas.
+ * - Otros (NV21, etc.): intercalado píxel a píxel a NV12.
+ * El envío es asíncrono: la compresión NDI de este fotograma se solapa con la decodificación del siguiente.
  */
 JNIEXPORT jboolean JNICALL Java_com_broadcastpro_app_output_NdiNative_nSendVideo(
         JNIEnv* env, jclass, jlong handle, jint w, jint hgt,
@@ -105,27 +118,44 @@ JNIEXPORT jboolean JNICALL Java_com_broadcastpro_app_output_NdiNative_nSendVideo
     uint8_t* u = addr(env, uBuf);
     uint8_t* v = addr(env, vBuf);
     if (!h || !y || !u || !v || w <= 0 || hgt <= 0) return JNI_FALSE;
-    std::lock_guard<std::mutex> g(h->lock);
+    std::lock_guard<std::mutex> g(h->videoLock);
     if (!h->send) return JNI_FALSE;
     const size_t ySize = static_cast<size_t>(w) * hgt;
-    h->nv12.resize(ySize + ySize / 2);
-    uint8_t* dst = h->nv12.data();
-    for (int r = 0; r < hgt; ++r) std::memcpy(dst + static_cast<size_t>(r) * w, y + static_cast<size_t>(r) * yStride, w);
-    uint8_t* uv = dst + ySize;
+    // Se escribe en el búfer que NO está en manos de NDI (el otro puede seguir comprimiéndose).
+    const int next = h->inFlight ? 1 - h->cur : h->cur;
+    std::vector<uint8_t>& b = h->buf[next];
+    if (b.size() != ySize + ySize / 2) b.resize(ySize + ySize / 2);
+    uint8_t* dst = b.data();
+    if (yStride == w) std::memcpy(dst, y, ySize);
+    else for (int r = 0; r < hgt; ++r) std::memcpy(dst + static_cast<size_t>(r) * w, y + static_cast<size_t>(r) * yStride, w);
+    uint8_t* chroma = dst + ySize;
     const int cw = w / 2, ch = hgt / 2;
-    for (int r = 0; r < ch; ++r) {
-        const uint8_t* ur = u + static_cast<size_t>(r) * uvStride;
-        const uint8_t* vr = v + static_cast<size_t>(r) * uvStride;
-        uint8_t* o = uv + static_cast<size_t>(r) * w;
-        for (int c = 0; c < cw; ++c) {
-            o[2 * c] = ur[c * uvPixelStride];
-            o[2 * c + 1] = vr[c * uvPixelStride];
+    NDIlib_FourCC_video_type_e fourcc = NDIlib_FourCC_video_type_NV12;
+    if (uvPixelStride == 2 && v == u + 1) {
+        for (int r = 0; r < ch; ++r) std::memcpy(chroma + static_cast<size_t>(r) * w, u + static_cast<size_t>(r) * uvStride, w);
+    } else if (uvPixelStride == 1) {
+        fourcc = NDIlib_FourCC_video_type_I420;
+        uint8_t* du = chroma;
+        uint8_t* dv = chroma + static_cast<size_t>(cw) * ch;
+        for (int r = 0; r < ch; ++r) {
+            std::memcpy(du + static_cast<size_t>(r) * cw, u + static_cast<size_t>(r) * uvStride, cw);
+            std::memcpy(dv + static_cast<size_t>(r) * cw, v + static_cast<size_t>(r) * uvStride, cw);
+        }
+    } else {
+        for (int r = 0; r < ch; ++r) {
+            const uint8_t* ur = u + static_cast<size_t>(r) * uvStride;
+            const uint8_t* vr = v + static_cast<size_t>(r) * uvStride;
+            uint8_t* o = chroma + static_cast<size_t>(r) * w;
+            for (int c = 0; c < cw; ++c) {
+                o[2 * c] = ur[c * uvPixelStride];
+                o[2 * c + 1] = vr[c * uvPixelStride];
+            }
         }
     }
     NDIlib_video_frame_v2_t f;
     f.xres = w;
     f.yres = hgt;
-    f.FourCC = NDIlib_FourCC_video_type_NV12;
+    f.FourCC = fourcc;
     f.frame_rate_N = frN;
     f.frame_rate_D = frD;
     f.picture_aspect_ratio = static_cast<float>(w) / static_cast<float>(hgt);
@@ -134,7 +164,11 @@ JNIEXPORT jboolean JNICALL Java_com_broadcastpro_app_output_NdiNative_nSendVideo
     f.p_data = dst;
     f.line_stride_in_bytes = w;
     f.p_metadata = nullptr;
-    NDIlib_send_send_video_v2(h->send, &f);  // síncrono: el búfer se puede reutilizar al volver
+    // Asíncrono: vuelve en cuanto NDI acepta el búfer; solo se bloquea si el fotograma anterior aún se comprime.
+    // El búfer debe seguir válido hasta la siguiente llamada (por eso el doble búfer).
+    NDIlib_send_send_video_async_v2(h->send, &f);
+    h->cur = next;
+    h->inFlight = true;
     return JNI_TRUE;
 }
 
@@ -145,7 +179,7 @@ JNIEXPORT jboolean JNICALL Java_com_broadcastpro_app_output_NdiNative_nSendAudio
     auto* h = reinterpret_cast<Sender*>(handle);
     uint8_t* p = addr(env, buf);
     if (!h || !p || channels <= 0 || bytes <= 0) return JNI_FALSE;
-    std::lock_guard<std::mutex> g(h->lock);
+    std::lock_guard<std::mutex> g(h->audioLock);
     if (!h->send) return JNI_FALSE;
     NDIlib_audio_frame_interleaved_16s_t a;
     a.sample_rate = sampleRate;

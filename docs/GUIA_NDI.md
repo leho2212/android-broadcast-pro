@@ -25,7 +25,8 @@ Cámara / USB / señal de prueba → codificador H.264 + AAC (hardware) ─┬�
 * La app decodifica su propio H.264 para alimentar NDI. Así NDI funciona con cualquier fuente sin tocar la captura, y
   puede usarse a la vez que otra salida (salida simultánea). Coste: un decodificador más (por hardware) y la compresión
   NDI en la CPU. A 1080p30 el consumo de CPU, la temperatura y la batería **deben medirse en el teléfono real**.
-* Latencia añadida estimada: la del decodificador (1–2 fotogramas) más la de NDI. Pendiente de medir.
+* Latencia: la salida NDI está diseñada para no acumular retraso (ver «Si NDI va con retraso»). Valor real pendiente de
+  medir en teléfono + vMix.
 * Nombre en la red: NDI anuncia la fuente como `NOMBRE-DEL-EQUIPO (nombre de fuente)`. El nombre de fuente se cambia en
   Configuración → NDI.
 * Receptores conectados: la app consulta cada segundo cuántos receptores (vMix, Studio Monitor…) están conectados y lo
@@ -52,6 +53,28 @@ Cámara / USB / señal de prueba → codificador H.264 + AAC (hardware) ─┬�
 | Transmitiendo por otro protocolo (SRT, RTP, RTSP, plataformas) | **◉ AÑADIR NDI A LA TRANSMISIÓN**: añade NDI con la misma codificación, sin cortar la salida principal. Recomendado ≥ 4 GB de RAM y ≥ 6 núcleos (NDI decodifica el vídeo para enviarlo sin comprimir); por debajo, la app avisa y permite «Añadir de todos modos» |
 | NDI activo | **■ DETENER NDI**: apaga NDI; si era la única salida, detiene la transmisión |
 | APK sin NDI | El botón aparece desactivado: «NDI NO INCLUIDO EN ESTE APK» |
+
+## Si NDI va con retraso o a saltos
+
+Medidas de la app para que NDI no acumule retraso:
+
+* El fotograma decodificado se envía en cuanto sale del decodificador (antes se recogía al llegar el siguiente, lo que
+  sumaba uno o varios fotogramas), y se pide al decodificador el modo de baja latencia (Android 11+, Qualcomm, Exynos).
+* El envío a NDI es asíncrono con doble búfer: la compresión NDI de un fotograma se solapa con la decodificación del
+  siguiente. La copia a NV12/I420 se hace por filas (memcpy), sin recorrer píxel a píxel.
+* Si el teléfono no da abasto, los fotogramas con más de 150 ms de retraso no se envían: baja la fluidez pero el retraso
+  no crece (el registro muestra «N fotograma(s) sin enviar… la salida no da abasto»).
+* Si el decodificador se satura, se resincroniza en el siguiente fotograma clave en vez de enviar imagen corrupta.
+
+Causas externas habituales (la app no puede corregirlas):
+
+* **Red**: NDI High Bandwidth necesita ~100–130 Mbps a 1080p30 (~50–60 Mbps a 720p30). Por datos móviles, VPN o Wi-Fi
+  2,4 GHz compartido habrá retraso y cortes. Use Wi-Fi 5/6 GHz en la misma red que vMix, o 720p para NDI.
+* **CPU del teléfono**: si el registro muestra fotogramas sin enviar, baje a 720p o 30 FPS.
+* **vMix**: en la entrada NDI, desactive el búfer si está activado y compruebe que el PC no descarta fotogramas.
+
+Qué anotar si persiste: modelo de teléfono y versión de Android, resolución/FPS, tipo de red (banda Wi-Fi, señal),
+versión de vMix, retraso medido (cronómetro en pantalla grabado frente a la salida de vMix) y las líneas «NDI:» del registro.
 
 ## Herramientas de comprobación en la app
 

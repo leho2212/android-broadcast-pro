@@ -79,7 +79,7 @@ abstract class BaseSink(override val name: String, private val maxQueuedFrames: 
 
     private fun loop() {
         while (running) {
-            val f = try { queue.poll(200, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { null }
+            val f = try { queue.poll(idlePollMs(), TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { null }
             try {
                 if (f == null) onIdle() else {
                     send(f)
@@ -104,6 +104,8 @@ abstract class BaseSink(override val name: String, private val maxQueuedFrames: 
     protected open fun onStop() {}
     protected open fun onConfigChanged() {}
     protected open fun onIdle() {}
+    /** Espera máxima de la cola antes de llamar a [onIdle] (una salida con trabajo pendiente puede acortarla). */
+    protected open fun idlePollMs(): Long = 200
     protected open fun onSendError(e: Exception) { setState(SinkState.ERROR, e.message) }
     /** Se ejecuta en el hilo de envío de la salida. */
     protected abstract fun send(frame: EncodedFrame)
