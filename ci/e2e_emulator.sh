@@ -141,6 +141,7 @@ shot 16_calidad_automatica
 cmd --es abp_cmd stop; sleep 3
 wait $FA; kill $FP 2>/dev/null; wait $FP 2>/dev/null
 adb logcat -d 2>/dev/null | sed -n '/inicio_calidad_auto/,$p' | grep -o "Calidad automática: .*" > $OUT/16_abr_cambios.txt
+adb logcat -d 2>/dev/null | sed -n '/inicio_calidad_auto/,$p' | grep -E "Calidad automática \(estado\)|RTMP prueba|RTMP" | cut -c1-400 | tail -25 | sed 's/^/    /' | tee -a $R
 sed 's/^/    /' $OUT/16_abr_cambios.txt | head -20 | tee -a $R
 DOWN=$(grep -c "red saturada\|red lenta" $OUT/16_abr_cambios.txt); UP=$(grep -c "red estable" $OUT/16_abr_cambios.txt)
 MINK=$(grep -o "vídeo a [0-9]* kbps" $OUT/16_abr_cambios.txt | grep -o "[0-9]*" | sort -n | head -1)

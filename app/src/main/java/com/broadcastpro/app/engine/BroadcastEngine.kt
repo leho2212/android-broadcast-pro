@@ -86,6 +86,7 @@ class BroadcastEngine(private val context: Context) {
     /** Calidad automática según la red (null = desactivada) y factor de la protección térmica. */
     private var abr: com.broadcastpro.core.net.AdaptiveBitrate? = null
     private var abrReason = ""
+    private var abrLastLogMs = 0L
     private var thermalFactor = 1.0
     private var mainBitrateBps = 0
     private val abrPrev = HashMap<OutputSink, LongArray>()
@@ -690,7 +691,15 @@ class BroadcastEngine(private val context: Context) {
                 throughputKbps = st.bitrateBps / 1000, live = o.state == SinkState.LIVE,
             )
         }
-        val change = a.update(android.os.SystemClock.elapsedRealtime(), samples) ?: return
+        val now = android.os.SystemClock.elapsedRealtime()
+        val change = a.update(now, samples)
+        if (now - abrLastLogMs >= 5000) {
+            abrLastLogMs = now
+            AppLog.i("Calidad automática (estado): ${a.health}, ${a.currentKbps}/${a.maxKbps} kbps, espera ${a.holdMs / 1000} s, " +
+                samples.joinToString(prefix = "salidas: ") { "retraso ${it.backlogMs} ms, descartes ${it.droppedFrames}, reconexiones ${it.reconnects}, ${it.throughputKbps} kbps, ${if (it.live) "LIVE" else "reconectando"}" } +
+                sinks.filter { it.networkAdaptive }.joinToString(prefix = " · estados: ") { "${it.name}=${it.state}" })
+        }
+        if (change == null) return
         abrReason = change.reason
         AppLog.i("Calidad automática: vídeo a ${change.kbps} kbps de ${a.maxKbps} (${change.reason})" +
             (vEncoder?.let { " · vertical a ${(vBitrateBps * a.factor / 1000).toInt()} kbps" } ?: ""))
