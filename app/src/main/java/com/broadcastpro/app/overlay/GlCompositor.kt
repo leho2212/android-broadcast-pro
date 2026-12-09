@@ -42,7 +42,7 @@ import java.util.concurrent.TimeUnit
  * STANDBY ↔ EN VIVO, el cambio de fuente y el PiP no cortan el flujo.
  *
  * Ritmo: con una fuente al aire se compone un fotograma por cada fotograma de esa fuente (sin retardo añadido y con la
- * marca de su sensor). En STANDBY, o si la fuente deja de entregar (desconectada, reabriéndose), el compositor sigue
+ * marca de su sensor). En STANDBY, o si la fuente deja de entregar más de 400 ms (desconectada, reabriéndose), el compositor sigue
  * entregando fotogramas al FPS configurado ([MixerClock]), así el codificador y los receptores nunca se quedan sin vídeo.
  *
  * Varias salidas con distinta orientación (p. ej. 1920x1080 para YouTube y 720x1280 para TikTok) salen de la misma escena:
@@ -315,15 +315,16 @@ class GlCompositor(fps: Int) {
         }
     }
 
-    /** Fotogramas propios: STANDBY o fuente principal sin imagen nueva durante más de 1,5 periodos. */
+    /** Fotogramas propios: STANDBY o fuente principal sin imagen nueva durante más de STALL_NS (400 ms). */
     private val tick = object : Runnable {
         override fun run() {
             if (released) return
             val now = System.nanoTime()
             val lead = leadSlot()
-            if (lead == null || clock.tickDue(now, lastLeadNs)) {
-                if (clock.tickDue(now, lastDrawNs) || lead == null) drawFrame(null)
-            }
+            // En STANDBY se dibuja en cada periodo. Con una fuente al aire solo si lleva más de STALL_NS sin entregar
+            // (desconectada o reabriéndose): un retraso puntual de la fuente no genera fotogramas repetidos, que costarían
+            // codificación (y decodificación en NDI/OMT) sin aportar imagen nueva.
+            if (lead == null || (now - lastLeadNs > STALL_NS && clock.tickDue(now, lastDrawNs))) drawFrame(null)
             nextTickMs += periodNs / 1_000_000
             val nowMs = SystemClock.uptimeMillis()
             if (nextTickMs < nowMs - 100) nextTickMs = nowMs
@@ -498,6 +499,8 @@ class GlCompositor(fps: Int) {
 
     companion object {
         private const val EGL_RECORDABLE_ANDROID = 0x3142
+        /** Sin fotogramas de la fuente al aire durante este tiempo, el compositor entrega los suyos (último fotograma). */
+        private const val STALL_NS = 400_000_000L
         /** Los mapas de bits tienen el origen arriba; OpenGL abajo: se invierte la coordenada v. */
         private val OVERLAY_FLIP = floatArrayOf(1f, 0f, 0f, 0f, 0f, -1f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 1f, 0f, 1f)
         private const val VS = """

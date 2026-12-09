@@ -435,7 +435,12 @@ N1=$(adb logcat -d 2>/dev/null | grep -c "Transmisión iniciada")
 DS=$(timeout -k 5 20 ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT/21_srt_produccion.ts 2>/dev/null | head -1)
 GAP=$(timeout -k 5 30 ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 $OUT/21_srt_produccion.ts 2>/dev/null \
   | python3 -c "import sys
-t=sorted(float(l) for l in sys.stdin if l.strip() and l.strip()!='N/A')
+t=[]
+for l in sys.stdin:
+    f=l.strip().split(',')[0]
+    try: t.append(float(f))
+    except ValueError: pass
+t.sort()
 print('%.3f %d' % (max((b-a for a,b in zip(t,t[1:])), default=99), len(t)))")
 echo "[PRODUCCION] SRT recibida ${DS:-0} s seguidos; mayor hueco entre fotogramas de vídeo y n.º de fotogramas: ${GAP:-sin datos}; transmisiones iniciadas en la prueba: $((N1 - N0)) (esperado 1)" | tee -a $R
 adb logcat -d 2>/dev/null | grep -E "Escena:|Fuente 2|primer fotograma|Imagen de STANDBY" | tail -16 | sed 's/^/    /' | tee -a $R
