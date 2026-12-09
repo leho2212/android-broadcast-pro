@@ -79,7 +79,7 @@ class GlCompositor(
         var error: Throwable? = null
         handler.post { try { setup() } catch (t: Throwable) { error = t } finally { done.countDown() } }
         done.await()
-        error?.let { release(); throw IllegalStateException("No se pudo iniciar el compositor de gráficos: ${it.message}", it) }
+        error?.let { release(wait = true); throw IllegalStateException("No se pudo iniciar el compositor de gráficos: ${it.message}", it) }
     }
 
     /** Sustituye la capa de gráficos de la salida [index] (null = sin gráficos). Seguro desde cualquier hilo. */
@@ -91,8 +91,13 @@ class GlCompositor(
     val targetCount: Int get() = outs.size
     fun targetSize(index: Int): Pair<Int, Int> = outs[index].t.let { it.width to it.height }
 
-    fun release() {
-        handler.post {
+    /**
+     * Libera EGL, la textura de entrada y el hilo. Con [wait] espera a que termine (hasta 2 s): necesario antes de crear
+     * otro compositor sobre las mismas superficies de codificador (una superficie solo admite un productor EGL a la vez).
+     */
+    fun release(wait: Boolean = false) {
+        val done = CountDownLatch(1)
+        val posted = handler.post {
             try {
                 if (::st.isInitialized) st.release()
                 if (::inputSurface.isInitialized) inputSurface.release()
@@ -105,7 +110,9 @@ class GlCompositor(
             } catch (e: Exception) { AppLog.w("Error al liberar el compositor", e) }
             display = EGL14.EGL_NO_DISPLAY
             thread.quitSafely()
+            done.countDown()
         }
+        if (wait && posted && Thread.currentThread() != thread) done.await(2, java.util.concurrent.TimeUnit.SECONDS)
     }
 
     private fun setup() {

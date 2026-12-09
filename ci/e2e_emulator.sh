@@ -144,6 +144,72 @@ echo "[ORIENTACION] solo vertical: tamaño recibido ${SV:-nada} (esperado 720x12
 probe $OUT/14_solo_vertical.flv 14_RTMP_SOLO_VERTICAL && [ "$SV" = "720x1280" ] && frame_check $OUT/14_solo_vertical.flv 720 1280 vertical 14_ENCUADRE_SOLO_VERTICAL \
   && echo "[14_RTMP_SOLO_VERTICAL] OK" | tee -a $R || { echo "[14_RTMP_SOLO_VERTICAL] FALLO" | tee -a $R; OK=1; }
 cmd --es abp_cmd stop; sleep 3
+# 1-quater) Botones individuales: cada salida se enciende y se apaga por separado sin cortar las demás.
+#   SRT sola → + vertical 9:16 en directo (segundo codificador) → + RTSP → − vertical → − RTSP → − SRT (fin).
+#   Se comprueba que SRT se recibe sin cortes durante todo el proceso y que cada salida añadida llega con su tamaño.
+echo "== Salidas individuales (iniciar y detener cada una por separado)" | tee -a $R
+cmd --es abp_cmd start --ez abp_no_start true --es abp_source test --es abp_host 10.0.2.2 --ei abp_port 9000 \
+  --es abp_rtmp_url rtmp://10.0.2.2:1935/live2 --es abp_rtmp_key clave-h --ez abp_rtmp_vertical false \
+  --es abp_rtmp_url2 rtmp://10.0.2.2:1936/live2 --es abp_rtmp_key2 clave-v --ez abp_rtmp_vertical2 true \
+  --ei abp_vertical_width 720 --ei abp_vertical_height 1280 $COMMON
+sleep 4
+( timeout -k 5 70 ffmpeg -nostdin -y -v warning -i "srt://0.0.0.0:9000?mode=listener&latency=200000" -t 30 -c copy $OUT/15_srt_continua.ts > $OUT/15_srt_ffmpeg.log 2>&1 ) &
+FS=$!
+sleep 2
+cmd --es abp_cmd output_toggle --es abp_key SRT
+sleep 5
+( timeout -k 5 40 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1936/live2/clave-v -t 8 -c copy $OUT/15_vertical_en_directo.flv > $OUT/15_vertical_ffmpeg.log 2>&1 ) &
+FV=$!
+sleep 1
+cmd --es abp_cmd output_toggle --es abp_key RTMP:1
+sleep 3
+cmd --es abp_cmd output_toggle --es abp_key RTSP
+sleep 3
+shot 15_tres_salidas
+adb forward tcp:8555 tcp:9000
+timeout -k 5 30 ffmpeg -nostdin -y -v warning -rtsp_transport tcp -i rtsp://127.0.0.1:8555/live -t 6 -c copy $OUT/15_rtsp_en_directo.mkv > $OUT/15_rtsp_ffmpeg.log 2>&1
+wait $FV
+cmd --es abp_cmd output_toggle --es abp_key RTMP:1
+sleep 2
+cmd --es abp_cmd output_toggle --es abp_key RTSP
+wait $FS
+shot 15_solo_srt
+N0=$(adb logcat -d 2>/dev/null | grep -c "Transmisión detenida")
+cmd --es abp_cmd output_toggle --es abp_key SRT
+sleep 3
+SV=$(size_of $OUT/15_vertical_en_directo.flv)
+DS=$(timeout -k 5 20 ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT/15_srt_continua.ts 2>/dev/null | head -1)
+echo "[INDIVIDUALES] SRT recibida ${DS:-0} s seguidos (esperado ≥ 25 s); vertical añadida en directo ${SV:-nada} (esperado 720x1280)" | tee -a $R
+probe $OUT/15_srt_continua.ts 15_SRT_SIN_CORTES && python3 -c "import sys; sys.exit(0 if float('${DS:-0}' or 0) >= 25 else 1)" \
+  && echo "[15_SRT_SIN_CORTES] OK" | tee -a $R || { echo "[15_SRT_SIN_CORTES] FALLO" | tee -a $R; OK=1; }
+probe $OUT/15_vertical_en_directo.flv 15_VERTICAL_EN_DIRECTO && [ "$SV" = "720x1280" ] && frame_check $OUT/15_vertical_en_directo.flv 720 1280 vertical 15_ENCUADRE_VERTICAL_EN_DIRECTO \
+  && echo "[15_VERTICAL_EN_DIRECTO] OK" | tee -a $R || { echo "[15_VERTICAL_EN_DIRECTO] FALLO" | tee -a $R; OK=1; }
+probe $OUT/15_rtsp_en_directo.mkv 15_RTSP_EN_DIRECTO && echo "[15_RTSP_EN_DIRECTO] OK" | tee -a $R || { echo "[15_RTSP_EN_DIRECTO] FALLO" | tee -a $R; OK=1; }
+# Al apagar la última salida la transmisión termina sola.
+adb logcat -d 2>/dev/null | grep -E "añadido a la transmisión|detenido; las demás|Transmisión detenida|Codificador vertical|Compositor activo|Destinos verticales" | tail -12 | sed 's/^/    /' | tee -a $R
+N1=$(adb logcat -d 2>/dev/null | grep -c "Transmisión detenida")
+[ "$N1" -gt "$N0" ] && echo "[15_FIN_AL_APAGAR_LA_ULTIMA] OK" | tee -a $R || { echo "[15_FIN_AL_APAGAR_LA_ULTIMA] FALLO" | tee -a $R; OK=1; }
+
+# 1-quinquies) Transmisión solo vertical y se añade un destino horizontal: hay que rehacer la codificación
+#   (las demás salidas se cortan 1-2 s). Se comprueba que el horizontal llega a 1280x720.
+echo "== Salidas individuales: añadir horizontal a una transmisión solo vertical" | tee -a $R
+( timeout -k 5 40 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1936/live2/clave-v -t 6 -c copy $OUT/15_solo_vertical_boton.flv > $OUT/15_solo_vertical_boton_ffmpeg.log 2>&1 ) &
+FV=$!
+sleep 1
+cmd --es abp_cmd output_toggle --es abp_key RTMP:1
+wait $FV
+( timeout -k 5 50 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1935/live2/clave-h -t 8 -c copy $OUT/15_horizontal_anadido.flv > $OUT/15_horizontal_anadido_ffmpeg.log 2>&1 ) &
+FH=$!
+sleep 1
+cmd --es abp_cmd output_toggle --es abp_key RTMP:0
+wait $FH
+SV=$(size_of $OUT/15_solo_vertical_boton.flv); SH=$(size_of $OUT/15_horizontal_anadido.flv)
+echo "[INDIVIDUALES] solo vertical ${SV:-nada} (esperado 720x1280); horizontal añadido ${SH:-nada} (esperado 1280x720)" | tee -a $R
+probe $OUT/15_solo_vertical_boton.flv 15_SOLO_VERTICAL_BOTON && [ "$SV" = "720x1280" ] \
+  && echo "[15_SOLO_VERTICAL_BOTON] OK" | tee -a $R || { echo "[15_SOLO_VERTICAL_BOTON] FALLO" | tee -a $R; OK=1; }
+probe $OUT/15_horizontal_anadido.flv 15_HORIZONTAL_ANADIDO && [ "$SH" = "1280x720" ] && frame_check $OUT/15_horizontal_anadido.flv 1280 720 horizontal 15_ENCUADRE_HORIZONTAL_ANADIDO \
+  && echo "[15_HORIZONTAL_ANADIDO] OK" | tee -a $R || { echo "[15_HORIZONTAL_ANADIDO] FALLO" | tee -a $R; OK=1; }
+cmd --es abp_cmd stop; sleep 3
 # 1a) Gráficos: rótulo inferior compuesto con OpenGL antes del codificador; se comprueba en el vídeo recibido.
 echo "== Gráficos sobre la imagen" | tee -a $R
 cmd --es abp_cmd start --es abp_source test --es abp_protocol RTSP --ei abp_port 8554 --ez abp_overlay true $COMMON

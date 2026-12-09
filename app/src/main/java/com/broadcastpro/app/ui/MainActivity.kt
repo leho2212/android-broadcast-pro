@@ -31,6 +31,7 @@ import com.broadcastpro.app.capture.CameraControls
 import com.broadcastpro.app.capture.CameraEngine
 import com.broadcastpro.app.capture.UsbCaptureEngine
 import com.broadcastpro.app.encode.VideoEncoder
+import com.broadcastpro.app.engine.BroadcastEngine
 import com.broadcastpro.app.engine.EngineStatus
 import com.broadcastpro.app.engine.Tally
 import com.broadcastpro.app.output.NdiSupport
@@ -63,8 +64,10 @@ class MainActivity : Activity() {
     private lateinit var muteButton: TextView
     private lateinit var startButton: View
     private lateinit var stopButton: View
-    private lateinit var ndiButton: android.widget.Button
-    private lateinit var omtButton: android.widget.Button
+    /** Botones individuales: uno por salida (RTP/UDP, SRT, RTSP, NDI, OMT y cada destino de plataforma). */
+    private lateinit var outputsBox: LinearLayout
+    private val outputButtons = LinkedHashMap<String, Pair<BroadcastEngine.OutputChoice, android.widget.Button>>()
+    private var outputsSignature = ""
     /** Si OMT funciona en este teléfono (libvmx existe solo para 64 bits; carga la biblioteca nativa). */
     private val omtInApk by lazy { com.broadcastpro.app.output.OmtSupport.isAvailable }
     /** Si el APK incluye NDI (se comprueba una vez; carga la biblioteca nativa). */
@@ -143,6 +146,8 @@ class MainActivity : Activity() {
         val svc = service ?: return
         when (cmd) {
             "stop" -> onStop_()
+            // Mismo efecto que pulsar el botón individual de una salida (abp_key: RTP, SRT, RTSP, NDI, OMT o RTMP:<n>).
+            "output_toggle" -> svc.engine.outputChoices().firstOrNull { it.key == i.getStringExtra("abp_key") }?.let { onOutput(it, confirmed = true) }
             "ndi_toggle" -> onNdi(force = i.getBooleanExtra("abp_force", false)) // mismo efecto que pulsar el botón NDI
             "omt_toggle" -> { // mismo efecto que pulsar el botón OMT
                 i.getStringExtra("abp_omt_source")?.let { n -> svc.engine.applySettings(svc.engine.settings.copy(omtSourceName = n)) }
@@ -211,7 +216,8 @@ class MainActivity : Activity() {
                     com.broadcastpro.app.settings.AudioInput.BUILTIN_MIC else com.broadcastpro.app.settings.AudioInput.NONE)
                 svc.engine.applySettings(st)
                 com.broadcastpro.app.util.AppLog.i("Automatización: inicio ${st.protocol} ${st.width}x${st.height}@${st.fps}")
-                ui.postDelayed({ onStart_() }, 2500)
+                // abp_no_start: solo prepara los ajustes (las salidas se encienden luego con output_toggle).
+                if (!i.getBooleanExtra("abp_no_start", false)) ui.postDelayed({ onStart_() }, 2500)
             }
         }
     }
@@ -309,12 +315,10 @@ class MainActivity : Activity() {
         stopButton = consoleButton("■ DETENER TRANSMISIÓN", Palette.OFF) { onStop_() }
         col.addView(startButton, lp(top = dp(6)))
         col.addView(stopButton, lp(top = dp(4)))
-        // NDI con un toque: solo NDI si no hay transmisión, o NDI añadido a la transmisión en curso.
-        ndiButton = consoleButton("◉ INICIAR NDI", Palette.ACCENT) { onNdi() }
-        col.addView(ndiButton, lp(top = dp(4)))
-        // OMT (Open Media Transport) con un toque, igual que NDI.
-        omtButton = consoleButton("◈ INICIAR OMT", Palette.ACCENT) { onExtra(Protocol.OMT) }
-        col.addView(omtButton, lp(top = dp(4)))
+        // Cada salida con su propio botón: se inicia y se detiene por separado sin cortar las demás.
+        col.addView(sectionTitle("Salidas · inicio individual"))
+        outputsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(outputsBox)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(consoleButton("CAMBIAR FUENTE", Palette.PANEL_2) { chooseSource() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
         row.addView(consoleButton("CONFIGURACIÓN", Palette.PANEL_2) { startActivity(Intent(this, SettingsActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -628,6 +632,90 @@ class MainActivity : Activity() {
         rebuildQuality(); refresh()
     }
 
+    /** Crea los botones individuales (2 por fila) cuando cambia la lista de salidas (p. ej. destinos editados). */
+    private fun rebuildOutputButtons(choices: List<BroadcastEngine.OutputChoice>) {
+        outputsBox.removeAllViews(); outputButtons.clear()
+        choices.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { i, c ->
+                val b = consoleButton("▶ ${c.label}", Palette.ACCENT) { onOutput(c) }
+                b.textSize = 12f
+                outputButtons[c.key] = c to b
+                row.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i == 0) marginEnd = dp(4) })
+            }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+            outputsBox.addView(row, lp(top = dp(4)))
+        }
+    }
+
+    /** Estado de cada botón individual: ▶ (apagada) o ■ EN VIVO (encendida); gris si no está disponible en este teléfono. */
+    private fun refreshOutputButtons(e: BroadcastEngine, st: EngineStatus) {
+        val choices = e.outputChoices()
+        val sig = choices.joinToString("|") { "${it.key}=${it.label}=${it.available != null}" }
+        if (sig != outputsSignature) { outputsSignature = sig; rebuildOutputButtons(choices) }
+        for ((key, pair) in outputButtons) {
+            val (c, b) = pair
+            val on = e.isOutputActive(key)
+            b.text = when {
+                c.available != null -> "${c.label}\n(no disponible)"
+                on -> "■ ${c.label}\nEN VIVO · detener"
+                else -> "▶ ${c.label}"
+            }
+            b.alpha = if (c.available != null) 0.4f else 1f
+            val color = when {
+                on -> Palette.LIVE
+                st.broadcasting -> Palette.PANEL_2
+                else -> Palette.ACCENT
+            }
+            b.background = rounded(color, dp(6).toFloat(), if (on) 0 else dp(1), Palette.BORDER)
+        }
+    }
+
+    /** Botón individual: inicia la salida sola, la añade a la transmisión en curso o la detiene, sin tocar las demás. */
+    private fun onOutput(c: BroadcastEngine.OutputChoice, confirmed: Boolean = false) {
+        val s = service ?: return
+        val e = s.engine
+        c.available?.let { why ->
+            AlertDialog.Builder(this).setTitle("${c.label} no disponible").setMessage(why).setPositiveButton("Aceptar", null).show(); return
+        }
+        if (c.protocol == Protocol.NDI || c.protocol == Protocol.OMT) { onExtra(c.protocol); return }
+        if (e.isOutputActive(c.key)) {
+            s.stopOutput(c.key)
+            if (!e.isBroadcasting) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            Toast.makeText(this, "${c.label} detenido." + if (e.isBroadcasting) " Las demás salidas siguen en directo." else "", Toast.LENGTH_SHORT).show()
+            rebuildQuality(); refresh(); return
+        }
+        if (!confirmed && e.restartNeededFor(c.key)) {
+            AlertDialog.Builder(this).setTitle("¿Añadir ${c.label}?")
+                .setMessage("La transmisión en curso es solo vertical 9:16 y ${c.label} necesita vídeo horizontal. Para añadirla se rehace " +
+                    "la codificación: las salidas en curso se cortan 1-2 segundos y se reconectan solas.")
+                .setPositiveButton("Añadir") { _, _ -> onOutput(c, confirmed = true) }
+                .setNegativeButton("Cancelar", null).show()
+            return
+        }
+        if (e.settings.audioInput != com.broadcastpro.app.settings.AudioInput.NONE &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            e.applySettings(e.settings.copy(audioInput = com.broadcastpro.app.settings.AudioInput.NONE))
+            Toast.makeText(this, "Sin permiso de micrófono: se transmite sin audio.", Toast.LENGTH_LONG).show()
+        }
+        e.clearError()
+        val wasLive = e.isBroadcasting
+        val err = s.startOutput(c.key)
+        if (err != null) {
+            com.broadcastpro.app.util.AppLog.w("Botón ${c.label}: $err")
+            AlertDialog.Builder(this).setTitle("No se pudo iniciar ${c.label}").setMessage(err).setPositiveButton("Aceptar", null).show()
+        } else {
+            if (e.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            Toast.makeText(this, if (wasLive) "${c.label} añadido sin cortar las demás salidas." else "${c.label} iniciado.", Toast.LENGTH_SHORT).show()
+            val st = e.status()
+            if (!wasLive && st.networkWarnings.isNotEmpty()) {
+                AlertDialog.Builder(this).setTitle("Transmitiendo por ${st.route}")
+                    .setMessage(st.networkWarnings.joinToString("\n\n")).setPositiveButton("Aceptar", null).show()
+            }
+        }
+        rebuildQuality(); refresh()
+    }
+
     private fun onStop_() {
         service?.stopBroadcast()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -736,26 +824,7 @@ class MainActivity : Activity() {
         stopButton.isEnabled = st.broadcasting
         stopButton.background = rounded(if (st.broadcasting) Palette.LIVE else Palette.OFF, dp(6).toFloat())
         stopButton.alpha = if (st.broadcasting) 1f else 0.5f
-        val ndiOn = s.engine.ndiActive
-        ndiButton.text = when {
-            !ndiInApk -> "NDI NO INCLUIDO EN ESTE APK"
-            ndiOn -> "■ DETENER NDI"
-            st.broadcasting -> "◉ AÑADIR NDI A LA TRANSMISIÓN"
-            else -> "◉ INICIAR NDI"
-        }
-        ndiButton.isEnabled = ndiInApk
-        ndiButton.alpha = if (ndiInApk) 1f else 0.4f
-        ndiButton.background = rounded(if (ndiOn) Palette.LIVE else Palette.ACCENT, dp(6).toFloat())
-        val omtOn = s.engine.omtActive
-        omtButton.text = when {
-            !omtInApk -> "OMT NO DISPONIBLE (REQUIERE 64 BITS)"
-            omtOn -> "■ DETENER OMT"
-            st.broadcasting -> "◈ AÑADIR OMT A LA TRANSMISIÓN"
-            else -> "◈ INICIAR OMT"
-        }
-        omtButton.isEnabled = omtInApk
-        omtButton.alpha = if (omtInApk) 1f else 0.4f
-        omtButton.background = rounded(if (omtOn) Palette.LIVE else Palette.ACCENT, dp(6).toFloat())
+        refreshOutputButtons(s.engine, st)
 
         statusText.text = buildString {
             append(if (st.broadcasting) "EN TRANSMISIÓN" else "Listo para transmitir")

@@ -112,6 +112,13 @@ Ejemplo: 3 destinos a 6 Mbps + 128 kbps ≈ 18,4 Mbps de subida, unos 8,3 GB por
 el plan; con 1 destino a 4 Mbps son ≈ 1,8 GB por hora. Si la subida no alcanza, la app descarta fotogramas hasta el
 siguiente fotograma clave en ese destino (no afecta a los demás) y lo indica en las estadísticas.
 
+## Iniciar cada plataforma por separado
+
+En la pantalla principal, «Salidas · inicio individual» tiene un botón por destino (y por RTP/UDP, SRT, RTSP, NDI y
+OMT). Cada plataforma se enciende y se apaga sin cortar las demás; ver «Salidas individuales» en `MANUAL_USUARIO.md`.
+Un destino vertical añadido en directo pone en marcha el codificador 9:16 en ese momento. Solo al añadir una salida
+horizontal a una transmisión que era solo vertical se rehace la codificación (corte de 1-2 s, la app avisa antes).
+
 ## Qué está comprobado y qué no
 
 * **Comprobado** (pruebas automáticas, `RtmpIntegrationTest`): el cliente RTMP publica en FFmpeg como servidor RTMP;
@@ -121,6 +128,9 @@ siguiente fotograma clave en ese destino (no afecta a los demás) y lo indica en
 * **Comprobado en el emulador** (CI, `ci/e2e_emulator.sh`, pasos 14): un destino horizontal y otro vertical a la vez,
   cada uno recibido por un FFmpeg distinto: llegan **1280×720** y **720×1280**, y en el vertical las barras de color
   confirman un **recorte central sin deformar** (`ci/check_framing.py`). Con solo un destino vertical llega 720×1280.
+  Botones individuales (paso 15): SRT sola, se añaden un destino vertical y RTSP en directo y se vuelven a quitar;
+  SRT se recibe sin cortes todo el tiempo, el vertical añadido llega a 720×1280 con el encuadre correcto, y al apagar
+  la última salida la transmisión termina. También se comprueba añadir un horizontal a una transmisión solo vertical.
   Los cálculos de encuadre tienen pruebas unitarias (`FramingTest`). Las reglas de la calidad automática (bajar al
   saturarse, volver al máximo, histéresis, mínimo) tienen pruebas unitarias (`AdaptiveBitrateTest`), y
   `AdaptiveBitrateRtmpTest` la prueba con una red real limitada: la salida RTMP publica en FFmpeg a través de un proxy

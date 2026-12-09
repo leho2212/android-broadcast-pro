@@ -115,6 +115,9 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-32 | Calidad automática con YouTube + TikTok (dos codificadores) por la misma red limitada | Bajan los dos vídeos; ninguno se corta | ⏳ |
 | P-33 | Calidad automática por SRT a vMix con pérdidas (Wi-Fi lejano) | El bitrate se ajusta a las pérdidas; sin cortes en vMix | ⏳ |
 | P-34 | Líneas guía 9:16: comparar la zona segura con la interfaz real de TikTok e Instagram | Caras y rótulos dentro de la zona segura no quedan tapados | ⏳ |
+| P-35 | Botones individuales en un teléfono real: iniciar SRT, añadir YouTube y TikTok, apagar YouTube | SRT y TikTok siguen sin cortes en vMix y en TikTok; YouTube termina | ⏳ |
+| P-36 | Añadir TikTok (9:16) en directo a una transmisión horizontal con la cámara real | Breve congelación de imagen como máximo; ninguna salida se desconecta | ⏳ |
+| P-37 | Transmisión solo TikTok y añadir YouTube | Aviso previo; corte de 1-2 s y reconexión automática de ambas | ⏳ |
 
 ## C. Hoja de resultados físicos
 

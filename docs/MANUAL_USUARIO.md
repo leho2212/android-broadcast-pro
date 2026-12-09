@@ -10,7 +10,7 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 | Lámparas LIVE / CONNECTED / DISCONNECTED / ERROR | Estado global. LIVE = al menos un receptor está recibiendo. CONNECTED = transmitiendo o servidor activo esperando receptor. DISCONNECTED = fuente o enlace perdido, reintentando. ERROR = fallo que requiere atención. |
 | Estado | Mensajes de cada salida y de la fuente |
 | ● INICIAR TRANSMISIÓN | Arranca codificador, audio y salida(s) |
-| ◉ INICIAR NDI / AÑADIR NDI / DETENER NDI | Inicia NDI solo, lo añade a la transmisión en curso o lo apaga (ver `GUIA_NDI.md`) |
+| Salidas · inicio individual | Un botón por salida: **RTP/UDP, SRT, RTSP, NDI, OMT** y **cada destino de plataforma** (YouTube, Facebook, TikTok, Instagram…, con su 16:9 o 9:16). Cada botón enciende o apaga solo esa salida; ver «Salidas individuales» |
 | ■ DETENER TRANSMISIÓN | Detiene todo y libera la red |
 | CAMBIAR FUENTE | Lista cámaras (trasera, frontal, otras lentes, externas), capturadoras USB y la **señal de prueba** (barras de color con hora y contador de fotogramas, útil para ajustar vMix y medir latencia). En directo cambia la fuente sin cortar la salida (misma resolución) |
 | CONFIGURACIÓN | Destinos, SRT, RTSP, audio, red, salida simultánea, registro |
@@ -18,6 +18,27 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 | Calidad | Resolución (720p/1080p/4K), FPS (25/30/50/60) y bitrate. **Solo se listan combinaciones que la cámara y el codificador del teléfono declaran soportar** |
 | Audio | Vúmetro (pico y RMS en dBFS), SILENCIAR/ACTIVAR AUDIO y volumen 0–200 % |
 | Red y estadísticas | IP local, códec, bitrate real medido, paquetes, tramas descartadas, pérdidas/retransmisiones y RTT (SRT), clientes (RTSP), temperatura y batería |
+
+## Salidas individuales
+
+Debajo de INICIAR/DETENER hay un botón por salida. Cada uno funciona por separado:
+
+* **▶ SALIDA** (apagada): si no hay transmisión, empieza a emitir solo por esa salida. Si ya hay transmisión, la añade
+  sin cortar las que están en directo (misma codificación).
+* **■ SALIDA · EN VIVO** (rojo): pulse para detener solo esa salida; las demás siguen. Al apagar la última, la
+  transmisión termina.
+* Los destinos de plataforma aparecen si tienen URL en Configuración → Plataformas (no hace falta marcarlos como
+  activos: la casilla «activo» solo decide qué sale con ● INICIAR TRANSMISIÓN).
+* **Orientación**: un destino 9:16 (TikTok/Instagram) añadido a una transmisión horizontal pone en marcha el
+  codificador vertical en ese momento, sin cortar las demás salidas (la imagen puede congelarse un instante mientras se
+  reconecta la fuente). Al apagar el último destino vertical, ese codificador se detiene.
+* **Única excepción**: si la transmisión es **solo vertical** (p. ej. empezó con el botón de TikTok) y se añade una
+  salida horizontal (YouTube, SRT, RTSP, RTP, NDI u OMT), hay que rehacer la codificación: la app lo pregunta antes y las
+  salidas en curso se cortan 1-2 segundos y se reconectan solas. Para evitarlo, empiece por la salida horizontal.
+* NDI y OMT piden confirmación si el teléfono está por debajo de lo recomendado para emitirlos a la vez que otra salida.
+* La calidad automática y la protección térmica siguen funcionando con cualquier combinación de salidas.
+* Si se emite a una plataforma desde una transmisión iniciada para vMix con un GOP de más de 2 s, la app pide un
+  fotograma clave cada 2 s, como exigen las plataformas.
 
 ## Controles de cámara (Camera2)
 

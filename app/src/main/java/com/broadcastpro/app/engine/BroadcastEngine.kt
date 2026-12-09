@@ -80,7 +80,9 @@ class BroadcastEngine(private val context: Context) {
     private var encoder: VideoEncoder? = null
     /** Segundo codificador 9:16 para TikTok/Instagram cuando a la vez hay destinos horizontales (YouTube/Facebook). */
     private var vEncoder: VideoEncoder? = null
-    private var vHub: StreamHub? = null
+    @Volatile private var vHub: StreamHub? = null
+    /** Última configuración de audio (para el codificador vertical que se añade en directo). */
+    @Volatile private var lastAudioConfig: com.broadcastpro.core.media.AudioConfig? = null
     private var vBitrateBps = 0
     private val overlayBitmaps = arrayOfNulls<android.graphics.Bitmap>(2)
     /** Calidad automática según la red (null = desactivada) y factor de la protección térmica. */
@@ -287,20 +289,71 @@ class BroadcastEngine(private val context: Context) {
         return ok to "RAM %.1f GB, %d núcleos%s".format(gb, cores, if (ok) "" else " (se requieren ≥ 4 GB y ≥ 6 núcleos)")
     }
 
-    /** Protocolo forzado por el botón NDI/OMT al iniciar sin otra transmisión (null = el de la configuración). */
-    private var protocolOverride: Protocol? = null
-    /** Salidas NDI/OMT añadidas con su botón a una transmisión ya en curso (se reponen si se reinicia el codificador). */
-    private val extras = linkedSetOf<Protocol>()
+    /** Ajustes forzados al iniciar desde un botón individual (null = los de la configuración, botón INICIAR). */
+    private var override: StreamSettings? = null
     /** Ajustes efectivos de la transmisión en curso. */
-    private val active: StreamSettings
-        get() = protocolOverride?.let { settings.copy(protocol = it, secondaryProtocol = null) } ?: settings
-
-    private fun isOutputOf(p: Protocol, o: OutputSink) = when (p) {
-        Protocol.NDI -> o is com.broadcastpro.app.output.NdiOutput
-        Protocol.OMT -> o is OmtOutput
-        else -> false
+    private val active: StreamSettings get() = override ?: settings
+    /** Clave de cada salida en curso: "RTP", "SRT", "RTSP", "NDI", "OMT" o "RTMP:<n.º de destino>". */
+    private val sinkKeys = java.util.concurrent.ConcurrentHashMap<OutputSink, String>()
+    /** Envío periódico de fotogramas clave cuando se añade una plataforma a un codificador con GOP > 2 s. */
+    private var gopForced = false
+    private val gopTick = object : Runnable {
+        override fun run() {
+            if (!broadcasting || !gopForced) return
+            if (allOutputs().any { it is com.broadcastpro.core.rtmp.RtmpOutput }) encoder?.requestKeyFrame()
+            main.postDelayed(this, 2000)
+        }
     }
-    private fun outputActive(p: Protocol) = hub?.outputs?.any { isOutputOf(p, it) } == true
+
+    private fun allOutputs(): List<OutputSink> = (hub?.outputs ?: emptyList()) + (vHub?.outputs ?: emptyList())
+    private fun keyOf(o: OutputSink): String? = sinkKeys[o]
+    private fun protocolOf(key: String): Protocol? =
+        if (key.startsWith(RTMP_PREFIX)) Protocol.RTMP else Protocol.values().firstOrNull { it.name == key }
+    private fun destOf(key: String): Pair<Int, com.broadcastpro.app.settings.RtmpDestination>? =
+        key.removePrefix(RTMP_PREFIX).toIntOrNull()?.let { i -> settings.rtmpDestinations.getOrNull(i)?.let { i to it } }
+
+    /** true si la salida [key] está en curso. */
+    fun isOutputActive(key: String): Boolean = allOutputs().any { keyOf(it) == key }
+    /** Claves de las salidas en curso, en orden de inicio. */
+    fun activeOutputKeys(): List<String> = allOutputs().mapNotNull { keyOf(it) }.distinct()
+
+    /** Una salida que se puede iniciar y detener por separado (botón propio en la pantalla principal). */
+    data class OutputChoice(val key: String, val label: String, val protocol: Protocol, val available: String?)
+
+    /** Salidas con botón individual: RTP/UDP, SRT, RTSP, NDI, OMT y cada destino de plataforma con URL. */
+    fun outputChoices(): List<OutputChoice> {
+        val s = settings
+        val list = mutableListOf(
+            OutputChoice("RTP", "RTP/UDP", Protocol.RTP, null),
+            OutputChoice("SRT", "SRT ${s.srtMode.label}", Protocol.SRT, null),
+            OutputChoice("RTSP", "RTSP", Protocol.RTSP, null),
+            OutputChoice("NDI", "NDI", Protocol.NDI, availability(Protocol.NDI)),
+            OutputChoice("OMT", "OMT", Protocol.OMT, availability(Protocol.OMT)),
+        )
+        s.rtmpDestinations.forEachIndexed { i, d ->
+            if (d.url.isNotBlank()) list += OutputChoice("$RTMP_PREFIX$i", "${d.name} ${if (d.vertical) "9:16" else "16:9"}", Protocol.RTMP, null)
+        }
+        return list
+    }
+
+    /** true si iniciar [key] obliga a rehacer la codificación (transmisión solo vertical y salida horizontal). */
+    fun restartNeededFor(key: String): Boolean = broadcasting && !isOutputActive(key) && active.onlyVertical &&
+        !(key.startsWith(RTMP_PREFIX) && destOf(key)?.second?.vertical == true)
+
+    /** Ajustes para emitir exactamente las salidas [keys] (las de vMix van con vídeo horizontal; las plataformas, en su orientación). */
+    private fun settingsFor(keys: Collection<String>): StreamSettings {
+        val rtmp = keys.filter { it.startsWith(RTMP_PREFIX) }.mapNotNull { k -> destOf(k)?.first }.toSet()
+        val others = keys.mapNotNull { protocolOf(it) }.filter { it != Protocol.RTMP }.distinct()
+        val dests = settings.rtmpDestinations.mapIndexed { i, d -> d.copy(enabled = i in rtmp) }
+        return when {
+            rtmp.isNotEmpty() -> settings.copy(protocol = Protocol.RTMP, secondaryProtocol = others.firstOrNull(), rtmpDestinations = dests)
+            others.isNotEmpty() -> settings.copy(protocol = others.first(), secondaryProtocol = null, rtmpDestinations = dests)
+            else -> settings
+        }
+    }
+
+    private fun isOutputOf(p: Protocol, o: OutputSink) = keyOf(o)?.let { protocolOf(it) } == p
+    private fun outputActive(p: Protocol) = allOutputs().any { isOutputOf(p, it) }
     private fun availability(p: Protocol): String? = when (p) {
         Protocol.NDI -> if (NdiSupport.isAvailable) null else NdiSupport.UNAVAILABLE_REASON
         Protocol.OMT -> if (OmtSupport.isAvailable) null else OmtSupport.UNAVAILABLE_REASON
@@ -314,71 +367,172 @@ class BroadcastEngine(private val context: Context) {
     /** Salida OMT en curso (para mostrar su estado). */
     val omtOutput: OmtOutput? get() = hub?.outputs?.filterIsInstance<OmtOutput>()?.firstOrNull()
 
-    /** Si añadir NDI/OMT a la transmisión en curso supera lo recomendado para este teléfono, el motivo; si no, null. */
+    /** NDI y OMT decodifican y recodifican: si añadirlos supera lo recomendado para este teléfono, el motivo; si no, null. */
     fun addWarning(p: Protocol): String? {
-        if (!broadcasting || outputActive(p)) return null
+        if (!broadcasting || outputActive(p) || (p != Protocol.NDI && p != Protocol.OMT)) return null
         val (ok, why) = canRunSimultaneous()
         return if (ok) null else why
     }
     fun ndiAddWarning(): String? = addWarning(Protocol.NDI)
     fun omtAddWarning(): String? = addWarning(Protocol.OMT)
 
+    /** Botones NDI/OMT (compatibilidad): equivalen a los botones individuales de esas salidas. */
+    fun startExtra(p: Protocol, force: Boolean = false): String? = startOutput(p.name, force)
+    fun stopExtra(p: Protocol): Boolean = stopOutput(p.name)
+
     /**
-     * Botones NDI y OMT: sin transmisión, inicia una transmisión solo por ese protocolo; con una transmisión en curso,
-     * lo añade como salida adicional con la misma codificación (sin cortar la salida principal).
-     * Si el teléfono está por debajo de lo recomendado, solo se añade con [force] (confirmación del operador).
+     * Botón individual de una salida. Sin transmisión, empieza a emitir solo por esa salida. Con una transmisión en
+     * curso, la añade sin cortar las demás: misma codificación si coincide la orientación, o el codificador vertical
+     * 9:16 si es un destino vertical y la transmisión es horizontal. Solo si la transmisión es solo vertical y se añade
+     * una salida horizontal hay que rehacer la codificación (las demás salidas se cortan ≈ 1-2 s y se reconectan).
+     * NDI/OMT en teléfonos por debajo de lo recomendado solo se añaden con [force] (confirmación del operador).
      */
-    fun startExtra(p: Protocol, force: Boolean = false): String? {
+    fun startOutput(key: String, force: Boolean = false): String? {
+        val p = protocolOf(key) ?: return "Salida desconocida: $key"
         availability(p)?.let { return it }
-        if (outputActive(p)) return null
-        if (!broadcasting) return startBroadcast(only = p)
+        val dest = if (p == Protocol.RTMP) (destOf(key)?.second ?: return "El destino de plataforma ya no existe.") else null
+        dest?.validate()?.let { return it }
+        if (isOutputActive(key)) return null
+        if (!broadcasting) return startWith(settingsFor(listOf(key)))
         val h = hub ?: return "No hay transmisión activa."
         val s = active
-        s.validate(p)?.let { return it }
-        val (ok, why) = canRunSimultaneous()
-        if (!ok && !force) return "Este teléfono no admite ${p.label} a la vez que ${s.protocol.label}: $why. " +
-            "Detenga la transmisión y pulse INICIAR ${p.name} para emitir solo por ${p.name}."
-        if (!ok) AppLog.w("${p.name} añadido por decisión del operador aunque el teléfono está por debajo de lo recomendado: $why")
-        val r = routeFor(p, s)
+        val label = dest?.name ?: p.name
+        if (dest == null) s.validate(p)?.let { return it }
+        if (p == Protocol.NDI || p == Protocol.OMT) {
+            val (ok, why) = canRunSimultaneous()
+            if (!ok && !force) return "Este teléfono no admite ${p.label} a la vez que otra salida: $why. " +
+                "Detenga la transmisión y pulse ${p.name} para emitir solo por ${p.name}."
+            if (!ok) AppLog.w("${p.name} añadido por decisión del operador aunque el teléfono está por debajo de lo recomendado: $why")
+        }
+        val mainPortrait = s.onlyVertical
+        val wantsPortrait = dest?.vertical == true
+        if (mainPortrait && !wantsPortrait) {
+            // La codificación en curso es 9:16: para una salida horizontal se rehace la cadena con todas las salidas.
+            AppLog.w("$label necesita vídeo horizontal: se rehace la codificación con todas las salidas")
+            return restartWith(activeOutputKeys() + key)
+        }
+        val r = if (p == Protocol.RTMP) network.route(s.networkInterface, runCatching { dest!!.target().host }.getOrNull(), com.broadcastpro.core.net.Direction.OUTBOUND)
+                else routeFor(p, s)
         r.plan.error?.let { return it }
         return try {
-            routes[p] = r
-            h.add(createOutput(p, s))
-            extras += p
-            AppLog.i("${p.name} añadido a la transmisión en curso (${r.plan.description})")
+            if (p != Protocol.RTMP || routes[p] == null) routes[p] = r
+            if (dest != null) {
+                val target = if (wantsPortrait && !mainPortrait)
+                    vHub ?: ensureVertical(listOf(dest)) ?: return lastError ?: "No se pudo iniciar el vídeo vertical."
+                    else h
+                target.add(createRtmpOutput(destOf(key)!!.first, dest))
+                if (s.effectiveGop > s.fps * 2 && !gopForced) { gopForced = true; main.postDelayed(gopTick, 2000) }
+            } else {
+                h.add(createOutput(p, s).also { sinkKeys[it] = key })
+                if (p == Protocol.RTP) main.post { writeSdpIfNeeded() }
+            }
+            AppLog.i("$label añadido a la transmisión en curso (${r.plan.description})")
             notifyChanged()
             null
         } catch (e: Exception) {
-            routes.remove(p)
-            AppLog.e("No se pudo iniciar ${p.name}", e)
-            "No se pudo iniciar ${p.name}: ${e.message}"
+            if (activeOutputKeys().none { protocolOf(it) == p }) routes.remove(p)
+            AppLog.e("No se pudo iniciar $label", e)
+            "No se pudo iniciar $label: ${e.message}"
         }
     }
 
-    /** Apaga NDI/OMT. Devuelve true si era la única salida: entonces quien llama debe detener la transmisión entera. */
-    fun stopExtra(p: Protocol): Boolean {
-        val h = hub ?: return false
-        val outs = h.outputs.filter { isOutputOf(p, it) }
+    /** Detiene una salida sin tocar las demás. Devuelve true si era la única: entonces quien llama detiene la transmisión. */
+    fun stopOutput(key: String): Boolean {
+        val all = allOutputs()
+        val outs = all.filter { keyOf(it) == key }
         if (outs.isEmpty()) return false
-        if (outs.size == h.outputs.size) return true
-        outs.forEach { h.remove(it); outputMessages.remove(it.name) }
-        routes.remove(p)
-        extras -= p
-        AppLog.i("${p.name} detenido; la transmisión principal continúa")
+        if (outs.size == all.size) return true
+        outs.forEach { o -> hub?.remove(o); vHub?.remove(o); sinkKeys.remove(o); outputMessages.remove(o.name) }
+        protocolOf(key)?.let { p -> if (activeOutputKeys().none { protocolOf(it) == p }) routes.remove(p) }
+        if (vHub != null && vHub!!.outputs.isEmpty()) stopVerticalLive()
+        AppLog.i("${destOf(key)?.second?.name ?: key} detenido; las demás salidas continúan")
         notifyChanged()
         return false
     }
+
+    /** Rehace la cadena de codificación con exactamente las salidas [keys] (orientación o recuperación tras un error). */
+    private fun restartWith(keys: List<String>): String? {
+        val list = keys.distinct()
+        stopBroadcastInternal()
+        if (list.isEmpty()) return null
+        val err = startWith(settingsFor(list))
+        if (err != null) return err
+        // NDI/OMT y salidas de vMix adicionales: el operador ya las había confirmado (force).
+        list.filterNot { isOutputActive(it) }.forEach { k -> startOutput(k, force = true)?.let { lastError = it; AppLog.w("Al reponer $k: $it") } }
+        notifyChanged()
+        return null
+    }
+
+    /** Codificador vertical en directo para el primer destino 9:16 añadido a una transmisión horizontal. */
+    private fun ensureVertical(dests: List<com.broadcastpro.app.settings.RtmpDestination>): StreamHub? {
+        val s = active
+        val kbps = Framing.scaledBitrateKbps(s.videoBitrateKbps, s.width, s.height, s.verticalWidth, s.verticalHeight)
+        val vh = startVerticalEncoder(s, kbps, dests.joinToString { it.name }) ?: return null
+        lastAudioConfig?.let { vh.onAudioConfig(it) }
+        val err = rebuildCompositor()
+        if (err != null || compositor == null) {
+            stopVerticalLive()
+            lastError = "Destinos verticales desactivados: ${err ?: "sin compositor OpenGL"}."
+            return null
+        }
+        applyBitrate()
+        return vh
+    }
+
+    /** Quita el codificador vertical en directo: primero se rehace el compositor sin su superficie y luego se detiene. */
+    private fun stopVerticalLive() {
+        vHub?.let { v -> v.outputs.forEach { sinkKeys.remove(it) }; v.removeAll() }
+        vHub = null
+        val ve = vEncoder
+        vEncoder = null
+        vBitrateBps = 0
+        if (broadcasting) rebuildCompositor()
+        ve?.stop()
+    }
+
+    /**
+     * Vuelve a crear el compositor OpenGL con las salidas actuales (principal y, si existe, vertical) sin parar los
+     * codificadores ni desconectar las salidas: solo la fuente se reconecta (un instante sin imagen nueva).
+     */
+    private fun rebuildCompositor(): String? {
+        val s = active
+        val enc = encoder ?: return "Sin codificador"
+        source?.setSurfaces(previewSurface, null)
+        compositor?.release(wait = true); compositor = null
+        var err: String? = null
+        run {
+            val targets = listOfNotNull(
+                com.broadcastpro.app.overlay.GlCompositor.Target(enc.inputSurface, s.mainWidth, s.mainHeight),
+                vEncoder?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it.inputSurface, s.verticalWidth, s.verticalHeight) },
+            )
+            compositor = try { com.broadcastpro.app.overlay.GlCompositor(targets, s.width, s.height, s.phoneVertical) } catch (e: Exception) {
+                AppLog.e("Compositor no disponible", e); err = e.message ?: "compositor no disponible"; null
+            }
+            overlayBitmaps.fill(null)
+            pushOverlay()
+        }
+        source?.setSurfaces(previewSurface, encoderTarget())
+        encoder?.requestKeyFrame(); vEncoder?.requestKeyFrame()
+        return err
+    }
+
+    private fun needsCompositor(s: StreamSettings) = overlay.enabled || vEncoder != null || s.onlyVertical || s.phoneVertical ||
+        s.mainWidth * s.height != s.mainHeight * s.width
 
     fun startNdi(force: Boolean = false): String? = startExtra(Protocol.NDI, force)
     fun stopNdi(): Boolean = stopExtra(Protocol.NDI)
     fun startOmt(force: Boolean = false): String? = startExtra(Protocol.OMT, force)
     fun stopOmt(): Boolean = stopExtra(Protocol.OMT)
 
-    fun startBroadcast(only: Protocol? = null): String? {
+    /** Botón INICIAR: salidas de la configuración; [only] fuerza un único protocolo. */
+    fun startBroadcast(only: Protocol? = null): String? =
+        if (broadcasting) null else startWith(only?.let { settings.copy(protocol = it, secondaryProtocol = null) })
+
+    private fun startWith(ov: StreamSettings?): String? {
         if (broadcasting) return null
         wantSource = true
         if (source == null) restartSource() // puede ajustar resolución/FPS a la cámara
-        protocolOverride = only
+        override = ov
         val s = active
         for (p in listOfNotNull(s.protocol, s.secondaryProtocol)) availability(p)?.let { return it }
         s.validate(s.protocol)?.let { return it }
@@ -442,11 +596,13 @@ class BroadcastEngine(private val context: Context) {
         encoder = enc
         mainBitrateBps = mainKbps * 1000
         // Destinos verticales junto a horizontales: segundo codificador 9:16 alimentado por el mismo compositor.
-        val vh = if (s.needsVerticalEncoder) startVerticalEncoder(s, vKbps) else null
+        val vh = if (s.needsVerticalEncoder) startVerticalEncoder(s, vKbps, s.verticalRtmp.joinToString { it.name }) else null
+        lastAudioConfig = null
         if (s.audioInput != AudioInput.NONE) {
+            // El audio va al reparto principal y al vertical (que puede añadirse o quitarse en directo).
             val a = AudioEngine(context, s.audioInput, s.audioSampleRate, s.audioChannels, s.audioBitrateKbps * 1000,
-                onConfig = { c -> h.onAudioConfig(c); vh?.onAudioConfig(c); main.post { writeSdpIfNeeded() } },
-                onFrame = { f -> h.onFrame(f); vh?.onFrame(f) },
+                onConfig = { c -> lastAudioConfig = c; h.onAudioConfig(c); vHub?.onAudioConfig(c); main.post { writeSdpIfNeeded() } },
+                onFrame = { f -> h.onFrame(f); vHub?.onFrame(f) },
                 onError = { msg -> main.post { lastError = msg; notifyChanged() } })
             a.gain = s.audioGain
             a.muted = audioMuted
@@ -459,27 +615,28 @@ class BroadcastEngine(private val context: Context) {
             createOutputs(s.protocol, s).forEach { h.add(it) }
             val second = s.secondaryProtocol
             if (second != null && second != s.protocol) {
-                val (ok, why) = canRunSimultaneous()
+                // Con plataformas, la segunda salida es una salida de vMix ligera (RTP/SRT/RTSP): no hace falta comprobarlo.
+                val (ok, why) = if (s.protocol == Protocol.RTMP && second != Protocol.NDI && second != Protocol.OMT) true to "" else canRunSimultaneous()
                 if (ok) createOutputs(second, s).forEach { h.add(it) }
                 else { lastError = "Salida simultánea desactivada: $why"; AppLog.w(lastError!!) }
             }
-            vh?.let { v -> createRtmpOutputs(s.verticalRtmp).forEach { v.add(it) } }
+            vh?.let { v -> createRtmpOutputs(s, s.verticalRtmp).forEach { v.add(it) } }
         } catch (e: Exception) {
             AppLog.e("No se pudo iniciar la salida", e)
             stopBroadcastInternal()
             return "No se pudo iniciar ${s.protocol.label}: ${e.message}"
         }
         // Compositor OpenGL entre la fuente y el codificador: gráficos, encuadre 9:16/16:9 y segundo codificador vertical.
-        val needsCompositor = overlay.enabled || vh != null || s.onlyVertical || s.phoneVertical ||
-            s.mainWidth * s.height != s.mainHeight * s.width
-        if (needsCompositor) {
+        // Se usa siempre que el teléfono lo permita: así una salida vertical o los gráficos se pueden añadir en directo
+        // sin que la fuente tenga que volver a conectarse directamente a la superficie del codificador.
+        run {
             val targets = listOfNotNull(
                 com.broadcastpro.app.overlay.GlCompositor.Target(enc.inputSurface, s.mainWidth, s.mainHeight),
                 vEncoder?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it.inputSurface, s.verticalWidth, s.verticalHeight) },
             )
             compositor = try { com.broadcastpro.app.overlay.GlCompositor(targets, s.width, s.height, s.phoneVertical) } catch (e: Exception) {
                 AppLog.e("Compositor no disponible", e)
-                lastError = "Compositor OpenGL no disponible (${e.message}): sin gráficos" +
+                if (needsCompositor(s)) lastError = "Compositor OpenGL no disponible (${e.message}): sin gráficos" +
                     (if (vh != null || s.onlyVertical || s.phoneVertical) " ni encuadre vertical" else "") + "."
                 null
             }
@@ -515,21 +672,23 @@ class BroadcastEngine(private val context: Context) {
      * destinos verticales van al codificador vertical, salvo que todos lo sean (entonces el principal ya es vertical).
      */
     private fun createOutputs(p: Protocol, s: StreamSettings): List<OutputSink> =
-        if (p == Protocol.RTMP) createRtmpOutputs(if (s.onlyVertical) s.activeRtmp else s.activeRtmp.filterNot { it.vertical })
-        else listOf(createOutput(p, s))
+        if (p == Protocol.RTMP) createRtmpOutputs(s, if (s.onlyVertical) s.activeRtmp else s.activeRtmp.filterNot { it.vertical })
+        else listOf(createOutput(p, s).also { sinkKeys[it] = p.name })
 
-    private fun createRtmpOutputs(list: List<com.broadcastpro.app.settings.RtmpDestination>): List<OutputSink> = list.map { d ->
+    /** Una salida RTMP por destino; la clave lleva su posición en la lista de destinos. */
+    private fun createRtmpOutputs(s: StreamSettings, list: List<com.broadcastpro.app.settings.RtmpDestination>): List<OutputSink> =
+        list.map { d -> createRtmpOutput(s.rtmpDestinations.indexOf(d), d) }
+
+    private fun createRtmpOutput(index: Int, d: com.broadcastpro.app.settings.RtmpDestination): OutputSink =
         com.broadcastpro.core.rtmp.RtmpOutput(d.name, d.target(),
             socketFactory = { java.net.Socket().also { sock -> routes[Protocol.RTMP]?.iface?.network?.bindSocket(sock) } },
-            log = { AppLog.i(it) })
-    }
+            log = { AppLog.i(it) }).also { sinkKeys[it] = "$RTMP_PREFIX$index" }
 
     /**
      * Inicia el codificador vertical 9:16 y su reparto de salidas. Si el teléfono no puede (no admite el tamaño o no
      * tiene un segundo codificador por hardware), lo avisa y la transmisión horizontal sigue sin los destinos verticales.
      */
-    private fun startVerticalEncoder(s: StreamSettings, kbps: Int): StreamHub? {
-        val names = s.verticalRtmp.joinToString { it.name }
+    private fun startVerticalEncoder(s: StreamSettings, kbps: Int, names: String): StreamHub? {
         val why = when {
             !VideoEncoder.supports(s.verticalWidth, s.verticalHeight, s.fps) ->
                 "el codificador no admite ${s.verticalWidth}x${s.verticalHeight} a ${s.fps} FPS"
@@ -617,11 +776,11 @@ class BroadcastEngine(private val context: Context) {
     private fun recoverEncoder() {
         if (!broadcasting) return
         AppLog.w("Reiniciando la cadena de codificación tras un error")
-        val only = protocolOverride; val extra = extras.toList()
+        val ov = override; val keys = activeOutputKeys()
         stopBroadcastInternal()
         main.postDelayed({
-            // Se reponen las salidas añadidas: el operador ya las confirmó (force).
-            val err = startBroadcast(only) ?: extra.firstNotNullOfOrNull { startExtra(it, force = true) }
+            // Se reponen exactamente las salidas que estaban en curso (las añadidas con su botón ya se confirmaron).
+            val err = if (keys.isEmpty()) startWith(ov) else restartWith(keys)
             err?.let { lastError = it; notifyChanged() }
         }, 1000)
     }
@@ -634,8 +793,9 @@ class BroadcastEngine(private val context: Context) {
 
     private fun stopBroadcastInternal() {
         broadcasting = false
-        protocolOverride = null
-        extras.clear()
+        override = null
+        gopForced = false
+        main.removeCallbacks(gopTick)
         source?.setSurfaces(previewSurface, null)
         compositor?.release(); compositor = null
         main.removeCallbacks(overlayTick)
@@ -643,6 +803,7 @@ class BroadcastEngine(private val context: Context) {
         abr = null; abrPrev.clear()
         hub?.removeAll(); hub = null
         stopVertical()
+        sinkKeys.clear()
         audio?.stop(); audio = null
         encoder?.stop(); encoder = null
         outputMessages.clear()
@@ -771,6 +932,8 @@ class BroadcastEngine(private val context: Context) {
     }
 
     fun clearError() { lastError = null; notifyChanged() }
+
+    private companion object { const val RTMP_PREFIX = "RTMP:" }
 
     private fun notifyChanged() { onStatusChanged?.invoke() }
 }
