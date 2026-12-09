@@ -127,20 +127,23 @@ adb logcat -d 2>/dev/null | grep -E "Compositor activo|Codificador vertical|Dest
 cmd --es abp_cmd stop; sleep 3
 
 # 1-quater) Calidad automática: el teléfono publica a 4000 kbps por RTMP a través de un proxy que limita la subida a
-# 1500 kbps durante 25 s y luego deja pasar todo. Se espera que la app baje el bitrate (sin cortar) y lo vuelva a subir.
-echo "== Calidad automática (subida limitada a 1,5 Mbps durante 25 s)" | tee -a $R
-( timeout -k 5 75 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://127.0.0.1:1935/live2/clave-abr -t 55 -c copy $OUT/16_abr.flv > $OUT/16_abr_ffmpeg.log 2>&1 ) &
+# 300 kbps durante 20 s y luego deja pasar todo. (La señal de prueba se comprime a ≈ 1 Mbps, así que el límite tiene que
+# estar por debajo.) Se espera que la app baje el bitrate sin cortar y que lo vuelva a subir cuando la red mejora.
+echo "== Calidad automática (subida limitada a 300 kbps durante 20 s)" | tee -a $R
+( timeout -k 5 90 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://127.0.0.1:1935/live2/clave-abr -t 75 -c copy $OUT/16_abr.flv > $OUT/16_abr_ffmpeg.log 2>&1 ) &
 FA=$!
-( timeout -k 5 80 python3 ci/throttle_proxy.py 1937 127.0.0.1:1935 1500 25 > $OUT/16_abr_proxy.log 2>&1 ) &
+( timeout -k 5 95 python3 ci/throttle_proxy.py 1937 127.0.0.1:1935 300 20 > $OUT/16_abr_proxy.log 2>&1 ) &
 FP=$!
 sleep 2
 adb shell log -t ABP_MARCA inicio_calidad_auto
 cmd --es abp_cmd start --es abp_source test --es abp_protocol RTMP --es abp_rtmp_url rtmp://10.0.2.2:1937/live2 --es abp_rtmp_key clave-abr --ez abp_abr true $COMMON
 sleep 62
 shot 16_calidad_automatica
+adb shell log -t ABP_MARCA fin_calidad_auto
 cmd --es abp_cmd stop; sleep 3
 wait $FA; kill $FP 2>/dev/null; wait $FP 2>/dev/null
-adb logcat -d 2>/dev/null | sed -n '/inicio_calidad_auto/,$p' | grep -o "Calidad automática: .*" > $OUT/16_abr_cambios.txt
+# Solo los cambios mientras transmitía (no los que provoca el cierre del receptor al terminar la prueba).
+adb logcat -d 2>/dev/null | sed -n '/inicio_calidad_auto/,/fin_calidad_auto/p' | grep -o "Calidad automática: .*" > $OUT/16_abr_cambios.txt
 adb logcat -d 2>/dev/null | sed -n '/inicio_calidad_auto/,$p' | grep -E "Calidad automática \(estado\)|RTMP prueba|RTMP" | cut -c1-400 | tail -25 | sed 's/^/    /' | tee -a $R
 sed 's/^/    /' $OUT/16_abr_cambios.txt | head -20 | tee -a $R
 DOWN=$(grep -c "red saturada\|red lenta" $OUT/16_abr_cambios.txt); UP=$(grep -c "red estable" $OUT/16_abr_cambios.txt)
