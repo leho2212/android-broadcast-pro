@@ -79,8 +79,27 @@ data class StreamSettings(
     val thermalProtection: Boolean = true,
     /** Destinos RTMP/RTMPS (YouTube, Facebook, TikTok…); se guardan aparte, con la clave cifrada. */
     val rtmpDestinations: List<RtmpDestination> = emptyList(),
+    /** Tamaño de la salida vertical 9:16 (TikTok, Instagram): 720x1280 o 1080x1920. */
+    val verticalWidth: Int = 720,
+    val verticalHeight: Int = 1280,
+    /**
+     * Cómo se sostiene el teléfono al transmitir. false (habitual): en horizontal; la salida vertical es un recorte
+     * central 9:16. true: en vertical; se aplica el giro de la cámara y la salida vertical usa la imagen completa
+     * (la horizontal es entonces un recorte central 16:9).
+     */
+    val phoneVertical: Boolean = false,
 ) {
     val activeRtmp: List<RtmpDestination> get() = rtmpDestinations.filter { it.enabled }
+    /** Destinos activos que reciben vídeo vertical 9:16. */
+    val verticalRtmp: List<RtmpDestination> get() = if (usesRtmp) activeRtmp.filter { it.vertical } else emptyList()
+    /** true si la transmisión solo tiene salidas verticales: entonces el codificador principal ya es vertical. */
+    val onlyVertical: Boolean get() = protocol == Protocol.RTMP && (secondaryProtocol == null || secondaryProtocol == Protocol.RTMP) &&
+        activeRtmp.isNotEmpty() && activeRtmp.all { it.vertical }
+    /** Tamaño del codificador principal. */
+    val mainWidth: Int get() = if (onlyVertical) verticalWidth else width
+    val mainHeight: Int get() = if (onlyVertical) verticalHeight else height
+    /** true si hace falta un segundo codificador vertical (hay destinos horizontales y verticales a la vez). */
+    val needsVerticalEncoder: Boolean get() = !onlyVertical && verticalRtmp.isNotEmpty()
     val usesRtmp: Boolean get() = protocol == Protocol.RTMP || secondaryProtocol == Protocol.RTMP
     /** Las plataformas piden un fotograma clave cada 2 s como máximo. */
     val effectiveGop: Int get() = if (usesRtmp) gopFrames.coerceAtMost(fps * 2) else gopFrames
@@ -127,6 +146,9 @@ data class StreamSettings(
                 keepScreenOn = p.getBoolean("screenOn", d.keepScreenOn),
                 thermalProtection = p.getBoolean("thermal", d.thermalProtection),
                 rtmpDestinations = PlatformStore.load(ctx),
+                verticalWidth = p.getInt("vWidth", d.verticalWidth),
+                verticalHeight = p.getInt("vHeight", d.verticalHeight),
+                phoneVertical = p.getBoolean("phoneVertical", d.phoneVertical),
             )
         }
     }
@@ -148,6 +170,7 @@ data class StreamSettings(
             .putString("audioInput", audioInput.name).putInt("asr", audioSampleRate).putInt("ach", audioChannels)
             .putInt("abr", audioBitrateKbps).putFloat("again", audioGain)
             .putString("netIf", networkInterface).putBoolean("screenOn", keepScreenOn).putBoolean("thermal", thermalProtection)
+            .putInt("vWidth", verticalWidth).putInt("vHeight", verticalHeight).putBoolean("phoneVertical", phoneVertical)
             .apply()
         PlatformStore.save(ctx, rtmpDestinations)
     }

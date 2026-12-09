@@ -58,6 +58,9 @@ class VideoEncoder(
             if (Build.VERSION.SDK_INT >= 29) info.isHardwareAccelerated
             else !info.name.startsWith("OMX.google.") && !info.name.startsWith("c2.android.")
 
+        /** Codificadores simultáneos que anuncia el H.264 por hardware (dos hacen falta para horizontal + vertical). */
+        fun maxInstances(): Int = try { encoders().firstOrNull()?.getCapabilitiesForType(MIME)?.maxSupportedInstances ?: 0 } catch (_: Exception) { 0 }
+
         /** ¿El codificador por hardware admite esta resolución y frecuencia? */
         fun supports(width: Int, height: Int, fps: Int): Boolean {
             val info = encoders().firstOrNull() ?: return false

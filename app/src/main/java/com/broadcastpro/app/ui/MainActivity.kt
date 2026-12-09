@@ -78,6 +78,7 @@ class MainActivity : Activity() {
 
     companion object { private const val REQ_PERMS = 10; private const val REQ_SAVE_SDP = 11; private const val REQ_LOGO = 12 }
     private lateinit var overlayImage: android.widget.ImageView
+    private lateinit var cropGuide: CropGuideView
     private var shownOverlayVersion = -1
 
     private val connection = object : ServiceConnection {
@@ -184,10 +185,18 @@ class MainActivity : Activity() {
                         theme = com.broadcastpro.app.overlay.OverlayTheme.CLASICO, accent = com.broadcastpro.app.overlay.AccentColor.ROJO,
                         logoOn = false, scoreOn = false, liveOn = false, clockCorner = com.broadcastpro.app.overlay.Corner.TOP_LEFT))
                 }
+                // Destinos RTMP de prueba: abp_rtmp_url/key (+ abp_rtmp_vertical) y opcionalmente un segundo destino
+                // abp_rtmp_url2/key2 (+ abp_rtmp_vertical2), p. ej. uno horizontal (YouTube) y otro vertical (TikTok).
                 i.getStringExtra("abp_rtmp_url")?.let { u ->
-                    st = st.copy(rtmpDestinations = listOf(com.broadcastpro.app.settings.RtmpDestination(
-                        com.broadcastpro.app.settings.PlatformPreset.CUSTOM, "RTMP prueba", u, i.getStringExtra("abp_rtmp_key") ?: "", true)))
+                    fun dest(name: String, url: String, key: String?, vertical: Boolean) = com.broadcastpro.app.settings.RtmpDestination(
+                        com.broadcastpro.app.settings.PlatformPreset.CUSTOM, name, url, key ?: "", true,
+                        if (vertical) com.broadcastpro.core.video.VideoOrientation.PORTRAIT else com.broadcastpro.core.video.VideoOrientation.LANDSCAPE)
+                    st = st.copy(rtmpDestinations = listOfNotNull(
+                        dest("RTMP prueba", u, i.getStringExtra("abp_rtmp_key"), i.getBooleanExtra("abp_rtmp_vertical", false)),
+                        i.getStringExtra("abp_rtmp_url2")?.let { u2 -> dest("RTMP prueba vertical", u2, i.getStringExtra("abp_rtmp_key2"), i.getBooleanExtra("abp_rtmp_vertical2", true)) },
+                    ))
                 }
+                if (i.hasExtra("abp_vertical_height")) st = st.copy(verticalWidth = i.getIntExtra("abp_vertical_width", 720), verticalHeight = i.getIntExtra("abp_vertical_height", 1280))
                 i.getStringExtra("abp_host")?.let { h -> st = st.copy(rtpHost = h, srtHost = h) }
                 if (i.hasExtra("abp_port")) i.getIntExtra("abp_port", 0).let { p -> st = st.copy(rtpPort = p, srtPort = p, rtspPort = p) }
                 if (i.hasExtra("abp_width")) st = st.copy(width = i.getIntExtra("abp_width", 1280), height = i.getIntExtra("abp_height", 720))
@@ -249,8 +258,11 @@ class MainActivity : Activity() {
         })
         previewFrame.addView(surfaceView, FrameLayout.LayoutParams(-1, -1))
         // Los gráficos se muestran encima de la vista previa (en el vídeo se componen con OpenGL).
-        overlayImage = android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.FIT_XY }
+        // FIT_CENTER: los gráficos de una salida vertical se ven centrados, justo sobre la zona que se recorta.
+        overlayImage = android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.FIT_CENTER }
         previewFrame.addView(overlayImage, FrameLayout.LayoutParams(-1, -1))
+        cropGuide = CropGuideView(this)
+        previewFrame.addView(cropGuide, FrameLayout.LayoutParams(-1, -1))
         overlayTally = label("PREVIEW", 14f, 0xFFFFFFFF.toInt(), true).apply {
             setPadding(dp(10), dp(4), dp(10), dp(4)); background = rounded(Palette.OFF, dp(4).toFloat())
         }
@@ -671,12 +683,21 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ estado
 
+    /** Muestra sobre la vista previa la zona que sale en los destinos verticales (recorte central 9:16). */
+    private fun updateCropGuide(st: com.broadcastpro.app.settings.StreamSettings) {
+        val v = st.verticalRtmp
+        if (v.isEmpty() || st.phoneVertical) { cropGuide.widthFraction = 0f; return }
+        cropGuide.widthFraction = com.broadcastpro.core.video.Framing.cropScale(st.width, st.height, st.verticalWidth, st.verticalHeight).first
+        cropGuide.caption = "9:16 · " + v.joinToString(" · ") { it.name }
+    }
+
     private fun refresh() {
         val s = service ?: return
         if (s.engine.overlayVersion != shownOverlayVersion) {
             shownOverlayVersion = s.engine.overlayVersion
             overlayImage.setImageBitmap(null); overlayImage.setImageBitmap(s.engine.overlayPreview)
         }
+        updateCropGuide(s.engine.settings)
         val st = s.engine.status()
         lampLive.set(st.tally == Tally.LIVE)
         lampConnected.set(st.tally == Tally.CONNECTED || st.tally == Tally.LIVE)

@@ -10,7 +10,7 @@
 | 7 | Manual de configuración de vMix | [GUIA_VMIX.md](GUIA_VMIX.md) |
 | 8 | Configuración SDP | [CONFIGURACION_SDP.md](CONFIGURACION_SDP.md) |
 | 9 | Configuración de SRT | [GUIA_SRT.md](GUIA_SRT.md) |
-| 9b | YouTube, Facebook y TikTok (RTMP/RTMPS) | [GUIA_PLATAFORMAS.md](GUIA_PLATAFORMAS.md) |
+| 9b | YouTube y Facebook en horizontal, TikTok e Instagram en vertical (RTMP/RTMPS) | [GUIA_PLATAFORMAS.md](GUIA_PLATAFORMAS.md) |
 | 9c | Gráficos sobre la imagen | [GUIA_GRAFICOS.md](GUIA_GRAFICOS.md) |
 | 10 | Guía de NDI | [GUIA_NDI.md](GUIA_NDI.md) |
 | 10b | Guía de OMT (Open Media Transport) | [GUIA_OMT.md](GUIA_OMT.md) |
@@ -31,6 +31,6 @@
 | Recepción en vMix (cualquier protocolo) | **No comprobado**: no hay vMix en el entorno de desarrollo. Ver GUIA_VMIX.md |
 | NDI | Implementado con el NDI SDK; se incluye solo si CI descarga el SDK (secreto `NDI_SDK_URL`). Recepción en vMix **pendiente de validación física**. Ver GUIA_NDI.md |
 | OMT (Open Media Transport) | Implementado (emisor en Kotlin + libvmx con el NDK, DNS-SD); probado en CI contra el **receptor oficial libomtnet**. Teléfonos de 64 bits. Recepción en vMix **pendiente de validación física**. Ver GUIA_OMT.md |
-| Plataformas RTMP/RTMPS (YouTube, Facebook, TikTok; varias a la vez) | Implementado y **probado contra FFmpeg** (RTMP y RTMPS); publicación en cada plataforma **pendiente de validación real**. Ver GUIA_PLATAFORMAS.md |
+| Plataformas RTMP/RTMPS (YouTube, Facebook en 16:9; TikTok, Instagram en 9:16; varias a la vez) | Implementado y **probado contra FFmpeg** (RTMP y RTMPS) y en el emulador (16:9 + 9:16 simultáneos); publicación en cada plataforma y dos codificadores en un teléfono real **pendientes de validación real**. Ver GUIA_PLATAFORMAS.md |
 | Gráficos sobre la imagen (logo, rótulo, reloj, marcador) | Compuestos con OpenGL antes del codificador; presencia en el vídeo comprobada en el emulador; rendimiento **pendiente de validación física**. Ver GUIA_GRAFICOS.md |
 | 4K y 50/60 FPS | Solo se ofrecen si cámara **y** codificador del teléfono los anuncian; su estabilidad debe comprobarse en cada modelo |

@@ -46,4 +46,4 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 ## Gráficos y plataformas
 
 * **GRÁFICOS** (pantalla principal): logotipo, rótulo inferior, reloj y marcador; se activan y desactivan en directo. Ver `GUIA_GRAFICOS.md`.
-* **Plataformas**: en Configuración → Plataformas active YouTube, Facebook, TikTok o un servidor propio y pegue la clave; elija el protocolo «Plataformas (RTMP/RTMPS)». Ver `GUIA_PLATAFORMAS.md`.
+* **Plataformas**: en Configuración → Plataformas active YouTube, Facebook, TikTok, Instagram o un servidor propio y pegue la URL y la clave; elija el protocolo «Plataformas (RTMP/RTMPS)». YouTube y Facebook salen en horizontal 16:9 y TikTok e Instagram en vertical 9:16 (cambiable por destino); con el teléfono en horizontal, el marco amarillo de la vista previa indica la zona que sale en vertical. Ver `GUIA_PLATAFORMAS.md`.

@@ -93,6 +93,53 @@ run_suite() {
 
 # 1) Señal de prueba generada por la app → codificador H.264 + AAC → salidas (obligatoria)
 run_suite test 10_senal_prueba 1
+
+# 1-bis) Plataformas en horizontal y vertical a la vez: un destino 16:9 (como YouTube/Facebook) y otro 9:16 (como
+# TikTok/Instagram), cada uno recibido por un FFmpeg distinto. Se comprueba el tamaño y el encuadre de cada vídeo.
+echo "== Plataformas: horizontal 16:9 + vertical 9:16 simultáneos" | tee -a $R
+frame_check() { # $1 flv, $2 ancho, $3 alto, $4 modo, $5 nombre
+  timeout -k 5 30 ffmpeg -nostdin -y -v error -ss 3 -i "$1" -frames:v 1 "$OUT/$5_fotograma.png" > /dev/null 2>&1
+  timeout -k 5 30 ffmpeg -nostdin -y -v error -ss 3 -i "$1" -frames:v 1 -f rawvideo -pix_fmt rgb24 "$OUT/$5.rgb" > /dev/null 2>&1
+  python3 ci/check_framing.py "$OUT/$5.rgb" $2 $3 $4 $5 | tee -a $R
+  local rc=${PIPESTATUS[0]}; rm -f "$OUT/$5.rgb"; return $rc
+}
+size_of() { timeout -k 5 20 ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0:s=x "$1" 2>/dev/null | head -1; }
+( timeout -k 5 70 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1935/live2/clave-h -t 10 -c copy $OUT/14_horizontal.flv > $OUT/14_horizontal_ffmpeg.log 2>&1 ) &
+FH=$!
+( timeout -k 5 70 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1936/live2/clave-v -t 10 -c copy $OUT/14_vertical.flv > $OUT/14_vertical_ffmpeg.log 2>&1 ) &
+FV=$!
+sleep 2
+cmd --es abp_cmd start --es abp_source test --es abp_protocol RTMP \
+  --es abp_rtmp_url rtmp://10.0.2.2:1935/live2 --es abp_rtmp_key clave-h --ez abp_rtmp_vertical false \
+  --es abp_rtmp_url2 rtmp://10.0.2.2:1936/live2 --es abp_rtmp_key2 clave-v --ez abp_rtmp_vertical2 true \
+  --ei abp_vertical_width 720 --ei abp_vertical_height 1280 $COMMON
+sleep 8
+shot 14_horizontal_y_vertical
+wait $FH; wait $FV
+SH=$(size_of $OUT/14_horizontal.flv); SV=$(size_of $OUT/14_vertical.flv)
+echo "[ORIENTACION] tamaño recibido: horizontal=${SH:-nada} (esperado 1280x720), vertical=${SV:-nada} (esperado 720x1280)" | tee -a $R
+probe $OUT/14_horizontal.flv 14_RTMP_HORIZONTAL && [ "$SH" = "1280x720" ] && frame_check $OUT/14_horizontal.flv 1280 720 horizontal 14_ENCUADRE_HORIZONTAL \
+  && echo "[14_RTMP_HORIZONTAL] OK" | tee -a $R || { echo "[14_RTMP_HORIZONTAL] FALLO" | tee -a $R; OK=1; }
+probe $OUT/14_vertical.flv 14_RTMP_VERTICAL && [ "$SV" = "720x1280" ] && frame_check $OUT/14_vertical.flv 720 1280 vertical 14_ENCUADRE_VERTICAL \
+  && echo "[14_RTMP_VERTICAL] OK" | tee -a $R || { echo "[14_RTMP_VERTICAL] FALLO" | tee -a $R; OK=1; }
+adb logcat -d 2>/dev/null | grep -E "Compositor activo|Codificador vertical|Destinos verticales|recorte central" | tail -5 | sed 's/^/    /' | tee -a $R
+cmd --es abp_cmd stop; sleep 3
+
+# 1-ter) Solo destino vertical (p. ej. solo TikTok): el codificador principal pasa a 720x1280 (sin segundo codificador).
+echo "== Plataformas: solo vertical 9:16" | tee -a $R
+( timeout -k 5 70 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1936/live2/clave-v -t 10 -c copy $OUT/14_solo_vertical.flv > $OUT/14_solo_vertical_ffmpeg.log 2>&1 ) &
+FV=$!
+sleep 2
+cmd --es abp_cmd start --es abp_source test --es abp_protocol RTMP \
+  --es abp_rtmp_url rtmp://10.0.2.2:1936/live2 --es abp_rtmp_key clave-v --ez abp_rtmp_vertical true $COMMON
+sleep 8
+shot 14_solo_vertical
+wait $FV
+SV=$(size_of $OUT/14_solo_vertical.flv)
+echo "[ORIENTACION] solo vertical: tamaño recibido ${SV:-nada} (esperado 720x1280)" | tee -a $R
+probe $OUT/14_solo_vertical.flv 14_RTMP_SOLO_VERTICAL && [ "$SV" = "720x1280" ] && frame_check $OUT/14_solo_vertical.flv 720 1280 vertical 14_ENCUADRE_SOLO_VERTICAL \
+  && echo "[14_RTMP_SOLO_VERTICAL] OK" | tee -a $R || { echo "[14_RTMP_SOLO_VERTICAL] FALLO" | tee -a $R; OK=1; }
+cmd --es abp_cmd stop; sleep 3
 # 1a) Gráficos: rótulo inferior compuesto con OpenGL antes del codificador; se comprueba en el vídeo recibido.
 echo "== Gráficos sobre la imagen" | tee -a $R
 cmd --es abp_cmd start --es abp_source test --es abp_protocol RTSP --ei abp_port 8554 --ez abp_overlay true $COMMON

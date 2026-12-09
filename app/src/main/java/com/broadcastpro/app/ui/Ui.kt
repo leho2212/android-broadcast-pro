@@ -170,3 +170,32 @@ class AspectFrame(ctx: Context) : FrameLayout(ctx) {
         super.onMeasure(MeasureSpec.makeMeasureSpec(tw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(th, MeasureSpec.EXACTLY))
     }
 }
+
+/**
+ * Guía de encuadre sobre la vista previa: oscurece lo que queda fuera del recorte central de la salida vertical 9:16
+ * (TikTok, Instagram) para que el operador vea qué parte de la imagen sale en vertical.
+ * [widthFraction] = fracción del ancho que se usa (0 = sin guía).
+ */
+class CropGuideView(ctx: Context) : android.view.View(ctx) {
+    var widthFraction = 0f
+        set(v) { if (field != v) { field = v; invalidate() } }
+    var caption = ""
+        set(v) { if (field != v) { field = v; invalidate() } }
+    private val shade = android.graphics.Paint().apply { color = 0x88000000.toInt() }
+    private val line = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFD54F.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 2f * ctx.resources.displayMetrics.density
+    }
+    private val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFD54F.toInt(); textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11f, ctx.resources.displayMetrics); textAlign = android.graphics.Paint.Align.CENTER
+        setShadowLayer(3f, 0f, 0f, 0xFF000000.toInt())
+    }
+
+    override fun onDraw(c: android.graphics.Canvas) {
+        if (widthFraction <= 0f || widthFraction >= 0.999f) return
+        val w = width.toFloat(); val h = height.toFloat()
+        val cw = w * widthFraction; val l = (w - cw) / 2; val r = l + cw
+        c.drawRect(0f, 0f, l, h, shade); c.drawRect(r, 0f, w, h, shade)
+        c.drawRect(l, 1f, r, h - 1f, line)
+        if (caption.isNotEmpty()) c.drawText(caption, w / 2, h - text.textSize, text)
+    }
+}

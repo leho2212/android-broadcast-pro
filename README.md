@@ -2,7 +2,7 @@
 
 Aplicación Android (Kotlin) que convierte un teléfono en una cámara de transmisión IP para **vMix**.
 Fuentes: cámara integrada (Camera2) y capturadoras/cámaras **USB UVC**. Salidas: **SRT** (MPEG-TS),
-**RTP/UDP con SDP**, **servidor RTSP** y **plataformas por RTMP/RTMPS** (YouTube, Facebook, TikTok; varias a la vez, ver `docs/GUIA_PLATAFORMAS.md`). **NDI** se incluye cuando el APK se compila con el NDI SDK (ver `docs/GUIA_NDI.md`). NDI® es una marca registrada de Vizrt NDI AB.
+**RTP/UDP con SDP**, **servidor RTSP** y **plataformas por RTMP/RTMPS** (YouTube y Facebook en horizontal, TikTok e Instagram en vertical; varias a la vez, ver `docs/GUIA_PLATAFORMAS.md`). **NDI** se incluye cuando el APK se compila con el NDI SDK (ver `docs/GUIA_NDI.md`). NDI® es una marca registrada de Vizrt NDI AB.
 **OMT (Open Media Transport)** con códec VMX, anunciado por DNS-SD para vMix «Add Input → NDI / OMT» (teléfonos de
 64 bits; ver `docs/GUIA_OMT.md`).
 

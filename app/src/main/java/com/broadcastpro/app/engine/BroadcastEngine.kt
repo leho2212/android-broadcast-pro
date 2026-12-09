@@ -32,6 +32,7 @@ import com.broadcastpro.core.output.StreamHub
 import com.broadcastpro.core.rtp.RtpUdpOutput
 import com.broadcastpro.core.rtsp.RtspServer
 import com.broadcastpro.core.stats.TransportStats
+import com.broadcastpro.core.video.Framing
 import java.io.File
 
 /** Estado global mostrado por la interfaz y la notificación. */
@@ -75,6 +76,11 @@ class BroadcastEngine(private val context: Context) {
     private var source: VideoSource? = null
     private var previewSurface: Surface? = null
     private var encoder: VideoEncoder? = null
+    /** Segundo codificador 9:16 para TikTok/Instagram cuando a la vez hay destinos horizontales (YouTube/Facebook). */
+    private var vEncoder: VideoEncoder? = null
+    private var vHub: StreamHub? = null
+    private var vBitrateBps = 0
+    private val overlayBitmaps = arrayOfNulls<android.graphics.Bitmap>(2)
     private var audio: AudioEngine? = null
     private var hub: StreamHub? = null
     private val outputMessages = HashMap<String, String?>()
@@ -135,10 +141,18 @@ class BroadcastEngine(private val context: Context) {
     private fun pushOverlay() {
         main.removeCallbacks(overlayTick)
         val o = overlay
-        val bmp = if (o.enabled && o.anyVisible) overlayRenderer.render(o, settings.width, settings.height, overlayPreview) else null
-        overlayPreview = bmp
+        val visible = o.enabled && o.anyVisible
+        // Una capa por salida, dibujada a su tamaño (horizontal y/o vertical); la primera se muestra en la vista previa.
+        val c = compositor
+        val sizes = if (c != null) (0 until c.targetCount).map { c.targetSize(it) }
+                    else listOf(active.mainWidth to active.mainHeight)
+        sizes.forEachIndexed { i, (w, h) ->
+            val bmp = if (visible) overlayRenderer.render(o, w, h, overlayBitmaps[i]) else null
+            overlayBitmaps[i] = bmp
+            c?.setOverlay(i, bmp)
+        }
+        overlayPreview = overlayBitmaps[0]
         overlayVersion++
-        compositor?.setOverlay(bmp)
         if (o.enabled && o.animated) main.postDelayed(overlayTick, 1000 - System.currentTimeMillis() % 1000)
         notifyChanged()
     }
@@ -359,8 +373,8 @@ class BroadcastEngine(private val context: Context) {
         for (p in listOfNotNull(s.protocol, s.secondaryProtocol)) availability(p)?.let { return it }
         s.validate(s.protocol)?.let { return it }
         s.secondaryProtocol?.let { p -> s.validate(p)?.let { return "Salida secundaria: $it" } }
-        if (!VideoEncoder.supports(s.width, s.height, s.fps)) {
-            return "El codificador H.264 de este dispositivo no admite ${s.width}x${s.height} a ${s.fps} FPS."
+        if (!VideoEncoder.supports(s.mainWidth, s.mainHeight, s.fps)) {
+            return "El codificador H.264 de este dispositivo no admite ${s.mainWidth}x${s.mainHeight} a ${s.fps} FPS."
         }
         if (source == null) return sourceMessage ?: "No hay fuente de vídeo."
         // Red: se admiten Wi-Fi, Ethernet, USB, VPN y datos móviles. Solo se bloquea si no hay ninguna red.
@@ -371,11 +385,19 @@ class BroadcastEngine(private val context: Context) {
         s.secondaryProtocol?.takeIf { it != s.protocol }?.let { routes[it] = routeFor(it, s) }
         iface = ifaceOf(primary)
         routeWarnings = routes.values.flatMap { it.plan.warnings }.distinct()
+        val vKbps = Framing.scaledBitrateKbps(s.videoBitrateKbps, s.width, s.height, s.verticalWidth, s.verticalHeight)
         if (s.usesRtmp) {
             val n = s.activeRtmp.size
-            val mbps = n * (s.videoBitrateKbps + s.audioBitrateKbps) / 1000.0
+            val nv = s.verticalRtmp.size
+            val mbps = ((n - nv) * s.videoBitrateKbps + nv * vKbps + n * s.audioBitrateKbps) / 1000.0
             routeWarnings = routeWarnings + "Plataformas: $n destino(s) → subida necesaria ≈ %.1f Mbps y ≈ %.1f GB por hora. "
                 .format(mbps, mbps * 3600 / 8 / 1000) + "El fotograma clave se fija cada ${s.effectiveGop} fotogramas (≤ 2 s), como piden las plataformas."
+            if (nv > 0 && !s.phoneVertical) {
+                val up = Framing.upscale(s.width, s.height, s.verticalWidth, s.verticalHeight)
+                routeWarnings = routeWarnings + "Vertical ${s.verticalWidth}x${s.verticalHeight} (${s.verticalRtmp.joinToString { it.name }}): " +
+                    "recorte central 9:16 de la imagen horizontal; encuadre a la persona en el centro." +
+                    (if (up > 1.05f) " Con ${s.width}x${s.height} el recorte se amplía %.1f× (algo menos nítido); con 4K o sosteniendo el teléfono en vertical se evita.".format(up) else "")
+            }
         }
         routes.forEach { (p, r) -> AppLog.i("Ruta de ${p.label}: ${r.plan.description}") }
         routeWarnings.forEach { AppLog.w("Aviso de red: $it") }
@@ -394,7 +416,8 @@ class BroadcastEngine(private val context: Context) {
             }
         }
         hub = h
-        val enc = VideoEncoder(s.width, s.height, s.fps, s.videoBitrateKbps * 1000, s.effectiveGop,
+        val mainKbps = if (s.onlyVertical) vKbps else s.videoBitrateKbps
+        val enc = VideoEncoder(s.mainWidth, s.mainHeight, s.fps, mainKbps * 1000, s.effectiveGop,
             onConfig = { c -> h.onVideoConfig(c); main.post { writeSdpIfNeeded() } },
             onFrame = { f -> h.onFrame(f) },
             onError = { msg -> main.post { lastError = msg; notifyChanged(); recoverEncoder() } })
@@ -407,10 +430,12 @@ class BroadcastEngine(private val context: Context) {
             return "No se pudo iniciar el codificador de vídeo: ${e.message}"
         }
         encoder = enc
+        // Destinos verticales junto a horizontales: segundo codificador 9:16 alimentado por el mismo compositor.
+        val vh = if (s.needsVerticalEncoder) startVerticalEncoder(s, vKbps) else null
         if (s.audioInput != AudioInput.NONE) {
             val a = AudioEngine(context, s.audioInput, s.audioSampleRate, s.audioChannels, s.audioBitrateKbps * 1000,
-                onConfig = { c -> h.onAudioConfig(c); main.post { writeSdpIfNeeded() } },
-                onFrame = { f -> h.onFrame(f) },
+                onConfig = { c -> h.onAudioConfig(c); vh?.onAudioConfig(c); main.post { writeSdpIfNeeded() } },
+                onFrame = { f -> h.onFrame(f); vh?.onFrame(f) },
                 onError = { msg -> main.post { lastError = msg; notifyChanged() } })
             a.gain = s.audioGain
             a.muted = audioMuted
@@ -427,33 +452,103 @@ class BroadcastEngine(private val context: Context) {
                 if (ok) createOutputs(second, s).forEach { h.add(it) }
                 else { lastError = "Salida simultánea desactivada: $why"; AppLog.w(lastError!!) }
             }
+            vh?.let { v -> createRtmpOutputs(s.verticalRtmp).forEach { v.add(it) } }
         } catch (e: Exception) {
             AppLog.e("No se pudo iniciar la salida", e)
             stopBroadcastInternal()
             return "No se pudo iniciar ${s.protocol.label}: ${e.message}"
         }
-        // Gráficos: el compositor OpenGL se interpone entre la fuente y el codificador.
-        if (overlay.enabled) {
-            compositor = try { com.broadcastpro.app.overlay.GlCompositor(enc.inputSurface, s.width, s.height) } catch (e: Exception) {
-                AppLog.e("Gráficos desactivados", e); lastError = e.message; null
+        // Compositor OpenGL entre la fuente y el codificador: gráficos, encuadre 9:16/16:9 y segundo codificador vertical.
+        val needsCompositor = overlay.enabled || vh != null || s.onlyVertical || s.phoneVertical ||
+            s.mainWidth * s.height != s.mainHeight * s.width
+        if (needsCompositor) {
+            val targets = listOfNotNull(
+                com.broadcastpro.app.overlay.GlCompositor.Target(enc.inputSurface, s.mainWidth, s.mainHeight),
+                vEncoder?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it.inputSurface, s.verticalWidth, s.verticalHeight) },
+            )
+            compositor = try { com.broadcastpro.app.overlay.GlCompositor(targets, s.width, s.height, s.phoneVertical) } catch (e: Exception) {
+                AppLog.e("Compositor no disponible", e)
+                lastError = "Compositor OpenGL no disponible (${e.message}): sin gráficos" +
+                    (if (vh != null || s.onlyVertical || s.phoneVertical) " ni encuadre vertical" else "") + "."
+                null
+            }
+            if (compositor == null && vh != null) {
+                // Sin compositor el codificador vertical no recibiría imagen: se quitan los destinos verticales.
+                stopVertical()
+            }
+            if (compositor == null && s.mainWidth * s.height != s.mainHeight * s.width) {
+                // La salida principal no tiene la proporción de la fuente: sin compositor saldría deformada.
+                val err = lastError
+                stopBroadcastInternal()
+                return err ?: "No se pudo preparar el encuadre ${s.mainWidth}x${s.mainHeight}."
             }
             pushOverlay()
         }
         source?.setSurfaces(previewSurface, encoderTarget())
         broadcasting = true
         startedAtNs = System.nanoTime()
-        AppLog.i("Transmisión iniciada: ${s.protocol.label}${s.secondaryProtocol?.let { " + ${it.label}" } ?: ""}, ${s.width}x${s.height}@${s.fps}, ${s.videoBitrateKbps} kbps")
+        AppLog.i("Transmisión iniciada: ${s.protocol.label}${s.secondaryProtocol?.let { " + ${it.label}" } ?: ""}, ${s.mainWidth}x${s.mainHeight}@${s.fps}, $mainKbps kbps" +
+            (vEncoder?.let { " + vertical ${s.verticalWidth}x${s.verticalHeight}, ${vBitrateBps / 1000} kbps" } ?: ""))
         notifyChanged()
         return null
     }
 
-    /** Salidas de un protocolo. «Plataformas» crea una salida RTMP por destino activo, todas con la misma codificación. */
+    /**
+     * Salidas de un protocolo en el codificador principal. «Plataformas» crea una salida RTMP por destino activo; los
+     * destinos verticales van al codificador vertical, salvo que todos lo sean (entonces el principal ya es vertical).
+     */
     private fun createOutputs(p: Protocol, s: StreamSettings): List<OutputSink> =
-        if (p == Protocol.RTMP) s.activeRtmp.map { d ->
-            com.broadcastpro.core.rtmp.RtmpOutput(d.name, d.target(),
-                socketFactory = { java.net.Socket().also { sock -> routes[Protocol.RTMP]?.iface?.network?.bindSocket(sock) } },
-                log = { AppLog.i(it) })
-        } else listOf(createOutput(p, s))
+        if (p == Protocol.RTMP) createRtmpOutputs(if (s.onlyVertical) s.activeRtmp else s.activeRtmp.filterNot { it.vertical })
+        else listOf(createOutput(p, s))
+
+    private fun createRtmpOutputs(list: List<com.broadcastpro.app.settings.RtmpDestination>): List<OutputSink> = list.map { d ->
+        com.broadcastpro.core.rtmp.RtmpOutput(d.name, d.target(),
+            socketFactory = { java.net.Socket().also { sock -> routes[Protocol.RTMP]?.iface?.network?.bindSocket(sock) } },
+            log = { AppLog.i(it) })
+    }
+
+    /**
+     * Inicia el codificador vertical 9:16 y su reparto de salidas. Si el teléfono no puede (no admite el tamaño o no
+     * tiene un segundo codificador por hardware), lo avisa y la transmisión horizontal sigue sin los destinos verticales.
+     */
+    private fun startVerticalEncoder(s: StreamSettings, kbps: Int): StreamHub? {
+        val names = s.verticalRtmp.joinToString { it.name }
+        val why = when {
+            !VideoEncoder.supports(s.verticalWidth, s.verticalHeight, s.fps) ->
+                "el codificador no admite ${s.verticalWidth}x${s.verticalHeight} a ${s.fps} FPS"
+            VideoEncoder.maxInstances() in 1..1 -> "el teléfono solo tiene un codificador H.264 por hardware"
+            else -> null
+        }
+        if (why != null) {
+            lastError = "Destinos verticales ($names) desactivados: $why. Transmita a ellos por separado (solo destinos verticales)."
+            AppLog.w(lastError!!)
+            return null
+        }
+        val vh = StreamHub { vEncoder?.requestKeyFrame() }
+        vh.stateListener = hub?.stateListener
+        val ve = VideoEncoder(s.verticalWidth, s.verticalHeight, s.fps, kbps * 1000, s.effectiveGop,
+            onConfig = { c -> vh.onVideoConfig(c) },
+            onFrame = { f -> vh.onFrame(f) },
+            onError = { msg -> main.post { lastError = "Vertical: $msg"; notifyChanged(); recoverEncoder() } })
+        return try {
+            ve.start()
+            vEncoder = ve; vHub = vh; vBitrateBps = kbps * 1000
+            AppLog.i("Codificador vertical ${s.verticalWidth}x${s.verticalHeight} @ $kbps kbps para: $names")
+            vh
+        } catch (e: Exception) {
+            AppLog.e("No se pudo iniciar el codificador vertical", e)
+            runCatching { ve.stop() }
+            lastError = "Destinos verticales ($names) desactivados: no se pudo iniciar un segundo codificador (${e.message}). " +
+                "Transmita a ellos por separado (solo destinos verticales)."
+            null
+        }
+    }
+
+    private fun stopVertical() {
+        vHub?.removeAll(); vHub = null
+        vEncoder?.stop(); vEncoder = null
+        vBitrateBps = 0
+    }
 
     private fun createOutput(p: Protocol, s: StreamSettings): OutputSink = when (p) {
         Protocol.RTP -> RtpUdpOutput(
@@ -528,6 +623,7 @@ class BroadcastEngine(private val context: Context) {
         compositor?.release(); compositor = null
         main.removeCallbacks(overlayTick)
         hub?.removeAll(); hub = null
+        stopVertical()
         audio?.stop(); audio = null
         encoder?.stop(); encoder = null
         outputMessages.clear()
@@ -537,11 +633,15 @@ class BroadcastEngine(private val context: Context) {
         routeWarnings = emptyList()
     }
 
-    fun requestKeyFrame() = encoder?.requestKeyFrame()
+    fun requestKeyFrame() { encoder?.requestKeyFrame(); vEncoder?.requestKeyFrame() }
 
     fun setBitrateFactor(factor: Double) {
         val e = encoder ?: return
-        e.setBitrate((settings.videoBitrateKbps * 1000 * factor).toInt())
+        val s = active
+        val base = if (s.onlyVertical) Framing.scaledBitrateKbps(s.videoBitrateKbps, s.width, s.height, s.verticalWidth, s.verticalHeight) * 1000
+                   else s.videoBitrateKbps * 1000
+        e.setBitrate((base * factor).toInt())
+        vEncoder?.setBitrate((vBitrateBps * factor).toInt())
     }
 
     fun setMuted(m: Boolean) { audioMuted = m; audio?.muted = m; notifyChanged() }
@@ -557,7 +657,7 @@ class BroadcastEngine(private val context: Context) {
     // ------------------------------------------------------------------ estado
 
     fun status(): EngineStatus {
-        val outs = hub?.outputs?.map { OutputStatus(it.name, it.state, outputMessages[it.name], it.describeEndpoint(), it.stats.snapshot()) } ?: emptyList()
+        val outs = ((hub?.outputs ?: emptyList()) + (vHub?.outputs ?: emptyList())).map { OutputStatus(it.name, it.state, outputMessages[it.name], it.describeEndpoint(), it.stats.snapshot()) }
         val tally = when {
             !broadcasting && lastError != null && source == null -> Tally.ERROR
             !broadcasting -> Tally.IDLE
@@ -576,7 +676,8 @@ class BroadcastEngine(private val context: Context) {
             tally = tally,
             sourceDescription = source?.description ?: "Sin fuente",
             sourceMessage = sourceMessage,
-            encoderInfo = e?.let { "${it.codecName} · ${it.bitrateMode} ${it.bitrate / 1000} kbps" } ?: "",
+            encoderInfo = e?.let { "${it.codecName} · ${it.bitrateMode} ${it.bitrate / 1000} kbps" +
+                (vEncoder?.let { v -> " · vertical ${active.verticalWidth}x${active.verticalHeight} ${v.bitrate / 1000} kbps" } ?: "") } ?: "",
             videoFramesEncoded = e?.framesEncoded ?: 0,
             outputs = outs,
             audioPeakDb = audio?.peakDb ?: -90f,

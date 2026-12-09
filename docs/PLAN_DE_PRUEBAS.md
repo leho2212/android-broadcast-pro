@@ -106,6 +106,11 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-23 | Latencia OMT (cronómetro en pantalla grabado junto a la salida de vMix) | Anotar ms; comparar con NDI y SRT en el mismo teléfono | ⏳ |
 | P-24 | OMT 60 min a 1080p30 + reconexión (cerrar y abrir la entrada en vMix; cortar Wi-Fi 30 s) | Sin cortes; vMix vuelve a recibir solo; temperatura sin protección térmica | ⏳ |
 | P-25 | OMT añadido a SRT/RTSP/plataformas en curso (botón AÑADIR OMT) | La salida principal no se corta; ambas reciben | ⏳ |
+| P-26 | **YouTube horizontal + TikTok vertical a la vez** (cámara trasera 1080p, teléfono en horizontal, vertical 720×1280) | YouTube recibe 16:9 y TikTok 9:16 sin deformar; la persona centrada en el marco amarillo de la vista previa sale en TikTok; anotar temperatura y batería a los 30 min | ⏳ |
+| P-27 | **Facebook horizontal + Instagram vertical** (Live Producer, cuenta profesional) | Ambos directos visibles con su orientación; la URL/clave nuevas de Instagram funcionan | ⏳ |
+| P-28 | Teléfono con un solo codificador por hardware (si se dispone de uno): YouTube + TikTok | La app avisa, transmite a YouTube y desactiva TikTok sin cerrarse | ⏳ |
+| P-29 | **«Sostengo el teléfono en vertical»** con la cámara trasera y la delantera | TikTok/Instagram reciben la imagen vertical completa y derecha (no girada ni en espejo inesperado); YouTube recibe un recorte 16:9 | ⏳ |
+| P-30 | Gráficos activos con destinos horizontales y verticales | Rótulos completos y legibles en ambos vídeos, sin deformar | ⏳ |
 
 ## C. Hoja de resultados físicos
 
