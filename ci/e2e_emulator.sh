@@ -28,6 +28,7 @@ probe() { # $1 archivo, $2 nombre
 
 echo "== Dispositivo: $(adb shell getprop ro.product.model) Android $(adb shell getprop ro.build.version.release) (API $(adb shell getprop ro.build.version.sdk))" | tee -a $R
 adb install -r -g app/build/outputs/apk/debug/app-debug.apk | tee -a $R
+adb logcat -G 16M >/dev/null 2>&1 || true
 adb logcat -c
 cmd
 sleep 10
@@ -133,13 +134,13 @@ FA=$!
 ( timeout -k 5 80 python3 ci/throttle_proxy.py 1937 127.0.0.1:1935 1500 25 > $OUT/16_abr_proxy.log 2>&1 ) &
 FP=$!
 sleep 2
-adb logcat -c
+adb shell log -t ABP_MARCA inicio_calidad_auto
 cmd --es abp_cmd start --es abp_source test --es abp_protocol RTMP --es abp_rtmp_url rtmp://10.0.2.2:1937/live2 --es abp_rtmp_key clave-abr --ez abp_abr true $COMMON
 sleep 62
 shot 16_calidad_automatica
 cmd --es abp_cmd stop; sleep 3
 wait $FA; kill $FP 2>/dev/null; wait $FP 2>/dev/null
-adb logcat -d 2>/dev/null | grep -o "Calidad automática: .*" > $OUT/16_abr_cambios.txt
+adb logcat -d 2>/dev/null | sed -n '/inicio_calidad_auto/,$p' | grep -o "Calidad automática: .*" > $OUT/16_abr_cambios.txt
 sed 's/^/    /' $OUT/16_abr_cambios.txt | head -20 | tee -a $R
 DOWN=$(grep -c "red saturada\|red lenta" $OUT/16_abr_cambios.txt); UP=$(grep -c "red estable" $OUT/16_abr_cambios.txt)
 MINK=$(grep -o "vídeo a [0-9]* kbps" $OUT/16_abr_cambios.txt | grep -o "[0-9]*" | sort -n | head -1)
@@ -322,6 +323,10 @@ adb logcat -d > $OUT/logcat_completo.txt
 grep -E "BroadcastPro|AndroidRuntime" $OUT/logcat_completo.txt > $OUT/logcat_app.txt || true
 # Mensajes del sistema relevantes (códec, cámara, cierres nativos) para diagnóstico.
 grep -iE "CCodec|Codec2|MediaCodec|ACodec|GraphicBufferSource|Camera3|CameraDevice|EmulatedCamera|DEBUG|libc |Fatal signal|tombstone|ActivityManager: (Process|Killing)" $OUT/logcat_completo.txt | tail -400 > $OUT/logcat_sistema.txt || true
-if grep -qE "FATAL EXCEPTION|Fatal signal" $OUT/logcat_completo.txt; then echo "Se detectó un cierre inesperado (FATAL EXCEPTION)" | tee -a $R; OK=1; fi
+if grep -qE "FATAL EXCEPTION|Fatal signal" $OUT/logcat_completo.txt; then
+  echo "Se detectó un cierre inesperado (FATAL EXCEPTION)" | tee -a $R
+  grep -A30 -E "FATAL EXCEPTION|Fatal signal" $OUT/logcat_completo.txt | head -60 | sed 's/^/    /' | tee -a $R
+  OK=1
+fi
 echo "== Resultado global: $([ $OK -eq 0 ] && echo OK || echo FALLO)" | tee -a $R
 exit $OK
