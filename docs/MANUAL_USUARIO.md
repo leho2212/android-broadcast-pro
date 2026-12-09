@@ -10,7 +10,7 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 | Lámparas LIVE / CONNECTED / DISCONNECTED / ERROR | Estado global. LIVE = al menos un receptor está recibiendo. CONNECTED = transmitiendo o servidor activo esperando receptor. DISCONNECTED = fuente o enlace perdido, reintentando. ERROR = fallo que requiere atención. |
 | Estado | Mensajes de cada salida y de la fuente |
 | ● INICIAR TRANSMISIÓN | Arranca codificador, audio y salida(s) |
-| Salidas · inicio individual | Un botón por salida: **RTP/UDP, SRT, RTSP, NDI, OMT** y **cada destino de plataforma** (YouTube, Facebook, TikTok, Instagram…, con su 16:9 o 9:16). Cada botón enciende o apaga solo esa salida; ver «Salidas individuales» |
+| Salidas · inicio individual | Un botón por salida: **SRT, NDI, OMT** y **cada plataforma** (YouTube 16:9, Facebook 16:9, TikTok 9:16, Instagram 9:16…). Cada botón enciende o apaga solo esa salida; ver «Salidas individuales». RTP/UDP y RTSP se eligen en «Protocolo y destino» y salen con ● INICIAR TRANSMISIÓN |
 | ■ DETENER TRANSMISIÓN | Detiene todo y libera la red |
 | CAMBIAR FUENTE | Lista cámaras (trasera, frontal, otras lentes, externas), capturadoras USB y la **señal de prueba** (barras de color con hora y contador de fotogramas, útil para ajustar vMix y medir latencia). En directo cambia la fuente sin cortar la salida (misma resolución) |
 | CONFIGURACIÓN | Destinos, SRT, RTSP, audio, red, salida simultánea, registro |
@@ -27,8 +27,11 @@ Debajo de INICIAR/DETENER hay un botón por salida. Cada uno funciona por separa
   sin cortar las que están en directo (misma codificación).
 * **■ SALIDA · EN VIVO** (rojo): pulse para detener solo esa salida; las demás siguen. Al apagar la última, la
   transmisión termina.
-* Los destinos de plataforma aparecen si tienen URL en Configuración → Plataformas (no hace falta marcarlos como
-  activos: la casilla «activo» solo decide qué sale con ● INICIAR TRANSMISIÓN).
+* Aparecen todos los destinos de Configuración → Plataformas (no hace falta marcarlos como activos: la casilla
+  «activo» solo decide qué sale con ● INICIAR TRANSMISIÓN). **TikTok e Instagram tienen siempre su botón**: si aún no
+  tienen URL o clave (cambian en cada directo), el botón muestra «⚙ … (configurar)» y lleva a Configuración.
+* RTP/UDP y RTSP no tienen botón propio en la pantalla principal: se usan como protocolo principal o secundario
+  desde «Protocolo y destino» / Configuración.
 * **Orientación**: un destino 9:16 (TikTok/Instagram) añadido a una transmisión horizontal pone en marcha el
   codificador vertical en ese momento, sin cortar las demás salidas (la imagen puede congelarse un instante mientras se
   reconecta la fuente). Al apagar el último destino vertical, ese codificador se detiene.

@@ -317,21 +317,37 @@ class BroadcastEngine(private val context: Context) {
     /** Claves de las salidas en curso, en orden de inicio. */
     fun activeOutputKeys(): List<String> = allOutputs().mapNotNull { keyOf(it) }.distinct()
 
-    /** Una salida que se puede iniciar y detener por separado (botón propio en la pantalla principal). */
-    data class OutputChoice(val key: String, val label: String, val protocol: Protocol, val available: String?)
+    /**
+     * Una salida que se puede iniciar y detener por separado (botón propio en la pantalla principal).
+     * [available]: motivo si este teléfono/APK no la admite. [setup]: qué falta configurar antes de poder iniciarla.
+     */
+    data class OutputChoice(val key: String, val label: String, val protocol: Protocol, val available: String?, val setup: String? = null)
 
-    /** Salidas con botón individual: RTP/UDP, SRT, RTSP, NDI, OMT y cada destino de plataforma con URL. */
-    fun outputChoices(): List<OutputChoice> {
+    /**
+     * Salidas con botón individual. En la pantalla principal ([mainScreen]): SRT, NDI, OMT y cada destino de plataforma,
+     * con TikTok e Instagram siempre presentes (si falta su URL o clave, el botón lleva a configurarlas). RTP/UDP y RTSP
+     * siguen disponibles en Configuración (protocolo principal) y para la automatización de pruebas.
+     */
+    fun outputChoices(mainScreen: Boolean = true): List<OutputChoice> {
         val s = settings
-        val list = mutableListOf(
-            OutputChoice("RTP", "RTP/UDP", Protocol.RTP, null),
-            OutputChoice("SRT", "SRT ${s.srtMode.label}", Protocol.SRT, null),
-            OutputChoice("RTSP", "RTSP", Protocol.RTSP, null),
-            OutputChoice("NDI", "NDI", Protocol.NDI, availability(Protocol.NDI)),
-            OutputChoice("OMT", "OMT", Protocol.OMT, availability(Protocol.OMT)),
-        )
+        val list = mutableListOf<OutputChoice>()
+        if (!mainScreen) list += OutputChoice("RTP", "RTP/UDP", Protocol.RTP, null)
+        list += OutputChoice("SRT", "SRT ${s.srtMode.label}", Protocol.SRT, null)
+        if (!mainScreen) list += OutputChoice("RTSP", "RTSP", Protocol.RTSP, null)
+        list += OutputChoice("NDI", "NDI", Protocol.NDI, availability(Protocol.NDI))
+        list += OutputChoice("OMT", "OMT", Protocol.OMT, availability(Protocol.OMT))
         s.rtmpDestinations.forEachIndexed { i, d ->
-            if (d.url.isNotBlank()) list += OutputChoice("$RTMP_PREFIX$i", "${d.name} ${if (d.vertical) "9:16" else "16:9"}", Protocol.RTMP, null)
+            val setup = when {
+                d.url.isBlank() -> "Falta la URL del servidor de ${d.name}."
+                d.streamKey.isBlank() -> "Falta la clave de transmisión de ${d.name}."
+                else -> null
+            }
+            list += OutputChoice("$RTMP_PREFIX$i", "${d.name} ${if (d.vertical) "9:16" else "16:9"}", Protocol.RTMP, null,
+                setup?.let { "$it ${d.preset.hint}" })
+        }
+        if (mainScreen) for (p in listOf(com.broadcastpro.app.settings.PlatformPreset.TIKTOK, com.broadcastpro.app.settings.PlatformPreset.INSTAGRAM)) {
+            if (s.rtmpDestinations.none { it.preset == p }) list += OutputChoice("$SETUP_PREFIX${p.name}", "${p.label} 9:16", Protocol.RTMP, null,
+                "Añada el destino ${p.label} en Configuración → Plataformas. ${p.hint}")
         }
         return list
     }
@@ -933,7 +949,7 @@ class BroadcastEngine(private val context: Context) {
 
     fun clearError() { lastError = null; notifyChanged() }
 
-    private companion object { const val RTMP_PREFIX = "RTMP:" }
+    private companion object { const val RTMP_PREFIX = "RTMP:"; const val SETUP_PREFIX = "CONFIGURAR:" }
 
     private fun notifyChanged() { onStatusChanged?.invoke() }
 }

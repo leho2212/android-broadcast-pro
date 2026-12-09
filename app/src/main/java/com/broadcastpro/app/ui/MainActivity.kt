@@ -147,7 +147,7 @@ class MainActivity : Activity() {
         when (cmd) {
             "stop" -> onStop_()
             // Mismo efecto que pulsar el botón individual de una salida (abp_key: RTP, SRT, RTSP, NDI, OMT o RTMP:<n>).
-            "output_toggle" -> svc.engine.outputChoices().firstOrNull { it.key == i.getStringExtra("abp_key") }?.let { onOutput(it, confirmed = true) }
+            "output_toggle" -> svc.engine.outputChoices(mainScreen = false).firstOrNull { it.key == i.getStringExtra("abp_key") }?.let { onOutput(it, confirmed = true) }
             "ndi_toggle" -> onNdi(force = i.getBooleanExtra("abp_force", false)) // mismo efecto que pulsar el botón NDI
             "omt_toggle" -> { // mismo efecto que pulsar el botón OMT
                 i.getStringExtra("abp_omt_source")?.let { n -> svc.engine.applySettings(svc.engine.settings.copy(omtSourceName = n)) }
@@ -651,17 +651,18 @@ class MainActivity : Activity() {
     /** Estado de cada botón individual: ▶ (apagada) o ■ EN VIVO (encendida); gris si no está disponible en este teléfono. */
     private fun refreshOutputButtons(e: BroadcastEngine, st: EngineStatus) {
         val choices = e.outputChoices()
-        val sig = choices.joinToString("|") { "${it.key}=${it.label}=${it.available != null}" }
+        val sig = choices.joinToString("|") { "${it.key}=${it.label}=${it.available != null}=${it.setup != null}" }
         if (sig != outputsSignature) { outputsSignature = sig; rebuildOutputButtons(choices) }
         for ((key, pair) in outputButtons) {
             val (c, b) = pair
             val on = e.isOutputActive(key)
             b.text = when {
                 c.available != null -> "${c.label}\n(no disponible)"
+                c.setup != null && !on -> "⚙ ${c.label}\n(configurar)"
                 on -> "■ ${c.label}\nEN VIVO · detener"
                 else -> "▶ ${c.label}"
             }
-            b.alpha = if (c.available != null) 0.4f else 1f
+            b.alpha = when { c.available != null -> 0.4f; c.setup != null && !on -> 0.7f; else -> 1f }
             val color = when {
                 on -> Palette.LIVE
                 st.broadcasting -> Palette.PANEL_2
@@ -677,6 +678,11 @@ class MainActivity : Activity() {
         val e = s.engine
         c.available?.let { why ->
             AlertDialog.Builder(this).setTitle("${c.label} no disponible").setMessage(why).setPositiveButton("Aceptar", null).show(); return
+        }
+        if (c.setup != null && !e.isOutputActive(c.key)) {
+            AlertDialog.Builder(this).setTitle("Configurar ${c.label}").setMessage(c.setup)
+                .setPositiveButton("Abrir Configuración") { _, _ -> startActivity(Intent(this, SettingsActivity::class.java)) }
+                .setNegativeButton("Cancelar", null).show(); return
         }
         if (c.protocol == Protocol.NDI || c.protocol == Protocol.OMT) { onExtra(c.protocol); return }
         if (e.isOutputActive(c.key)) {

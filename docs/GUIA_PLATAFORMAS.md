@@ -114,8 +114,8 @@ siguiente fotograma clave en ese destino (no afecta a los demás) y lo indica en
 
 ## Iniciar cada plataforma por separado
 
-En la pantalla principal, «Salidas · inicio individual» tiene un botón por destino (y por RTP/UDP, SRT, RTSP, NDI y
-OMT). Cada plataforma se enciende y se apaga sin cortar las demás; ver «Salidas individuales» en `MANUAL_USUARIO.md`.
+En la pantalla principal, «Salidas · inicio individual» tiene un botón por destino (y por SRT, NDI y OMT);
+TikTok e Instagram siempre aparecen y, si les falta la URL o la clave, el botón lleva a configurarlas. Cada plataforma se enciende y se apaga sin cortar las demás; ver «Salidas individuales» en `MANUAL_USUARIO.md`.
 Un destino vertical añadido en directo pone en marcha el codificador 9:16 en ese momento. Solo al añadir una salida
 horizontal a una transmisión que era solo vertical se rehace la codificación (corte de 1-2 s, la app avisa antes).
 
