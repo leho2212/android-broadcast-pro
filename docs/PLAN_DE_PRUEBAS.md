@@ -111,6 +111,10 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-28 | Teléfono con un solo codificador por hardware (si se dispone de uno): YouTube + TikTok | La app avisa, transmite a YouTube y desactiva TikTok sin cerrarse | ⏳ |
 | P-29 | **«Sostengo el teléfono en vertical»** con la cámara trasera y la delantera | TikTok/Instagram reciben la imagen vertical completa y derecha (no girada ni en espejo inesperado); YouTube recibe un recorte 16:9 | ⏳ |
 | P-30 | Gráficos activos con destinos horizontales y verticales | Rótulos completos y legibles en ambos vídeos, sin deformar | ⏳ |
+| P-31 | **Calidad automática**: YouTube a 8 Mbps por datos móviles; limitar la subida (p. ej. alejarse de la antena o limitar el router a 3 Mbps) | En ≤ 3 s «Calidad» baja y el directo no se corta; al quitar el límite vuelve a 8 Mbps en ≤ 2 min | ⏳ |
+| P-32 | Calidad automática con YouTube + TikTok (dos codificadores) por la misma red limitada | Bajan los dos vídeos; ninguno se corta | ⏳ |
+| P-33 | Calidad automática por SRT a vMix con pérdidas (Wi-Fi lejano) | El bitrate se ajusta a las pérdidas; sin cortes en vMix | ⏳ |
+| P-34 | Líneas guía 9:16: comparar la zona segura con la interfaz real de TikTok e Instagram | Caras y rótulos dentro de la zona segura no quedan tapados | ⏳ |
 
 ## C. Hoja de resultados físicos
 

@@ -88,6 +88,10 @@ data class StreamSettings(
      * (la horizontal es entonces un recorte central 16:9).
      */
     val phoneVertical: Boolean = false,
+    /** Calidad automática: baja el bitrate si la red no da abasto y lo sube hasta el configurado cuando mejora. */
+    val adaptiveBitrate: Boolean = true,
+    /** Líneas guía verticales en la vista previa: 0 = automáticas (si hay destinos verticales), 1 = siempre, 2 = ocultas. */
+    val verticalGuide: Int = 0,
 ) {
     val activeRtmp: List<RtmpDestination> get() = rtmpDestinations.filter { it.enabled }
     /** Destinos activos que reciben vídeo vertical 9:16. */
@@ -149,6 +153,8 @@ data class StreamSettings(
                 verticalWidth = p.getInt("vWidth", d.verticalWidth),
                 verticalHeight = p.getInt("vHeight", d.verticalHeight),
                 phoneVertical = p.getBoolean("phoneVertical", d.phoneVertical),
+                adaptiveBitrate = p.getBoolean("abr", d.adaptiveBitrate),
+                verticalGuide = p.getInt("vGuide", d.verticalGuide),
             )
         }
     }
@@ -171,6 +177,7 @@ data class StreamSettings(
             .putInt("abr", audioBitrateKbps).putFloat("again", audioGain)
             .putString("netIf", networkInterface).putBoolean("screenOn", keepScreenOn).putBoolean("thermal", thermalProtection)
             .putInt("vWidth", verticalWidth).putInt("vHeight", verticalHeight).putBoolean("phoneVertical", phoneVertical)
+            .putBoolean("abr", adaptiveBitrate).putInt("vGuide", verticalGuide)
             .apply()
         PlatformStore.save(ctx, rtmpDestinations)
     }

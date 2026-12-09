@@ -61,6 +61,33 @@ retransmisión (Restream u otro) que haga la versión vertical en la nube.
 Dos codificadores consumen más batería y calientan más: use cargador, evite fundas y deje activa la protección térmica
 (reduce el bitrate de ambos vídeos si el teléfono se calienta).
 
+## Líneas guía verticales en el monitor
+
+Sobre la vista previa, cuando hay destinos verticales (o siempre, con el botón **GUÍA 9:16** de la esquina superior
+derecha: AUTO → SIEMPRE → OCULTA):
+* **Marco amarillo** y zonas oscurecidas: lo que queda dentro es exactamente lo que sale en TikTok/Instagram.
+* **Tercios** (líneas blancas finas) y **cruz central**, para componer el plano vertical.
+* **Zona segura** (rectángulo azul discontinuo): lo que no tapan los textos, comentarios y botones de las apps
+  verticales. Los márgenes son aproximados (14 % arriba, 22 % abajo, 6 % a la izquierda y 14 % a la derecha) porque cada
+  app los cambia: deje caras y rótulos importantes dentro.
+
+## Calidad automática según la conexión
+
+Activada por defecto (Configuración → Vídeo → «Calidad automática según la conexión»).
+* Empieza con el **bitrate elegido** (la mejor calidad) y cada segundo mide, en cada salida de red, el **retraso de
+  envío** (vídeo que la red aún no ha podido enviar), los **fotogramas descartados**, las **pérdidas SRT** y las
+  **reconexiones**.
+* Si la red no da abasto, **baja el bitrate en 1–2 s** (al 80 %, o al 60 % / al caudal que la red está aceptando si se
+  satura) para que la transmisión no se corte. Nunca baja del 15 % del elegido (mínimo 500 kbps).
+* Cuando la red vuelve a estar estable, **lo sube poco a poco** (+10 % cada 8 s) hasta el elegido. Si una subida vuelve
+  a saturar, ese nivel queda como techo 1 minuto y la app espera más antes de volver a intentarlo (evita subir y bajar
+  sin parar).
+* Ajusta a la vez los dos vídeos (horizontal y vertical), porque comparten la misma subida a Internet.
+* Se combina con la protección térmica: se usa el menor de los dos límites.
+* En la consola aparece «Calidad: AUTO 5,6 / 8,0 Mbps (70 %) · red lenta, bajando» y cada cambio queda en el registro.
+* La **resolución no cambia** durante la transmisión (cambiarla cortaría el directo); solo el bitrate.
+* Funciona con plataformas (RTMP), SRT y RTSP. RTP por UDP no informa de congestión; NDI y OMT no dependen del bitrate.
+
 ## Requisitos de cada plataforma (documentación pública, diciembre de 2026; pueden cambiar)
 
 | | YouTube | Facebook | TikTok | Instagram |
@@ -94,12 +121,14 @@ siguiente fotograma clave en ese destino (no afecta a los demás) y lo indica en
 * **Comprobado en el emulador** (CI, `ci/e2e_emulator.sh`, pasos 14): un destino horizontal y otro vertical a la vez,
   cada uno recibido por un FFmpeg distinto: llegan **1280×720** y **720×1280**, y en el vertical las barras de color
   confirman un **recorte central sin deformar** (`ci/check_framing.py`). Con solo un destino vertical llega 720×1280.
-  Los cálculos de encuadre tienen pruebas unitarias (`FramingTest`).
+  Los cálculos de encuadre tienen pruebas unitarias (`FramingTest`). Las reglas de la calidad automática (bajar al
+  saturarse, volver al máximo, histéresis, mínimo) tienen pruebas unitarias (`AdaptiveBitrateTest`).
 * **Pendiente de validación real** (ver PLAN_DE_PRUEBAS, P-26 a P-30): publicar en **YouTube, Facebook, TikTok e
   Instagram** con cuentas reales (desde aquí no hay cuentas ni claves); dos codificadores a la vez en un teléfono real
   (no todos los teléfonos lo permiten; temperatura y batería); la opción «teléfono en vertical» con la cámara real (en el
-  emulador la cámara no entrega imagen al codificador, así que el giro de la cámara no se ha podido comprobar); y el
-  comportamiento de cada plataforma ante cortes de red.
+  emulador la cámara no entrega imagen al codificador, así que el giro de la cámara no se ha podido comprobar); el
+  comportamiento de cada plataforma ante cortes de red; la calidad automática con una red real que se degrada (P-31 a
+  P-33); y la posición de la zona segura frente a la interfaz real de TikTok e Instagram.
 
 Fuentes de requisitos: [YouTube: ajustes del codificador](https://support.google.com/youtube/answer/2853702),
 [Facebook Live Video API](https://developers.facebook.com/docs/live-video-api/guides/streaming),

@@ -125,6 +125,29 @@ probe $OUT/14_vertical.flv 14_RTMP_VERTICAL && [ "$SV" = "720x1280" ] && frame_c
 adb logcat -d 2>/dev/null | grep -E "Compositor activo|Codificador vertical|Destinos verticales|recorte central" | tail -5 | sed 's/^/    /' | tee -a $R
 cmd --es abp_cmd stop; sleep 3
 
+# 1-quater) Calidad automática: el teléfono publica a 4000 kbps por RTMP a través de un proxy que limita la subida a
+# 1500 kbps durante 25 s y luego deja pasar todo. Se espera que la app baje el bitrate (sin cortar) y lo vuelva a subir.
+echo "== Calidad automática (subida limitada a 1,5 Mbps durante 25 s)" | tee -a $R
+( timeout -k 5 75 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://127.0.0.1:1935/live2/clave-abr -t 55 -c copy $OUT/16_abr.flv > $OUT/16_abr_ffmpeg.log 2>&1 ) &
+FA=$!
+( timeout -k 5 80 python3 ci/throttle_proxy.py 1937 127.0.0.1:1935 1500 25 > $OUT/16_abr_proxy.log 2>&1 ) &
+FP=$!
+sleep 2
+adb logcat -c
+cmd --es abp_cmd start --es abp_source test --es abp_protocol RTMP --es abp_rtmp_url rtmp://10.0.2.2:1937/live2 --es abp_rtmp_key clave-abr --ez abp_abr true $COMMON
+sleep 62
+shot 16_calidad_automatica
+cmd --es abp_cmd stop; sleep 3
+wait $FA; kill $FP 2>/dev/null; wait $FP 2>/dev/null
+adb logcat -d 2>/dev/null | grep -o "Calidad automática: .*" > $OUT/16_abr_cambios.txt
+sed 's/^/    /' $OUT/16_abr_cambios.txt | head -20 | tee -a $R
+DOWN=$(grep -c "red saturada\|red lenta" $OUT/16_abr_cambios.txt); UP=$(grep -c "red estable" $OUT/16_abr_cambios.txt)
+MINK=$(grep -o "vídeo a [0-9]* kbps" $OUT/16_abr_cambios.txt | grep -o "[0-9]*" | sort -n | head -1)
+echo "[CALIDAD_AUTO] bajadas=$DOWN subidas=$UP mínimo=${MINK:-?} kbps" | tee -a $R
+probe $OUT/16_abr.flv 16_RTMP_CALIDAD_AUTO && [ "$DOWN" -ge 1 ] && [ "$UP" -ge 1 ] && [ "${MINK:-4000}" -le 2000 ] \
+  && echo "[16_CALIDAD_AUTO] OK: bajó con la subida limitada y volvió a subir sin cortar la transmisión" | tee -a $R \
+  || { echo "[16_CALIDAD_AUTO] FALLO" | tee -a $R; OK=1; }
+
 # 1-ter) Solo destino vertical (p. ej. solo TikTok): el codificador principal pasa a 720x1280 (sin segundo codificador).
 echo "== Plataformas: solo vertical 9:16" | tee -a $R
 ( timeout -k 5 70 ffmpeg -nostdin -y -v warning -listen 1 -i rtmp://0.0.0.0:1936/live2/clave-v -t 10 -c copy $OUT/14_solo_vertical.flv > $OUT/14_solo_vertical_ffmpeg.log 2>&1 ) &

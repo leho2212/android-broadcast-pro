@@ -20,6 +20,8 @@ class TransportStats {
     @Volatile var rttMs: Double = -1.0
     @Volatile var linkBandwidthMbps: Double = -1.0
     @Volatile var clients: Int = -1
+    /** Retraso de envío: vídeo que el codificador ya entregó y la salida aún no ha podido enviar (ms). */
+    @Volatile var backlogMs: Long = 0
 
     private var lastBytes = 0L
     private var lastTimeNs = System.nanoTime()
@@ -50,6 +52,7 @@ class TransportStats {
             rttMs = rttMs,
             linkBandwidthMbps = linkBandwidthMbps,
             clients = clients,
+            backlogMs = backlogMs,
         )
     }
 
@@ -66,5 +69,6 @@ class TransportStats {
         val rttMs: Double,
         val linkBandwidthMbps: Double,
         val clients: Int,
+        val backlogMs: Long = 0,
     )
 }

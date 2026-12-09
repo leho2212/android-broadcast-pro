@@ -64,11 +64,19 @@ abstract class BaseSink(override val name: String, private val maxQueuedFrames: 
         }
         if (frame.kind == MediaKind.VIDEO) latestVideoPtsUs = frame.ptsUs
         queue.offer(frame)
+        if (frame.kind == MediaKind.VIDEO) updateBacklog()
     }
 
     /** Marca de tiempo del último vídeo recibido del codificador (para que una salida lenta sepa cuánto se retrasa). */
     @Volatile protected var latestVideoPtsUs: Long = Long.MIN_VALUE
         private set
+
+    @Volatile private var lastSentVideoPtsUs: Long = Long.MIN_VALUE
+
+    private fun updateBacklog() {
+        val a = latestVideoPtsUs; val b = lastSentVideoPtsUs
+        stats.backlogMs = if (a == Long.MIN_VALUE || b == Long.MIN_VALUE || queue.isEmpty()) 0 else ((a - b) / 1000).coerceAtLeast(0)
+    }
 
     /** Fuerza que el siguiente vídeo enviado empiece en fotograma clave (p. ej. tras reconectar). */
     protected fun resyncOnKeyFrame() {
@@ -81,9 +89,10 @@ abstract class BaseSink(override val name: String, private val maxQueuedFrames: 
         while (running) {
             val f = try { queue.poll(200, TimeUnit.MILLISECONDS) } catch (_: InterruptedException) { null }
             try {
-                if (f == null) onIdle() else {
+                if (f == null) { if (queue.isEmpty()) stats.backlogMs = 0; onIdle() } else {
                     send(f)
                     stats.framesSent.incrementAndGet()
+                    if (f.kind == MediaKind.VIDEO) { lastSentVideoPtsUs = f.ptsUs; updateBacklog() }
                 }
             } catch (e: InterruptedException) {
                 break

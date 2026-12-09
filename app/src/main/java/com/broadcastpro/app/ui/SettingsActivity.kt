@@ -50,6 +50,7 @@ class SettingsActivity : Activity() {
     private var netIf = ""
     private var vSize = 720 to 1280
     private lateinit var phoneVertical: CheckBox
+    private lateinit var adaptive: CheckBox
     /** Filas de destinos RTMP (plataformas). */
     private class DestRow(var preset: PlatformPreset, val enabled: CheckBox, val name: EditText, val url: EditText, val key: EditText, val hint: android.widget.TextView,
                           var orientation: VideoOrientation, var orientationSpinner: android.widget.Spinner? = null)
@@ -203,6 +204,11 @@ class SettingsActivity : Activity() {
         gop = field("${s.gopFrames}", true)
         row(c2, "GOP (fotogramas)", gop)
         c2.addView(label("Recomendado: igual a los FPS (1 fotograma clave por segundo).", 11f, Palette.MUTED))
+        adaptive = CheckBox(this).apply { text = "Calidad automática según la conexión"; setTextColor(Palette.TEXT); isChecked = s.adaptiveBitrate }
+        c2.addView(adaptive)
+        c2.addView(label("Recomendado. Empieza con el bitrate elegido (la mejor calidad) y, si la red no da abasto, lo baja en segundos " +
+            "para que la transmisión no se corte; cuando la red mejora lo vuelve a subir poco a poco hasta el elegido. La resolución no " +
+            "cambia. Se aplica a plataformas (RTMP), SRT y RTSP; RTP por UDP no informa de congestión y NDI/OMT no dependen del bitrate.", 11f, Palette.MUTED))
 
         // --- Audio
         c2.addView(sectionTitle("Audio"))
@@ -254,6 +260,7 @@ class SettingsActivity : Activity() {
             RtmpDestination(r.preset, n, r.url.text.toString().trim(), r.key.text.toString().trim(), r.enabled.isChecked, r.orientation)
         },
         verticalWidth = vSize.first, verticalHeight = vSize.second, phoneVertical = phoneVertical.isChecked,
+        adaptiveBitrate = adaptive.isChecked,
         secondaryProtocol = secondary,
         gopFrames = gop.int(s.gopFrames).coerceIn(1, 600),
         audioInput = audioInput, audioSampleRate = sampleRate, audioChannels = channels, audioBitrateKbps = audioKbps,

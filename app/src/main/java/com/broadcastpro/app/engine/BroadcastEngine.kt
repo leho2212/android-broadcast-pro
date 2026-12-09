@@ -59,6 +59,8 @@ data class EngineStatus(
     /** Avisos de red que no impiden transmitir (p. ej. IP privada por datos móviles). */
     val networkWarnings: List<String>,
     val lastError: String?,
+    /** Calidad automática: bitrate actual frente al configurado y estado de la red ("" si está desactivada). */
+    val qualityInfo: String,
     val sdpFile: File?,
     val uptimeSec: Long,
 )
@@ -81,6 +83,13 @@ class BroadcastEngine(private val context: Context) {
     private var vHub: StreamHub? = null
     private var vBitrateBps = 0
     private val overlayBitmaps = arrayOfNulls<android.graphics.Bitmap>(2)
+    /** Calidad automática según la red (null = desactivada) y factor de la protección térmica. */
+    private var abr: com.broadcastpro.core.net.AdaptiveBitrate? = null
+    private var abrReason = ""
+    private var thermalFactor = 1.0
+    private var mainBitrateBps = 0
+    private val abrPrev = HashMap<OutputSink, LongArray>()
+    private val abrTick = object : Runnable { override fun run() { adaptBitrate(); if (abr != null) main.postDelayed(this, 1000) } }
     private var audio: AudioEngine? = null
     private var hub: StreamHub? = null
     private val outputMessages = HashMap<String, String?>()
@@ -430,6 +439,7 @@ class BroadcastEngine(private val context: Context) {
             return "No se pudo iniciar el codificador de vídeo: ${e.message}"
         }
         encoder = enc
+        mainBitrateBps = mainKbps * 1000
         // Destinos verticales junto a horizontales: segundo codificador 9:16 alimentado por el mismo compositor.
         val vh = if (s.needsVerticalEncoder) startVerticalEncoder(s, vKbps) else null
         if (s.audioInput != AudioInput.NONE) {
@@ -487,6 +497,12 @@ class BroadcastEngine(private val context: Context) {
         source?.setSurfaces(previewSurface, encoderTarget())
         broadcasting = true
         startedAtNs = System.nanoTime()
+        if (s.adaptiveBitrate) {
+            abr = com.broadcastpro.core.net.AdaptiveBitrate(mainKbps)
+            abrReason = ""
+            abrPrev.clear()
+            main.postDelayed(abrTick, 1000)
+        }
         AppLog.i("Transmisión iniciada: ${s.protocol.label}${s.secondaryProtocol?.let { " + ${it.label}" } ?: ""}, ${s.mainWidth}x${s.mainHeight}@${s.fps}, $mainKbps kbps" +
             (vEncoder?.let { " + vertical ${s.verticalWidth}x${s.verticalHeight}, ${vBitrateBps / 1000} kbps" } ?: ""))
         notifyChanged()
@@ -622,6 +638,8 @@ class BroadcastEngine(private val context: Context) {
         source?.setSurfaces(previewSurface, null)
         compositor?.release(); compositor = null
         main.removeCallbacks(overlayTick)
+        main.removeCallbacks(abrTick)
+        abr = null; abrPrev.clear()
         hub?.removeAll(); hub = null
         stopVertical()
         audio?.stop(); audio = null
@@ -635,13 +653,62 @@ class BroadcastEngine(private val context: Context) {
 
     fun requestKeyFrame() { encoder?.requestKeyFrame(); vEncoder?.requestKeyFrame() }
 
+    /** Protección térmica: limita el bitrate a una fracción del configurado (1.0 = sin límite). */
     fun setBitrateFactor(factor: Double) {
+        thermalFactor = factor
+        applyBitrate()
+    }
+
+    /** Bitrate efectivo = configurado × el menor de (calidad automática, protección térmica), en ambos codificadores. */
+    private fun applyBitrate() {
         val e = encoder ?: return
-        val s = active
-        val base = if (s.onlyVertical) Framing.scaledBitrateKbps(s.videoBitrateKbps, s.width, s.height, s.verticalWidth, s.verticalHeight) * 1000
-                   else s.videoBitrateKbps * 1000
-        e.setBitrate((base * factor).toInt())
-        vEncoder?.setBitrate((vBitrateBps * factor).toInt())
+        val f = minOf(abr?.factor ?: 1.0, thermalFactor)
+        e.setBitrate((mainBitrateBps * f).toInt())
+        vEncoder?.setBitrate((vBitrateBps * f).toInt())
+    }
+
+    /**
+     * Calidad automática (cada segundo): mide el retraso de envío, los descartes, las pérdidas SRT y las reconexiones de
+     * las salidas de red activas (horizontal y vertical comparten la misma subida) y ajusta el bitrate de los dos
+     * codificadores con [com.broadcastpro.core.net.AdaptiveBitrate].
+     */
+    private fun adaptBitrate() {
+        val a = abr ?: return
+        val sinks = (hub?.outputs ?: emptyList()) + (vHub?.outputs ?: emptyList())
+        val samples = sinks.filter { it.networkAdaptive && (it.state == SinkState.LIVE || it.state == SinkState.RECONNECTING) }.map { o ->
+            val st = o.stats.snapshot()
+            val prev = abrPrev[o]
+            val cur = longArrayOf(st.framesDropped, st.reconnects, st.packetsLost, st.packetsSent)
+            abrPrev[o] = cur
+            val dDrop = if (prev == null) 0 else cur[0] - prev[0]
+            val dRec = if (prev == null) 0 else cur[1] - prev[1]
+            val dLost = if (prev == null || st.packetsLost < 0 || prev[2] < 0) -1 else cur[2] - prev[2]
+            val dSent = if (prev == null) 0 else cur[3] - prev[3]
+            com.broadcastpro.core.net.AdaptiveBitrate.Sample(
+                backlogMs = st.backlogMs, droppedFrames = dDrop, reconnects = dRec,
+                lossRatio = if (dLost >= 0 && dSent > 0) dLost.toDouble() / dSent else -1.0,
+                throughputKbps = st.bitrateBps / 1000, live = o.state == SinkState.LIVE,
+            )
+        }
+        val change = a.update(android.os.SystemClock.elapsedRealtime(), samples) ?: return
+        abrReason = change.reason
+        AppLog.i("Calidad automática: vídeo a ${change.kbps} kbps de ${a.maxKbps} (${change.reason})" +
+            (vEncoder?.let { " · vertical a ${(vBitrateBps * a.factor / 1000).toInt()} kbps" } ?: ""))
+        applyBitrate()
+        notifyChanged()
+    }
+
+    private fun qualityInfo(): String {
+        val a = abr ?: return ""
+        val pct = (a.factor * 100).toInt()
+        val state = when (a.health) {
+            com.broadcastpro.core.net.AdaptiveBitrate.Health.HEALTHY -> if (pct >= 100) "red estable, calidad máxima" else "red estable, subiendo"
+            com.broadcastpro.core.net.AdaptiveBitrate.Health.NEUTRAL -> "esperando datos de la red"
+            com.broadcastpro.core.net.AdaptiveBitrate.Health.CONGESTED -> "red lenta, bajando"
+            com.broadcastpro.core.net.AdaptiveBitrate.Health.SEVERE -> "red saturada, bajando"
+        }
+        return "AUTO %.1f / %.1f Mbps (%d %%) · %s".format(a.currentKbps / 1000.0, a.maxKbps / 1000.0, pct, state) +
+            (if (thermalFactor < 1.0) " · limitado por temperatura al ${(thermalFactor * 100).toInt()} %" else "")
     }
 
     fun setMuted(m: Boolean) { audioMuted = m; audio?.muted = m; notifyChanged() }
@@ -688,6 +755,7 @@ class BroadcastEngine(private val context: Context) {
             route = if (broadcasting) routes[active.protocol]?.plan?.description ?: "—" else preview?.plan?.description ?: "—",
             networkWarnings = if (broadcasting) routeWarnings else preview?.plan?.let { listOfNotNull(it.error) + it.warnings } ?: emptyList(),
             lastError = lastError,
+            qualityInfo = if (broadcasting) qualityInfo() else "",
             sdpFile = sdpFile,
             uptimeSec = if (broadcasting) (System.nanoTime() - startedAtNs) / 1_000_000_000L else 0,
         )
