@@ -237,11 +237,62 @@ class SettingsActivity : Activity() {
         c2.addView(screenOn); c2.addView(thermal)
         c2.addView(consoleButton("VER REGISTRO DE ERRORES", Palette.PANEL_2) { showLog() }, lp(top = dp(6)))
 
+        // --- STANDBY: imagen de espera elegida de la galería (se guarda dentro de la app para las próximas sesiones)
+        c2.addView(sectionTitle("STANDBY · imagen de espera"))
+        standbyPreview = android.widget.ImageView(this).apply {
+            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER; adjustViewBounds = true
+            background = rounded(0xFF000000.toInt(), dp(4).toFloat(), 1)
+        }
+        c2.addView(standbyPreview, lp(-1, dp(120)))
+        standbyLabel = label("", 12f, Palette.MUTED)
+        c2.addView(standbyLabel)
+        val sbRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        sbRow.addView(consoleButton("ELEGIR DE LA GALERÍA", Palette.ACCENT) {
+            com.broadcastpro.app.production.pickStandbyImage(this, MainActivity.REQ_STANDBY)
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
+        sbRow.addView(consoleButton("QUITAR (CARTEL POR DEFECTO)", Palette.PANEL_2) {
+            com.broadcastpro.app.production.StandbyImage.clear(this); showStandby()
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        c2.addView(sbRow, lp(top = dp(4)))
+        c2.addView(CheckBox(this).apply {
+            text = "Iniciar las transmisiones en STANDBY (mostrando la imagen de espera)"; setTextColor(Palette.TEXT)
+            isChecked = com.broadcastpro.app.production.ProductionState.load(this@SettingsActivity).standbyOnStart
+            setOnCheckedChangeListener { _, on ->
+                com.broadcastpro.app.production.ProductionState.load(this@SettingsActivity).copy(standbyOnStart = on).save(this@SettingsActivity)
+            }
+        })
+        c2.addView(label("En la pantalla principal, STANDBY / EN VIVO cambia la imagen al aire sin cortar la transmisión.", 11f, Palette.MUTED))
+        showStandby()
+
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         buttons.addView(consoleButton("GUARDAR", Palette.CONNECTED) { save() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(6) })
         buttons.addView(consoleButton("CANCELAR", Palette.PANEL_2) { finish() }, LinearLayout.LayoutParams(0, -2, 1f))
         root.addView(buttons, lp(top = dp(16)))
         return scroll
+    }
+
+    private lateinit var standbyPreview: android.widget.ImageView
+    private lateinit var standbyLabel: android.widget.TextView
+
+    private fun showStandby() {
+        val custom = com.broadcastpro.app.production.StandbyImage.hasCustom(this)
+        val f = com.broadcastpro.app.production.StandbyImage.file(this)
+        standbyPreview.setImageBitmap(if (custom) android.graphics.BitmapFactory.decodeFile(f.path) else com.broadcastpro.app.production.StandbyImage.defaultCard(1280, 720))
+        standbyLabel.text = if (custom) "Imagen propia guardada en la app (se conserva entre sesiones)." else "Sin imagen propia: se muestra el cartel «EN ESPERA»."
+    }
+
+    @Deprecated("API de Activity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != MainActivity.REQ_STANDBY || resultCode != RESULT_OK) return
+        val uri = data?.data ?: return
+        thread {
+            val msg = try {
+                val (w, h) = com.broadcastpro.app.production.StandbyImage.import(this, uri)
+                "Imagen de espera guardada (${w}x$h)."
+            } catch (ex: Exception) { AppLog.e("Imagen de STANDBY no válida", ex); "No se pudo cargar la imagen: ${ex.message}" }
+            runOnUiThread { showStandby(); Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
+        }
     }
 
     private fun EditText.int(def: Int) = text.toString().trim().toIntOrNull() ?: def
