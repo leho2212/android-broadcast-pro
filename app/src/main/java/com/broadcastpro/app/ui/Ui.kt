@@ -225,3 +225,22 @@ class CropGuideView(ctx: Context) : android.view.View(ctx) {
         if (caption.isNotEmpty()) c.drawText(caption, cx, h - text.textSize * 0.6f, text)
     }
 }
+
+/**
+ * Android 15 dibuja las apps de borde a borde: sin esto la barra de estado (hora, batería) tapaba la fila superior
+ * de la consola. Añade al relleno de la vista el espacio de las barras del sistema y del recorte de la cámara.
+ */
+fun android.view.View.padForSystemBars() {
+    val l = paddingLeft; val t = paddingTop; val r = paddingRight; val b = paddingBottom
+    setOnApplyWindowInsetsListener { v, insets ->
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val i = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            v.setPadding(l + i.left, t + i.top, r + i.right, b + i.bottom)
+        } else {
+            @Suppress("DEPRECATION")
+            v.setPadding(l + insets.systemWindowInsetLeft, t + insets.systemWindowInsetTop, r + insets.systemWindowInsetRight, b + insets.systemWindowInsetBottom)
+        }
+        insets
+    }
+    requestApplyInsets()
+}

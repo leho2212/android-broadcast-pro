@@ -63,7 +63,7 @@ class SettingsActivity : Activity() {
         audioInput = s.audioInput; sampleRate = s.audioSampleRate; channels = s.audioChannels; audioKbps = s.audioBitrateKbps
         netIf = s.networkInterface
         vSize = s.verticalWidth to s.verticalHeight
-        setContentView(build())
+        setContentView(build().also { it.padForSystemBars() })
     }
 
     private fun build(): View {

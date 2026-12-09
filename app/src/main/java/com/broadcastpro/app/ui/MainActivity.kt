@@ -101,7 +101,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(Palette.BG)
-        setContentView(buildLayout())
+        setContentView(buildLayout().also { it.padForSystemBars() })
         requestPermissionsIfNeeded()
     }
 
