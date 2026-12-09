@@ -47,6 +47,10 @@ AAC-LC 48 kHz estéreo de 8 s, generados con FFmpeg; **FFmpeg 6.1 actúa como re
 | A-34 | OMT **1080p30** en emulador: 1920×1080 con colores exactos, ≈ 7,8 fps (límite de CPU del emulador) | ✅ (funcional) · ⏳ rendimiento |
 | A-35 | **Reconexión OMT**: un segundo receptor se conecta tras cerrar el primero y recibe vídeo y audio | ✅ |
 | A-36 | **Botón AÑADIR OMT** con RTSP en curso (confirmando «Añadir de todos modos»): el receptor OMT recibe, RTSP sigue entregando vídeo y DETENER OMT lo quita sin cortar RTSP | ✅ |
+| A-37 | **Núcleo** (`SceneTest`): posición y tamaño del PiP en 16:9 y 9:16, límites 15–50 %, intercambio, imagen de espera sin deformar y marcas de tiempo sin saltos ni repeticiones al pasar STANDBY ↔ EN VIVO | ver CI |
+| A-38 | **Emulador, paso 21**: STANDBY armado antes de iniciar → la transmisión empieza con la imagen de espera (cargada con el mismo código que la galería) | ver CI |
+| A-39 | **Emulador, paso 21**: EN VIVO → Fuente 2 → Fuente 1 → PiP ↗ 30 % → PiP ↙ 40 % → intercambio → sin PiP → STANDBY → EN VIVO; en cada paso el fotograma recibido por RTSP muestra lo esperado (`ci/check_scene.py`) | ver CI |
+| A-40 | **Emulador, paso 21**: durante todo A-38/A-39 la salida SRT se recibe sin interrupción (sin huecos de vídeo ≥ 0,5 s) y la transmisión se inicia una sola vez | ver CI |
 
 Notas sobre OMT (A-31 a A-36): el receptor es la biblioteca **oficial** de OMT, no una autoprueba propia. Cuando la CPU no da
 abasto, la app descarta los fotogramas con más de 150 ms de retraso en lugar de acumular latencia. En el emulador, la
@@ -118,6 +122,12 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-35 | Botones individuales en un teléfono real: iniciar SRT, añadir YouTube y TikTok, apagar YouTube | SRT y TikTok siguen sin cortes en vMix y en TikTok; YouTube termina | ⏳ |
 | P-36 | Añadir TikTok (9:16) en directo a una transmisión horizontal con la cámara real | Breve congelación de imagen como máximo; ninguna salida se desconecta | ⏳ |
 | P-37 | Transmisión solo TikTok y añadir YouTube | Aviso previo; corte de 1-2 s y reconexión automática de ambas | ⏳ |
+| P-38 | Capturadora UVC por USB-C (Fuente 1) y cámara trasera (Fuente 2) abiertas a la vez | Ambas con imagen en la vista previa; ninguna se cierra sola | ⏳ |
+| P-39 | Cambio directo Fuente 1 ↔ Fuente 2 en directo a vMix por SRT | Corte limpio, sin congelación ni reconexión en vMix | ⏳ |
+| P-40 | PiP con cámara frontal sobre la capturadora: posición, tamaño e intercambio en directo | Ventana nítida, sin deformar, también en TikTok 9:16 | ⏳ |
+| P-41 | STANDBY con una foto de la galería (vertical y horizontal) → EN VIVO, con YouTube | La foto completa y sin girar; YouTube no corta al cambiar | ⏳ |
+| P-42 | Dos fuentes + PiP durante 60 min a 1080p30 | Sin caída de FPS ni corte por temperatura | ⏳ |
+| P-43 | Desenchufar la capturadora con la Fuente 1 al aire | La salida sigue (última imagen), se puede pasar a Fuente 2 o STANDBY; al reconectar vuelve la imagen | ⏳ |
 
 ## C. Hoja de resultados físicos
 

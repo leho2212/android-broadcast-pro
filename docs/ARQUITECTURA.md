@@ -46,6 +46,7 @@ Componentes transversales: **Network Manager** (`net/`), **Broadcast Service** (
 | Broadcast Service | `app/.../service/BroadcastService.kt` |
 | Statistics Manager | `broadcast-core/.../stats/TransportStats.kt`, `engine/BroadcastEngine.status()` |
 | User Interface | `app/.../ui/*` |
+| Producción (STANDBY, dos fuentes, PiP) | `app/.../overlay/GlCompositor.kt` (mezclador con 2 entradas + imagen de espera), `app/.../production/Production.kt`, `broadcast-core/.../video/Scene.kt` y `MixerClock.kt`. Detalle en `GUIA_PRODUCCION.md` |
 | Orquestación | `app/.../engine/BroadcastEngine.kt` |
 
 ## Decisiones técnicas (Fase 1)
@@ -61,6 +62,17 @@ Componentes transversales: **Network Manager** (`net/`), **Broadcast Service** (
 | RTSP | Servidor propio (RFC 2326) | Sin dependencias; control total de sesiones, TCP intercalado y UDP |
 | GStreamer/FFmpeg en Android | Descartados | Aumentan mucho el tamaño y la complejidad; MediaCodec ya da H.264/AAC por hardware |
 | NDI | No incluido (decisión del cliente) | Licencia del SDK, NDK y conversión a vídeo sin comprimir; ver GUIA_NDI.md |
+
+## Compositor y producción
+
+Las fuentes ya no escriben directamente en el codificador: cada una escribe en su entrada del compositor OpenGL
+(Fuente 1 y Fuente 2), que existe mientras hay fuentes abiertas. El compositor dibuja la escena (`SceneState`: STANDBY con
+la imagen de espera, fuente principal y PiP) y los gráficos en cada salida conectada (codificador principal, codificador
+vertical 9:16 y vista previa). Las salidas se conectan y desconectan en caliente (`setTargets`) sin reconectar las fuentes,
+y cambiar la escena no toca el codificador: STANDBY ↔ EN VIVO, el cambio de fuente y el PiP no cortan la transmisión.
+Con una fuente al aire se compone un fotograma por fotograma de esa fuente (marca de su sensor); en STANDBY o si deja de
+entregar, el compositor genera fotogramas al FPS configurado (`MixerClock`, marcas siempre crecientes). Sin OpenGL se usa
+el camino directo anterior (solo Fuente 1). Ver `GUIA_PRODUCCION.md`.
 
 ## Flujo de tiempo y sincronización A/V
 
