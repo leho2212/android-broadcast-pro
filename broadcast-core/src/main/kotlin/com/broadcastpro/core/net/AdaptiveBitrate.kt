@@ -17,8 +17,8 @@ import kotlin.math.roundToInt
  * - Congestión grave (descartes, retraso > 1,5 s, pérdidas > 10 %, reconexión): baja al 60 % (o al caudal medido).
  * - Congestión (retraso > 600 ms o pérdidas > 3 %): baja al 80 %, como mucho una vez cada 2 s.
  * - Red sana (retraso < 250 ms, sin descartes, pérdidas < 1 %) durante [holdMs]: sube un 10 % (mín. 250 kbps) hasta el
- *   máximo configurado. Si una subida provoca congestión, ese bitrate queda como techo durante 60 s y la espera antes
- *   de volver a subir se duplica (histéresis, hasta 2 min); tras 60 s estable en el máximo vuelve a la espera inicial.
+ *   máximo configurado. Si una subida provoca congestión, se vuelve al nivel anterior, ese bitrate queda como techo
+ *   durante 60 s y la espera antes de volver a subir se duplica (histéresis, hasta 2 min); tras 60 s estable en el máximo vuelve a la espera inicial.
  * Nunca baja de [minKbps] ni sube de [maxKbps]. Sin Android: se prueba en la JVM.
  */
 class AdaptiveBitrate(
@@ -52,6 +52,7 @@ class AdaptiveBitrate(
     private var ceilingKbps = Int.MAX_VALUE
     private var ceilingUntilMs = Long.MIN_VALUE
     private var atMaxSinceMs = -1L
+    private var beforeIncreaseKbps = maxKbps
 
     /** Clasifica el peor estado de todas las salidas. */
     fun classify(samples: List<Sample>): Health {
@@ -84,6 +85,8 @@ class AdaptiveBitrate(
                     ceilingUntilMs = nowMs + 60_000
                     holdMs = min(holdMs * 2, 120_000)
                     lastIncreaseMs = Long.MIN_VALUE / 2
+                    // Vuelve en el acto al nivel anterior, que sí aguantaba (sin esperar al límite de 2 s).
+                    if (!severe && beforeIncreaseKbps < currentKbps) return apply(nowMs, beforeIncreaseKbps, "la subida no aguantó")
                 }
                 if (!severe && nowMs - lastChangeMs < 2_000) return null
                 if (severe && nowMs - lastChangeMs < 1_000) return null
@@ -107,6 +110,7 @@ class AdaptiveBitrate(
                 val target = min(limit, max(currentKbps + 250, (currentKbps * 1.10).roundToInt())).coerceIn(minKbps, maxKbps)
                 if (target <= currentKbps) return null
                 lastIncreaseMs = nowMs
+                beforeIncreaseKbps = currentKbps
                 healthySinceMs = nowMs
                 return apply(nowMs, target, "red estable")
             }
