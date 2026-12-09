@@ -31,6 +31,7 @@ import com.broadcastpro.app.capture.CameraControls
 import com.broadcastpro.app.capture.CameraEngine
 import com.broadcastpro.app.capture.UsbCaptureEngine
 import com.broadcastpro.app.encode.VideoEncoder
+import com.broadcastpro.app.engine.BroadcastEngine
 import com.broadcastpro.app.engine.EngineStatus
 import com.broadcastpro.app.engine.Tally
 import com.broadcastpro.app.output.NdiSupport
@@ -63,8 +64,10 @@ class MainActivity : Activity() {
     private lateinit var muteButton: TextView
     private lateinit var startButton: View
     private lateinit var stopButton: View
-    private lateinit var ndiButton: android.widget.Button
-    private lateinit var omtButton: android.widget.Button
+    /** Botones individuales: uno por salida (RTP/UDP, SRT, RTSP, NDI, OMT y cada destino de plataforma). */
+    private lateinit var outputsBox: LinearLayout
+    private val outputButtons = LinkedHashMap<String, Pair<BroadcastEngine.OutputChoice, android.widget.Button>>()
+    private var outputsSignature = ""
     /** Si OMT funciona en este teléfono (libvmx existe solo para 64 bits; carga la biblioteca nativa). */
     private val omtInApk by lazy { com.broadcastpro.app.output.OmtSupport.isAvailable }
     /** Si el APK incluye NDI (se comprueba una vez; carga la biblioteca nativa). */
@@ -78,6 +81,8 @@ class MainActivity : Activity() {
 
     companion object { private const val REQ_PERMS = 10; private const val REQ_SAVE_SDP = 11; private const val REQ_LOGO = 12 }
     private lateinit var overlayImage: android.widget.ImageView
+    private lateinit var cropGuide: CropGuideView
+    private lateinit var guideButton: android.widget.TextView
     private var shownOverlayVersion = -1
 
     private val connection = object : ServiceConnection {
@@ -99,7 +104,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.decorView.setBackgroundColor(Palette.BG)
-        setContentView(buildLayout())
+        setContentView(buildLayout().also { it.padForSystemBars() })
         requestPermissionsIfNeeded()
     }
 
@@ -141,6 +146,8 @@ class MainActivity : Activity() {
         val svc = service ?: return
         when (cmd) {
             "stop" -> onStop_()
+            // Mismo efecto que pulsar el botón individual de una salida (abp_key: RTP, SRT, RTSP, NDI, OMT o RTMP:<n>).
+            "output_toggle" -> svc.engine.outputChoices(mainScreen = false).firstOrNull { it.key == i.getStringExtra("abp_key") }?.let { onOutput(it, confirmed = true) }
             "ndi_toggle" -> onNdi(force = i.getBooleanExtra("abp_force", false)) // mismo efecto que pulsar el botón NDI
             "omt_toggle" -> { // mismo efecto que pulsar el botón OMT
                 i.getStringExtra("abp_omt_source")?.let { n -> svc.engine.applySettings(svc.engine.settings.copy(omtSourceName = n)) }
@@ -184,10 +191,19 @@ class MainActivity : Activity() {
                         theme = com.broadcastpro.app.overlay.OverlayTheme.CLASICO, accent = com.broadcastpro.app.overlay.AccentColor.ROJO,
                         logoOn = false, scoreOn = false, liveOn = false, clockCorner = com.broadcastpro.app.overlay.Corner.TOP_LEFT))
                 }
+                // Destinos RTMP de prueba: abp_rtmp_url/key (+ abp_rtmp_vertical) y opcionalmente un segundo destino
+                // abp_rtmp_url2/key2 (+ abp_rtmp_vertical2), p. ej. uno horizontal (YouTube) y otro vertical (TikTok).
                 i.getStringExtra("abp_rtmp_url")?.let { u ->
-                    st = st.copy(rtmpDestinations = listOf(com.broadcastpro.app.settings.RtmpDestination(
-                        com.broadcastpro.app.settings.PlatformPreset.CUSTOM, "RTMP prueba", u, i.getStringExtra("abp_rtmp_key") ?: "", true)))
+                    fun dest(name: String, url: String, key: String?, vertical: Boolean) = com.broadcastpro.app.settings.RtmpDestination(
+                        com.broadcastpro.app.settings.PlatformPreset.CUSTOM, name, url, key ?: "", true,
+                        if (vertical) com.broadcastpro.core.video.VideoOrientation.PORTRAIT else com.broadcastpro.core.video.VideoOrientation.LANDSCAPE)
+                    st = st.copy(rtmpDestinations = listOfNotNull(
+                        dest("RTMP prueba", u, i.getStringExtra("abp_rtmp_key"), i.getBooleanExtra("abp_rtmp_vertical", false)),
+                        i.getStringExtra("abp_rtmp_url2")?.let { u2 -> dest("RTMP prueba vertical", u2, i.getStringExtra("abp_rtmp_key2"), i.getBooleanExtra("abp_rtmp_vertical2", true)) },
+                    ))
                 }
+                if (i.hasExtra("abp_abr")) st = st.copy(adaptiveBitrate = i.getBooleanExtra("abp_abr", true))
+                if (i.hasExtra("abp_vertical_height")) st = st.copy(verticalWidth = i.getIntExtra("abp_vertical_width", 720), verticalHeight = i.getIntExtra("abp_vertical_height", 1280))
                 i.getStringExtra("abp_host")?.let { h -> st = st.copy(rtpHost = h, srtHost = h) }
                 if (i.hasExtra("abp_port")) i.getIntExtra("abp_port", 0).let { p -> st = st.copy(rtpPort = p, srtPort = p, rtspPort = p) }
                 if (i.hasExtra("abp_width")) st = st.copy(width = i.getIntExtra("abp_width", 1280), height = i.getIntExtra("abp_height", 720))
@@ -200,7 +216,8 @@ class MainActivity : Activity() {
                     com.broadcastpro.app.settings.AudioInput.BUILTIN_MIC else com.broadcastpro.app.settings.AudioInput.NONE)
                 svc.engine.applySettings(st)
                 com.broadcastpro.app.util.AppLog.i("Automatización: inicio ${st.protocol} ${st.width}x${st.height}@${st.fps}")
-                ui.postDelayed({ onStart_() }, 2500)
+                // abp_no_start: solo prepara los ajustes (las salidas se encienden luego con output_toggle).
+                if (!i.getBooleanExtra("abp_no_start", false)) ui.postDelayed({ onStart_() }, 2500)
             }
         }
     }
@@ -249,8 +266,21 @@ class MainActivity : Activity() {
         })
         previewFrame.addView(surfaceView, FrameLayout.LayoutParams(-1, -1))
         // Los gráficos se muestran encima de la vista previa (en el vídeo se componen con OpenGL).
-        overlayImage = android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.FIT_XY }
+        // FIT_CENTER: los gráficos de una salida vertical se ven centrados, justo sobre la zona que se recorta.
+        overlayImage = android.widget.ImageView(this).apply { scaleType = android.widget.ImageView.ScaleType.FIT_CENTER }
         previewFrame.addView(overlayImage, FrameLayout.LayoutParams(-1, -1))
+        cropGuide = CropGuideView(this)
+        previewFrame.addView(cropGuide, FrameLayout.LayoutParams(-1, -1))
+        // Botón de las líneas guía verticales: AUTO (si hay destinos verticales) → SIEMPRE → OCULTAS.
+        guideButton = label("GUÍA 9:16", 11f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(dp(8), dp(4), dp(8), dp(4)); background = rounded(0x99000000.toInt(), dp(4).toFloat())
+            setOnClickListener {
+                val e = engine ?: return@setOnClickListener
+                e.applySettings(e.settings.copy(verticalGuide = (e.settings.verticalGuide + 1) % 3))
+                updateCropGuide(e.settings)
+            }
+        }
+        previewFrame.addView(guideButton, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.END).apply { setMargins(0, dp(8), dp(8), 0) })
         overlayTally = label("PREVIEW", 14f, 0xFFFFFFFF.toInt(), true).apply {
             setPadding(dp(10), dp(4), dp(10), dp(4)); background = rounded(Palette.OFF, dp(4).toFloat())
         }
@@ -285,12 +315,10 @@ class MainActivity : Activity() {
         stopButton = consoleButton("■ DETENER TRANSMISIÓN", Palette.OFF) { onStop_() }
         col.addView(startButton, lp(top = dp(6)))
         col.addView(stopButton, lp(top = dp(4)))
-        // NDI con un toque: solo NDI si no hay transmisión, o NDI añadido a la transmisión en curso.
-        ndiButton = consoleButton("◉ INICIAR NDI", Palette.ACCENT) { onNdi() }
-        col.addView(ndiButton, lp(top = dp(4)))
-        // OMT (Open Media Transport) con un toque, igual que NDI.
-        omtButton = consoleButton("◈ INICIAR OMT", Palette.ACCENT) { onExtra(Protocol.OMT) }
-        col.addView(omtButton, lp(top = dp(4)))
+        // Cada salida con su propio botón: se inicia y se detiene por separado sin cortar las demás.
+        col.addView(sectionTitle("Salidas · inicio individual"))
+        outputsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        col.addView(outputsBox)
         val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         row.addView(consoleButton("CAMBIAR FUENTE", Palette.PANEL_2) { chooseSource() }, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
         row.addView(consoleButton("CONFIGURACIÓN", Palette.PANEL_2) { startActivity(Intent(this, SettingsActivity::class.java)) }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -604,6 +632,96 @@ class MainActivity : Activity() {
         rebuildQuality(); refresh()
     }
 
+    /** Crea los botones individuales (2 por fila) cuando cambia la lista de salidas (p. ej. destinos editados). */
+    private fun rebuildOutputButtons(choices: List<BroadcastEngine.OutputChoice>) {
+        outputsBox.removeAllViews(); outputButtons.clear()
+        choices.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            pair.forEachIndexed { i, c ->
+                val b = consoleButton("▶ ${c.label}", Palette.ACCENT) { onOutput(c) }
+                b.textSize = 12f
+                outputButtons[c.key] = c to b
+                row.addView(b, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i == 0) marginEnd = dp(4) })
+            }
+            if (pair.size == 1) row.addView(View(this), LinearLayout.LayoutParams(0, 0, 1f))
+            outputsBox.addView(row, lp(top = dp(4)))
+        }
+    }
+
+    /** Estado de cada botón individual: ▶ (apagada) o ■ EN VIVO (encendida); gris si no está disponible en este teléfono. */
+    private fun refreshOutputButtons(e: BroadcastEngine, st: EngineStatus) {
+        val choices = e.outputChoices()
+        val sig = choices.joinToString("|") { "${it.key}=${it.label}=${it.available != null}=${it.setup != null}" }
+        if (sig != outputsSignature) { outputsSignature = sig; rebuildOutputButtons(choices) }
+        for ((key, pair) in outputButtons) {
+            val (c, b) = pair
+            val on = e.isOutputActive(key)
+            b.text = when {
+                c.available != null -> "${c.label}\n(no disponible)"
+                c.setup != null && !on -> "⚙ ${c.label}\n(configurar)"
+                on -> "■ ${c.label}\nEN VIVO · detener"
+                else -> "▶ ${c.label}"
+            }
+            b.alpha = when { c.available != null -> 0.4f; c.setup != null && !on -> 0.7f; else -> 1f }
+            val color = when {
+                on -> Palette.LIVE
+                st.broadcasting -> Palette.PANEL_2
+                else -> Palette.ACCENT
+            }
+            b.background = rounded(color, dp(6).toFloat(), if (on) 0 else dp(1), Palette.BORDER)
+        }
+    }
+
+    /** Botón individual: inicia la salida sola, la añade a la transmisión en curso o la detiene, sin tocar las demás. */
+    private fun onOutput(c: BroadcastEngine.OutputChoice, confirmed: Boolean = false) {
+        val s = service ?: return
+        val e = s.engine
+        c.available?.let { why ->
+            AlertDialog.Builder(this).setTitle("${c.label} no disponible").setMessage(why).setPositiveButton("Aceptar", null).show(); return
+        }
+        if (c.setup != null && !e.isOutputActive(c.key)) {
+            AlertDialog.Builder(this).setTitle("Configurar ${c.label}").setMessage(c.setup)
+                .setPositiveButton("Abrir Configuración") { _, _ -> startActivity(Intent(this, SettingsActivity::class.java)) }
+                .setNegativeButton("Cancelar", null).show(); return
+        }
+        if (c.protocol == Protocol.NDI || c.protocol == Protocol.OMT) { onExtra(c.protocol); return }
+        if (e.isOutputActive(c.key)) {
+            s.stopOutput(c.key)
+            if (!e.isBroadcasting) window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            Toast.makeText(this, "${c.label} detenido." + if (e.isBroadcasting) " Las demás salidas siguen en directo." else "", Toast.LENGTH_SHORT).show()
+            rebuildQuality(); refresh(); return
+        }
+        if (!confirmed && e.restartNeededFor(c.key)) {
+            AlertDialog.Builder(this).setTitle("¿Añadir ${c.label}?")
+                .setMessage("La transmisión en curso es solo vertical 9:16 y ${c.label} necesita vídeo horizontal. Para añadirla se rehace " +
+                    "la codificación: las salidas en curso se cortan 1-2 segundos y se reconectan solas.")
+                .setPositiveButton("Añadir") { _, _ -> onOutput(c, confirmed = true) }
+                .setNegativeButton("Cancelar", null).show()
+            return
+        }
+        if (e.settings.audioInput != com.broadcastpro.app.settings.AudioInput.NONE &&
+            checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            e.applySettings(e.settings.copy(audioInput = com.broadcastpro.app.settings.AudioInput.NONE))
+            Toast.makeText(this, "Sin permiso de micrófono: se transmite sin audio.", Toast.LENGTH_LONG).show()
+        }
+        e.clearError()
+        val wasLive = e.isBroadcasting
+        val err = s.startOutput(c.key)
+        if (err != null) {
+            com.broadcastpro.app.util.AppLog.w("Botón ${c.label}: $err")
+            AlertDialog.Builder(this).setTitle("No se pudo iniciar ${c.label}").setMessage(err).setPositiveButton("Aceptar", null).show()
+        } else {
+            if (e.settings.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            Toast.makeText(this, if (wasLive) "${c.label} añadido sin cortar las demás salidas." else "${c.label} iniciado.", Toast.LENGTH_SHORT).show()
+            val st = e.status()
+            if (!wasLive && st.networkWarnings.isNotEmpty()) {
+                AlertDialog.Builder(this).setTitle("Transmitiendo por ${st.route}")
+                    .setMessage(st.networkWarnings.joinToString("\n\n")).setPositiveButton("Aceptar", null).show()
+            }
+        }
+        rebuildQuality(); refresh()
+    }
+
     private fun onStop_() {
         service?.stopBroadcast()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -671,12 +789,24 @@ class MainActivity : Activity() {
 
     // ------------------------------------------------------------------ estado
 
+    /** Muestra sobre la vista previa la zona que sale en los destinos verticales (recorte central 9:16). */
+    private fun updateCropGuide(st: com.broadcastpro.app.settings.StreamSettings) {
+        val v = st.verticalRtmp
+        guideButton.text = when (st.verticalGuide) { 1 -> "GUÍA 9:16: SIEMPRE"; 2 -> "GUÍA 9:16: OCULTA"; else -> "GUÍA 9:16: AUTO" }
+        val show = when (st.verticalGuide) { 1 -> true; 2 -> false; else -> v.isNotEmpty() }
+        // Con el teléfono en vertical la imagen completa ya es la vertical: no hay recorte que marcar.
+        if (!show || st.phoneVertical) { cropGuide.widthFraction = 0f; return }
+        cropGuide.widthFraction = com.broadcastpro.core.video.Framing.cropScale(st.width, st.height, st.verticalWidth, st.verticalHeight).first
+        cropGuide.caption = "9:16" + if (v.isNotEmpty()) " · " + v.joinToString(" · ") { it.name } else " (sin destinos verticales activos)"
+    }
+
     private fun refresh() {
         val s = service ?: return
         if (s.engine.overlayVersion != shownOverlayVersion) {
             shownOverlayVersion = s.engine.overlayVersion
             overlayImage.setImageBitmap(null); overlayImage.setImageBitmap(s.engine.overlayPreview)
         }
+        updateCropGuide(s.engine.settings)
         val st = s.engine.status()
         lampLive.set(st.tally == Tally.LIVE)
         lampConnected.set(st.tally == Tally.CONNECTED || st.tally == Tally.LIVE)
@@ -700,26 +830,7 @@ class MainActivity : Activity() {
         stopButton.isEnabled = st.broadcasting
         stopButton.background = rounded(if (st.broadcasting) Palette.LIVE else Palette.OFF, dp(6).toFloat())
         stopButton.alpha = if (st.broadcasting) 1f else 0.5f
-        val ndiOn = s.engine.ndiActive
-        ndiButton.text = when {
-            !ndiInApk -> "NDI NO INCLUIDO EN ESTE APK"
-            ndiOn -> "■ DETENER NDI"
-            st.broadcasting -> "◉ AÑADIR NDI A LA TRANSMISIÓN"
-            else -> "◉ INICIAR NDI"
-        }
-        ndiButton.isEnabled = ndiInApk
-        ndiButton.alpha = if (ndiInApk) 1f else 0.4f
-        ndiButton.background = rounded(if (ndiOn) Palette.LIVE else Palette.ACCENT, dp(6).toFloat())
-        val omtOn = s.engine.omtActive
-        omtButton.text = when {
-            !omtInApk -> "OMT NO DISPONIBLE (REQUIERE 64 BITS)"
-            omtOn -> "■ DETENER OMT"
-            st.broadcasting -> "◈ AÑADIR OMT A LA TRANSMISIÓN"
-            else -> "◈ INICIAR OMT"
-        }
-        omtButton.isEnabled = omtInApk
-        omtButton.alpha = if (omtInApk) 1f else 0.4f
-        omtButton.background = rounded(if (omtOn) Palette.LIVE else Palette.ACCENT, dp(6).toFloat())
+        refreshOutputButtons(s.engine, st)
 
         statusText.text = buildString {
             append(if (st.broadcasting) "EN TRANSMISIÓN" else "Listo para transmitir")
@@ -742,6 +853,7 @@ class MainActivity : Activity() {
             append("IP local : ${st.localInterface?.label ?: "sin red"}\n")
             st.networkWarnings.forEach { append("⚠ $it\n") }
             if (st.encoderInfo.isNotEmpty()) append("Códec    : ${st.encoderInfo}\n")
+            if (st.qualityInfo.isNotEmpty()) append("Calidad  : ${st.qualityInfo}\n")
             append("Audio    : ${st.audioDevice}\n")
             for (o in st.outputs) {
                 val x = o.stats

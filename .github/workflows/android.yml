@@ -71,6 +71,7 @@ jobs:
         run: ./ci/fetch_ndi_sdk.sh
       - name: Compilar APK (debug y release)
         env:
+          ABP_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
           ABP_KEYSTORE_PASSWORD: ${{ secrets.ABP_KEYSTORE_PASSWORD }}
           ABP_KEY_ALIAS: ${{ secrets.ABP_KEY_ALIAS }}
           ABP_KEY_PASSWORD: ${{ secrets.ABP_KEY_PASSWORD }}
@@ -168,6 +169,16 @@ jobs:
       - name: Mostrar resumen
         if: always()
         run: cat e2e/RESUMEN.txt || true
+      - name: Guardar resultados e2e (capturas, registros, resumen)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-e2e
+          path: |
+            e2e/*.txt
+            e2e/*.png
+            e2e/*.log
+          if-no-files-found: ignore
       - name: Publicar resultados en la rama resultados-ci
         if: always() && github.event_name == 'push'
         env:

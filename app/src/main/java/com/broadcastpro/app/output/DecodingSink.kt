@@ -19,6 +19,8 @@ import java.nio.ByteBuffer
  * tiene sus propios decodificadores y su propio hilo (BaseSink), así que nunca frena a las demás.
  */
 abstract class DecodingSink(name: String, maxQueuedFrames: Int = 90) : BaseSink(name, maxQueuedFrames) {
+    /** NDI/OMT dependen de la CPU del teléfono, no del bitrate H.264: no cuentan para la calidad automática. */
+    override val networkAdaptive: Boolean get() = false
     private var videoDec: MediaCodec? = null
     private var audioDec: MediaCodec? = null
     private val info = MediaCodec.BufferInfo()

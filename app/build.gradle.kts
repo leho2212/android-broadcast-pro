@@ -23,8 +23,11 @@ android {
         applicationId = "com.broadcastpro.app"
         minSdk = 26          // Android 8.0: MediaCodec/Camera2/AudioRecord modernos
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        // En la CI cada compilación sube de versión (número de ejecución), para distinguir los APK dentro de la app.
+        val ciRun = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+        val ciSha = System.getenv("ABP_COMMIT")?.take(7)
+        versionCode = ciRun ?: 1
+        versionName = if (ciRun != null) "1.0.$ciRun" + (ciSha?.let { " ($it)" } ?: "") else "1.0.0-local"
         // Bibliotecas nativas incluidas (libsrt y libuvc) para estas ABI.
         // Con NDI solo se generan las ABI para las que el SDK trae libndi.so.
         ndk { abiFilters += if (ndiEnabled) ndiAbis else appAbis }

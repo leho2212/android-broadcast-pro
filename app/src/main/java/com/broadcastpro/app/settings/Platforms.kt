@@ -6,6 +6,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import com.broadcastpro.app.util.AppLog
 import com.broadcastpro.core.rtmp.RtmpTarget
+import com.broadcastpro.core.video.VideoOrientation
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
@@ -18,14 +19,16 @@ import javax.crypto.spec.GCMParameterSpec
  * Plataformas con URL de ingesta RTMP/RTMPS conocida. La URL puede cambiar: la que muestre la plataforma al crear
  * la transmisión tiene prioridad. TikTok no publica una URL fija: se copia de TikTok LIVE Studio / LIVE Center.
  */
-enum class PlatformPreset(val label: String, val defaultUrl: String, val hint: String) {
-    YOUTUBE("YouTube", "rtmps://a.rtmps.youtube.com/live2",
-        "YouTube Studio → Emitir en directo → Transmisión: copie la clave. Fotograma clave cada 2 s (la app lo ajusta)."),
-    FACEBOOK("Facebook", "rtmps://live-api-s.facebook.com:443/rtmp/",
-        "Facebook Live Producer → Usar clave de transmisión. Facebook exige RTMPS. Máx. 1080p; recomendado ≤ 6 Mbps."),
-    TIKTOK("TikTok", "",
-        "Solo cuentas con acceso a clave de transmisión de TikTok LIVE. Copie la URL del servidor y la clave que TikTok genera para cada directo."),
-    CUSTOM("Personalizado", "", "Cualquier servidor RTMP o RTMPS (Restream, Twitch, servidor propio…)."),
+enum class PlatformPreset(val label: String, val defaultUrl: String, val orientation: VideoOrientation, val hint: String) {
+    YOUTUBE("YouTube", "rtmps://a.rtmps.youtube.com/live2", VideoOrientation.LANDSCAPE,
+        "YouTube Studio → Emitir en directo → Transmisión: copie la clave. Horizontal 16:9. Fotograma clave cada 2 s (la app lo ajusta)."),
+    FACEBOOK("Facebook", "rtmps://live-api-s.facebook.com:443/rtmp/", VideoOrientation.LANDSCAPE,
+        "Facebook Live Producer → Usar clave de transmisión. Horizontal 16:9. Facebook exige RTMPS. Máx. 1080p; recomendado ≤ 6 Mbps."),
+    TIKTOK("TikTok", "", VideoOrientation.PORTRAIT,
+        "Vertical 9:16. Solo cuentas con acceso a clave de transmisión de TikTok LIVE (TikTok fija los requisitos). Copie la URL del servidor y la clave que TikTok genera para cada directo."),
+    INSTAGRAM("Instagram", "", VideoOrientation.PORTRAIT,
+        "Vertical 9:16. instagram.com en el ordenador → Crear → Directo (Live Producer, cuentas profesionales). Copie la URL (rtmps://…) y la clave; cambian en cada directo."),
+    CUSTOM("Personalizado", "", VideoOrientation.LANDSCAPE, "Cualquier servidor RTMP o RTMPS (Restream, Twitch, servidor propio…)."),
 }
 
 /** Destino de transmisión a una plataforma. La clave se guarda cifrada con el almacén de claves de Android. */
@@ -35,7 +38,10 @@ data class RtmpDestination(
     val url: String,
     val streamKey: String,
     val enabled: Boolean,
+    /** Orientación del vídeo que recibe este destino (por defecto, la de la plataforma). */
+    val orientation: VideoOrientation = preset.orientation,
 ) {
+    val vertical: Boolean get() = orientation == VideoOrientation.PORTRAIT
     fun target() = RtmpTarget(url, streamKey)
     fun validate(): String? = RtmpTarget.validate(url, streamKey)?.let { "$name: $it" }
 }
@@ -44,7 +50,7 @@ data class RtmpDestination(
 object PlatformStore {
     private const val PREFS = "rtmp_destinations"
     private const val KEY_ALIAS = "abp_stream_keys"
-    const val MAX = 4
+    const val MAX = 5
 
     fun load(ctx: Context): List<RtmpDestination> {
         val json = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("list", null) ?: return defaults()
@@ -56,7 +62,7 @@ object PlatformStore {
                     preset = PlatformPreset.values().firstOrNull { it.name == o.optString("preset") } ?: PlatformPreset.CUSTOM,
                     name = o.optString("name"), url = o.optString("url"),
                     streamKey = decrypt(o.optString("key")), enabled = o.optBoolean("enabled"),
-                )
+                ).let { d -> d.copy(orientation = VideoOrientation.values().firstOrNull { it.name == o.optString("orientation") } ?: d.preset.orientation) }
             }
         } catch (e: Exception) { AppLog.w("No se pudieron leer los destinos RTMP", e); defaults() }
     }
@@ -65,12 +71,12 @@ object PlatformStore {
         val a = JSONArray()
         list.forEach { d ->
             a.put(JSONObject().put("preset", d.preset.name).put("name", d.name).put("url", d.url)
-                .put("key", encrypt(d.streamKey)).put("enabled", d.enabled))
+                .put("key", encrypt(d.streamKey)).put("enabled", d.enabled).put("orientation", d.orientation.name))
         }
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("list", a.toString()).apply()
     }
 
-    private fun defaults() = listOf(PlatformPreset.YOUTUBE, PlatformPreset.FACEBOOK, PlatformPreset.TIKTOK).map {
+    private fun defaults() = listOf(PlatformPreset.YOUTUBE, PlatformPreset.FACEBOOK, PlatformPreset.TIKTOK, PlatformPreset.INSTAGRAM).map {
         RtmpDestination(it, it.label, it.defaultUrl, "", false)
     }
 

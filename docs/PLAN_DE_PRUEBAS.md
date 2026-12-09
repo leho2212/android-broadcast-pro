@@ -106,6 +106,18 @@ Registrar para cada una: modelo de teléfono, versión de Android, red, resultad
 | P-23 | Latencia OMT (cronómetro en pantalla grabado junto a la salida de vMix) | Anotar ms; comparar con NDI y SRT en el mismo teléfono | ⏳ |
 | P-24 | OMT 60 min a 1080p30 + reconexión (cerrar y abrir la entrada en vMix; cortar Wi-Fi 30 s) | Sin cortes; vMix vuelve a recibir solo; temperatura sin protección térmica | ⏳ |
 | P-25 | OMT añadido a SRT/RTSP/plataformas en curso (botón AÑADIR OMT) | La salida principal no se corta; ambas reciben | ⏳ |
+| P-26 | **YouTube horizontal + TikTok vertical a la vez** (cámara trasera 1080p, teléfono en horizontal, vertical 720×1280) | YouTube recibe 16:9 y TikTok 9:16 sin deformar; la persona centrada en el marco amarillo de la vista previa sale en TikTok; anotar temperatura y batería a los 30 min | ⏳ |
+| P-27 | **Facebook horizontal + Instagram vertical** (Live Producer, cuenta profesional) | Ambos directos visibles con su orientación; la URL/clave nuevas de Instagram funcionan | ⏳ |
+| P-28 | Teléfono con un solo codificador por hardware (si se dispone de uno): YouTube + TikTok | La app avisa, transmite a YouTube y desactiva TikTok sin cerrarse | ⏳ |
+| P-29 | **«Sostengo el teléfono en vertical»** con la cámara trasera y la delantera | TikTok/Instagram reciben la imagen vertical completa y derecha (no girada ni en espejo inesperado); YouTube recibe un recorte 16:9 | ⏳ |
+| P-30 | Gráficos activos con destinos horizontales y verticales | Rótulos completos y legibles en ambos vídeos, sin deformar | ⏳ |
+| P-31 | **Calidad automática**: YouTube a 8 Mbps por datos móviles; limitar la subida (p. ej. alejarse de la antena o limitar el router a 3 Mbps) | En ≤ 3 s «Calidad» baja y el directo no se corta; al quitar el límite vuelve a 8 Mbps en ≤ 2 min | ⏳ |
+| P-32 | Calidad automática con YouTube + TikTok (dos codificadores) por la misma red limitada | Bajan los dos vídeos; ninguno se corta | ⏳ |
+| P-33 | Calidad automática por SRT a vMix con pérdidas (Wi-Fi lejano) | El bitrate se ajusta a las pérdidas; sin cortes en vMix | ⏳ |
+| P-34 | Líneas guía 9:16: comparar la zona segura con la interfaz real de TikTok e Instagram | Caras y rótulos dentro de la zona segura no quedan tapados | ⏳ |
+| P-35 | Botones individuales en un teléfono real: iniciar SRT, añadir YouTube y TikTok, apagar YouTube | SRT y TikTok siguen sin cortes en vMix y en TikTok; YouTube termina | ⏳ |
+| P-36 | Añadir TikTok (9:16) en directo a una transmisión horizontal con la cámara real | Breve congelación de imagen como máximo; ninguna salida se desconecta | ⏳ |
+| P-37 | Transmisión solo TikTok y añadir YouTube | Aviso previo; corte de 1-2 s y reconexión automática de ambas | ⏳ |
 
 ## C. Hoja de resultados físicos
 

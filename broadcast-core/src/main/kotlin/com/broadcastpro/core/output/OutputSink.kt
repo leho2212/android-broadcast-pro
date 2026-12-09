@@ -47,4 +47,10 @@ interface OutputSink {
 
     /** Texto con la información de conexión (URL, puerto...) para mostrar al usuario. */
     fun describeEndpoint(): String
+
+    /**
+     * true si la salida depende del ancho de banda de la red (RTMP, SRT, RTSP...): su retraso acumulado sirve para la
+     * calidad automática. Las que decodifican en el teléfono (NDI, OMT) dependen de la CPU y no cuentan.
+     */
+    val networkAdaptive: Boolean get() = true
 }

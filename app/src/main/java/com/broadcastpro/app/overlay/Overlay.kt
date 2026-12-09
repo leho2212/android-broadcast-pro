@@ -104,7 +104,8 @@ data class OverlayState(
 
 /**
  * Dibuja los gráficos en un mapa de bits transparente del tamaño del vídeo. Las medidas están pensadas para 1080p
- * y se escalan con la altura (u = 1 px a 1080p), así que la composición es igual en 720p, 1080p y 4K.
+ * y se escalan con el lado corto (u = 1 px a 1080p), así que la composición es igual en 720p, 1080p y 4K, y en vertical
+ * (720x1280, 1080x1920) los rótulos mantienen el tamaño relativo al ancho.
  */
 class OverlayRenderer(private val ctx: Context) {
     private var logo: Bitmap? = null
@@ -115,7 +116,7 @@ class OverlayRenderer(private val ctx: Context) {
         val bmp = reuse?.takeIf { it.width == w && it.height == h && it.isMutable } ?: Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         bmp.eraseColor(Color.TRANSPARENT)
         val c = Canvas(bmp)
-        val g = G(c, w, h, h / 1080f, s.accent.argb)
+        val g = G(c, w, h, minOf(w, h) / 1080f, s.accent.argb)
 
         if (s.logoOn) loadLogo()?.let { l ->
             val lw = w * s.logoSizePct / 100f

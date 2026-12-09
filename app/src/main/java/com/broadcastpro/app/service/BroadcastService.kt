@@ -82,20 +82,30 @@ class BroadcastService : Service() {
         return null
     }
 
-    /** Botones NDI/OMT: inicia la salida sola o la añade a la transmisión en curso. Con la actividad en primer plano. */
-    fun startExtra(p: Protocol, force: Boolean = false): String? {
+    /**
+     * Botón individual de una salida (RTP, SRT, RTSP, NDI, OMT o un destino de plataforma): la inicia sola o la añade a
+     * la transmisión en curso sin cortar las demás. Con la actividad en primer plano.
+     */
+    fun startOutput(key: String, force: Boolean = false): String? {
         val wasLive = engine.isBroadcasting
-        val err = engine.startExtra(p, force)
-        if (err != null) return err
+        val err = engine.startOutput(key, force)
+        if (err != null) {
+            // Si al rehacer la cadena no quedó nada en marcha, se sale del modo en directo.
+            if (wasLive && !engine.isBroadcasting) stopBroadcast()
+            return err
+        }
         if (!wasLive) enterLive()
         statusListener?.invoke()
         return null
     }
 
-    /** Apaga NDI/OMT; si era la única salida, detiene la transmisión. */
-    fun stopExtra(p: Protocol) {
-        if (engine.stopExtra(p)) stopBroadcast() else statusListener?.invoke()
+    /** Detiene una salida; si era la única, detiene la transmisión. */
+    fun stopOutput(key: String) {
+        if (engine.stopOutput(key)) stopBroadcast() else statusListener?.invoke()
     }
+
+    fun startExtra(p: Protocol, force: Boolean = false): String? = startOutput(p.name, force)
+    fun stopExtra(p: Protocol) = stopOutput(p.name)
 
     fun startNdi(force: Boolean = false): String? = startExtra(Protocol.NDI, force)
     fun stopNdi() = stopExtra(Protocol.NDI)

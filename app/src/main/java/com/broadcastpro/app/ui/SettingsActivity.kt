@@ -17,6 +17,7 @@ import com.broadcastpro.app.settings.AudioInput
 import com.broadcastpro.app.settings.PlatformPreset
 import com.broadcastpro.app.settings.PlatformStore
 import com.broadcastpro.app.settings.RtmpDestination
+import com.broadcastpro.core.video.VideoOrientation
 import com.broadcastpro.app.settings.Protocol
 import com.broadcastpro.app.settings.SrtMode
 import com.broadcastpro.app.settings.StreamSettings
@@ -47,8 +48,12 @@ class SettingsActivity : Activity() {
     private var channels = 2
     private var audioKbps = 128
     private var netIf = ""
+    private var vSize = 720 to 1280
+    private lateinit var phoneVertical: CheckBox
+    private lateinit var adaptive: CheckBox
     /** Filas de destinos RTMP (plataformas). */
-    private class DestRow(var preset: PlatformPreset, val enabled: CheckBox, val name: EditText, val url: EditText, val key: EditText, val hint: android.widget.TextView)
+    private class DestRow(var preset: PlatformPreset, val enabled: CheckBox, val name: EditText, val url: EditText, val key: EditText, val hint: android.widget.TextView,
+                          var orientation: VideoOrientation, var orientationSpinner: android.widget.Spinner? = null)
     private val destRows = ArrayList<DestRow>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,7 +62,8 @@ class SettingsActivity : Activity() {
         srtMode = s.srtMode; srtKeyLen = s.srtKeyLength; secondary = s.secondaryProtocol
         audioInput = s.audioInput; sampleRate = s.audioSampleRate; channels = s.audioChannels; audioKbps = s.audioBitrateKbps
         netIf = s.networkInterface
-        setContentView(build())
+        vSize = s.verticalWidth to s.verticalHeight
+        setContentView(build().also { it.padForSystemBars() })
     }
 
     private fun build(): View {
@@ -65,6 +71,7 @@ class SettingsActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
         scroll.addView(root)
         root.addView(label("CONFIGURACIÓN", 20f, Palette.TEXT, true))
+        root.addView(label("Versión ${com.broadcastpro.app.BuildConfig.VERSION_NAME}", 11f, Palette.MUTED))
 
         val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val c1 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -138,10 +145,12 @@ class SettingsActivity : Activity() {
         c1.addView(label("OMT: Open Media Transport (libomtnet y libvmx, licencia MIT) — Open Media Transport Contributors.", 10f, Palette.MUTED))
 
         // --- Plataformas
-        c2.addView(sectionTitle("Plataformas: YouTube, Facebook, TikTok (RTMP/RTMPS)"))
-        c2.addView(label("Elija «Plataformas» como protocolo (o como segunda salida). Cada destino activo recibe el mismo vídeo; " +
+        c2.addView(sectionTitle("Plataformas: YouTube, Facebook, TikTok, Instagram (RTMP/RTMPS)"))
+        c2.addView(label("Elija «Plataformas» como protocolo (o como segunda salida). Cada destino activo recibe su vídeo; " +
             "si uno falla, los demás siguen. Cada destino sube el vídeo completo: 3 destinos a 6 Mbps necesitan ≥ 18 Mbps de " +
             "subida estable y consumen unos 8 GB por hora. Las claves se guardan cifradas en el teléfono.", 11f, Palette.MUTED))
+        c2.addView(label("Orientación: YouTube y Facebook en horizontal 16:9; TikTok e Instagram en vertical 9:16 (se puede cambiar por destino). " +
+            "Si hay destinos horizontales y verticales a la vez, el teléfono codifica dos vídeos (más batería y calor).", 11f, Palette.MUTED))
         val dests = s.rtmpDestinations.ifEmpty { PlatformStore.load(this) }
         val rows = (dests + List((PlatformStore.MAX - dests.size).coerceAtLeast(0)) {
             RtmpDestination(PlatformPreset.CUSTOM, "Destino ${dests.size + it + 1}", "", "", false)
@@ -150,7 +159,7 @@ class SettingsActivity : Activity() {
             val en = CheckBox(this).apply { text = "Activo"; setTextColor(Palette.TEXT); isChecked = d.enabled }
             val name = field(d.name); val url = field(d.url); val key = field(d.streamKey, password = true)
             val hint = label(d.preset.hint, 10f, Palette.MUTED)
-            val r = DestRow(d.preset, en, name, url, key, hint)
+            val r = DestRow(d.preset, en, name, url, key, hint, d.orientation)
             destRows.add(r)
             val head = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
             head.addView(en)
@@ -161,12 +170,29 @@ class SettingsActivity : Activity() {
                     if (p.defaultUrl.isNotEmpty() || url.text.isBlank()) url.setText(p.defaultUrl)
                     if (name.text.isBlank() || PlatformPreset.values().any { it.label == name.text.toString() }) name.setText(p.label)
                     hint.text = p.hint
+                    r.orientation = p.orientation
+                    r.orientationSpinner?.setSelection(p.orientation.ordinal)
                 }
             }, LinearLayout.LayoutParams(0, -2, 1f))
             c2.addView(head, lp(top = dp(8)))
             row(c2, "Nombre", name); row(c2, "URL servidor", url); row(c2, "Clave", key)
+            val orients = VideoOrientation.values().toList()
+            val os = spinner(orients, r.orientation.ordinal, { it.label }) { i -> r.orientation = orients[i] }
+            r.orientationSpinner = os
+            row(c2, "Orientación", os)
             c2.addView(hint)
         }
+
+        // --- Vídeo vertical
+        c2.addView(sectionTitle("Vídeo vertical 9:16 (TikTok, Instagram)"))
+        val vs = com.broadcastpro.core.video.Framing.PORTRAIT_SIZES
+        row(c2, "Resolución vertical", spinner(vs, vs.indexOf(vSize).coerceAtLeast(0), { "${it.first}x${it.second}" + if (it.first == 720) " (recomendada)" else "" }) { vSize = vs[it] })
+        phoneVertical = CheckBox(this).apply { text = "Sostengo el teléfono en vertical (imagen vertical completa)"; setTextColor(Palette.TEXT); isChecked = s.phoneVertical }
+        c2.addView(phoneVertical)
+        c2.addView(label("Sin marcar (habitual): el teléfono va en horizontal y el vídeo vertical es un recorte central 9:16 de la imagen; " +
+            "encuadre a la persona en el centro. Con 1080p el recorte se amplía (algo menos nítido): use 4K como resolución de captura " +
+            "si el teléfono lo permite. Marcado: se aplica el giro de la cámara, el vertical usa la imagen completa y el horizontal " +
+            "(YouTube/Facebook) pasa a ser un recorte central 16:9. Solo para cámaras del teléfono, no para capturadoras USB.", 11f, Palette.MUTED))
 
         // --- Salida simultánea
         c2.addView(sectionTitle("Salida simultánea (avanzado)"))
@@ -179,6 +205,11 @@ class SettingsActivity : Activity() {
         gop = field("${s.gopFrames}", true)
         row(c2, "GOP (fotogramas)", gop)
         c2.addView(label("Recomendado: igual a los FPS (1 fotograma clave por segundo).", 11f, Palette.MUTED))
+        adaptive = CheckBox(this).apply { text = "Calidad automática según la conexión"; setTextColor(Palette.TEXT); isChecked = s.adaptiveBitrate }
+        c2.addView(adaptive)
+        c2.addView(label("Recomendado. Empieza con el bitrate elegido (la mejor calidad) y, si la red no da abasto, lo baja en segundos " +
+            "para que la transmisión no se corte; cuando la red mejora lo vuelve a subir poco a poco hasta el elegido. La resolución no " +
+            "cambia. Se aplica a plataformas (RTMP), SRT y RTSP; RTP por UDP no informa de congestión y NDI/OMT no dependen del bitrate.", 11f, Palette.MUTED))
 
         // --- Audio
         c2.addView(sectionTitle("Audio"))
@@ -227,8 +258,10 @@ class SettingsActivity : Activity() {
             val base = r.name.text.toString().trim().ifEmpty { r.preset.label }
             // Nombres únicos: identifican cada salida en las estadísticas.
             val n = if (destRows.take(i).any { it.name.text.toString().trim() == base }) "$base ${i + 1}" else base
-            RtmpDestination(r.preset, n, r.url.text.toString().trim(), r.key.text.toString().trim(), r.enabled.isChecked)
+            RtmpDestination(r.preset, n, r.url.text.toString().trim(), r.key.text.toString().trim(), r.enabled.isChecked, r.orientation)
         },
+        verticalWidth = vSize.first, verticalHeight = vSize.second, phoneVertical = phoneVertical.isChecked,
+        adaptiveBitrate = adaptive.isChecked,
         secondaryProtocol = secondary,
         gopFrames = gop.int(s.gopFrames).coerceIn(1, 600),
         audioInput = audioInput, audioSampleRate = sampleRate, audioChannels = channels, audioBitrateKbps = audioKbps,

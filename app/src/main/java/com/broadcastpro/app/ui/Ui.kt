@@ -170,3 +170,77 @@ class AspectFrame(ctx: Context) : FrameLayout(ctx) {
         super.onMeasure(MeasureSpec.makeMeasureSpec(tw, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(th, MeasureSpec.EXACTLY))
     }
 }
+
+/**
+ * Líneas guía de la orientación vertical sobre la vista previa (monitor de vídeo):
+ * - oscurece lo que queda fuera del recorte central 9:16 que sale en TikTok/Instagram, con un marco amarillo;
+ * - dentro del marco: tercios (composición), cruz central y la **zona segura** (rectángulo discontinuo) que no tapan
+ *   los textos, comentarios y botones de las apps verticales (márgenes aproximados: 14 % arriba, 22 % abajo, 6 % a la
+ *   izquierda y 14 % a la derecha).
+ * [widthFraction] = fracción del ancho de la imagen que sale en vertical (0 = sin guía).
+ */
+class CropGuideView(ctx: Context) : android.view.View(ctx) {
+    var widthFraction = 0f
+        set(v) { if (field != v) { field = v; invalidate() } }
+    var caption = ""
+        set(v) { if (field != v) { field = v; invalidate() } }
+    private val dp = ctx.resources.displayMetrics.density
+    private val shade = android.graphics.Paint().apply { color = 0x88000000.toInt() }
+    private val frame = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFD54F.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 2f * dp
+    }
+    private val thirds = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0x66FFFFFF; style = android.graphics.Paint.Style.STROKE; strokeWidth = 1f * dp
+    }
+    private val safe = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xCC80DEEA.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 1.5f * dp
+        pathEffect = android.graphics.DashPathEffect(floatArrayOf(6f * dp, 4f * dp), 0f)
+    }
+    private val text = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xFFFFD54F.toInt(); textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 11f, ctx.resources.displayMetrics)
+        textAlign = android.graphics.Paint.Align.CENTER
+        setShadowLayer(3f, 0f, 0f, 0xFF000000.toInt())
+    }
+    private val small = android.graphics.Paint(text).apply {
+        color = 0xFF80DEEA.toInt(); textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 9f, ctx.resources.displayMetrics)
+    }
+
+    override fun onDraw(c: android.graphics.Canvas) {
+        if (widthFraction <= 0f || widthFraction > 1f) return
+        val w = width.toFloat(); val h = height.toFloat()
+        val cw = w * widthFraction; val l = (w - cw) / 2; val r = l + cw
+        if (widthFraction < 0.999f) { c.drawRect(0f, 0f, l, h, shade); c.drawRect(r, 0f, w, h, shade) }
+        // Tercios y cruz central dentro del encuadre vertical.
+        for (i in 1..2) {
+            c.drawLine(l + cw * i / 3, 0f, l + cw * i / 3, h, thirds)
+            c.drawLine(l, h * i / 3, r, h * i / 3, thirds)
+        }
+        val cx = (l + r) / 2; val cy = h / 2; val k = 8f * dp
+        c.drawLine(cx - k, cy, cx + k, cy, frame); c.drawLine(cx, cy - k, cx, cy + k, frame)
+        // Zona segura de las apps verticales.
+        val sr = android.graphics.RectF(l + cw * 0.06f, h * 0.14f, r - cw * 0.14f, h * 0.78f)
+        c.drawRect(sr, safe)
+        c.drawText("zona segura", sr.centerX(), sr.top + small.textSize + 2f * dp, small)
+        c.drawRect(l, 1f, r, h - 1f, frame)
+        if (caption.isNotEmpty()) c.drawText(caption, cx, h - text.textSize * 0.6f, text)
+    }
+}
+
+/**
+ * Android 15 dibuja las apps de borde a borde: sin esto la barra de estado (hora, batería) tapaba la fila superior
+ * de la consola. Añade al relleno de la vista el espacio de las barras del sistema y del recorte de la cámara.
+ */
+fun android.view.View.padForSystemBars() {
+    val l = paddingLeft; val t = paddingTop; val r = paddingRight; val b = paddingBottom
+    setOnApplyWindowInsetsListener { v, insets ->
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            val i = insets.getInsets(android.view.WindowInsets.Type.systemBars() or android.view.WindowInsets.Type.displayCutout())
+            v.setPadding(l + i.left, t + i.top, r + i.right, b + i.bottom)
+        } else {
+            @Suppress("DEPRECATION")
+            v.setPadding(l + insets.systemWindowInsetLeft, t + insets.systemWindowInsetTop, r + insets.systemWindowInsetRight, b + insets.systemWindowInsetBottom)
+        }
+        insets
+    }
+    requestApplyInsets()
+}
