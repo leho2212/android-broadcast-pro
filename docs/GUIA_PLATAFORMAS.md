@@ -122,7 +122,10 @@ siguiente fotograma clave en ese destino (no afecta a los demás) y lo indica en
   cada uno recibido por un FFmpeg distinto: llegan **1280×720** y **720×1280**, y en el vertical las barras de color
   confirman un **recorte central sin deformar** (`ci/check_framing.py`). Con solo un destino vertical llega 720×1280.
   Los cálculos de encuadre tienen pruebas unitarias (`FramingTest`). Las reglas de la calidad automática (bajar al
-  saturarse, volver al máximo, histéresis, mínimo) tienen pruebas unitarias (`AdaptiveBitrateTest`).
+  saturarse, volver al máximo, histéresis, mínimo) tienen pruebas unitarias (`AdaptiveBitrateTest`), y
+  `AdaptiveBitrateRtmpTest` la prueba con una red real limitada: la salida RTMP publica en FFmpeg a través de un proxy
+  que limita la subida a 800 kbps durante 12 s; el bitrate baja, vuelve a subir al quitar el límite y la publicación
+  no se corta. En el emulador no se puede simular una red lenta (su red virtual acumula los datos sin frenar a la app).
 * **Pendiente de validación real** (ver PLAN_DE_PRUEBAS, P-26 a P-30): publicar en **YouTube, Facebook, TikTok e
   Instagram** con cuentas reales (desde aquí no hay cuentas ni claves); dos codificadores a la vez en un teléfono real
   (no todos los teléfonos lo permiten; temperatura y batería); la opción «teléfono en vertical» con la cámara real (en el
