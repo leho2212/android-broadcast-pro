@@ -153,7 +153,7 @@ data class StreamSettings(
                 verticalWidth = p.getInt("vWidth", d.verticalWidth),
                 verticalHeight = p.getInt("vHeight", d.verticalHeight),
                 phoneVertical = p.getBoolean("phoneVertical", d.phoneVertical),
-                adaptiveBitrate = p.getBoolean("abr", d.adaptiveBitrate),
+                adaptiveBitrate = p.getBoolean("autoQuality", d.adaptiveBitrate),
                 verticalGuide = p.getInt("vGuide", d.verticalGuide),
             )
         }
@@ -177,7 +177,7 @@ data class StreamSettings(
             .putInt("abr", audioBitrateKbps).putFloat("again", audioGain)
             .putString("netIf", networkInterface).putBoolean("screenOn", keepScreenOn).putBoolean("thermal", thermalProtection)
             .putInt("vWidth", verticalWidth).putInt("vHeight", verticalHeight).putBoolean("phoneVertical", phoneVertical)
-            .putBoolean("abr", adaptiveBitrate).putInt("vGuide", verticalGuide)
+            .putBoolean("autoQuality", adaptiveBitrate).putInt("vGuide", verticalGuide)
             .apply()
         PlatformStore.save(ctx, rtmpDestinations)
     }
