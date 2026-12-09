@@ -71,6 +71,7 @@ class SettingsActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(12), dp(16), dp(24)) }
         scroll.addView(root)
         root.addView(label("CONFIGURACIÓN", 20f, Palette.TEXT, true))
+        root.addView(label("Versión ${com.broadcastpro.app.BuildConfig.VERSION_NAME}", 11f, Palette.MUTED))
 
         val cols = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         val c1 = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
