@@ -79,7 +79,7 @@ Activada por defecto (Configuración → Vídeo → «Calidad automática según
   **reconexiones**.
 * Si la red no da abasto, **baja el bitrate en 1–2 s** (al 80 %, o al 60 % / al caudal que la red está aceptando si se
   satura) para que la transmisión no se corte. Nunca baja del 15 % del elegido (mínimo 500 kbps).
-* Cuando la red vuelve a estar estable, **lo sube poco a poco** (+10 % cada 8 s) hasta el elegido. Si una subida vuelve
+* Cuando la red vuelve a estar estable, **lo vuelve a subir por pasos** (cada 6 s de red estable, +10 % o al menos el 8 % del elegido) hasta el elegido: de 0,5 a 8 Mbps en algo más de 1 minuto. Si una subida vuelve
   a saturar, ese nivel queda como techo 1 minuto y la app espera más antes de volver a intentarlo (evita subir y bajar
   sin parar).
 * Ajusta a la vez los dos vídeos (horizontal y vertical), porque comparten la misma subida a Internet.

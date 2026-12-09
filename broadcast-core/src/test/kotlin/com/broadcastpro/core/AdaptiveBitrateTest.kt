@@ -44,11 +44,11 @@ class AdaptiveBitrateTest {
         val a = AdaptiveBitrate(8000)
         a.update(0, listOf(Sample(backlogMs = 3000, droppedFrames = 1))) // 4800
         var t = 1000L
-        while (a.currentKbps == 4800) { a.update(t, ok); t += 1000 } // sube tras 8 s
+        while (a.currentKbps == 4800) { a.update(t, ok); t += 1000 } // sube tras 6 s
         val raised = a.currentKbps
         assertTrue(raised > 4800)
         a.update(t, listOf(Sample(backlogMs = 900))); t += 1000 // la subida no aguanta
-        assertEquals(16_000, a.holdMs)
+        assertEquals(12_000, a.holdMs)
         // Durante 60 s no vuelve a pasar del 95 % del nivel que falló.
         val until = t + 55_000
         while (t < until) { a.update(t, ok); t += 1000 }

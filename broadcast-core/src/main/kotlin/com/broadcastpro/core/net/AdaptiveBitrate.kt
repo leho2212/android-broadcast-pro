@@ -16,7 +16,8 @@ import kotlin.math.roundToInt
  * Reglas:
  * - Congestión grave (descartes, retraso > 1,5 s, pérdidas > 10 %, reconexión): baja al 60 % (o al caudal medido).
  * - Congestión (retraso > 600 ms o pérdidas > 3 %): baja al 80 %, como mucho una vez cada 2 s.
- * - Red sana (retraso < 250 ms, sin descartes, pérdidas < 1 %) durante [holdMs]: sube un 10 % (mín. 250 kbps) hasta el
+ * - Red sana (retraso < 250 ms, sin descartes, pérdidas < 1 %) durante [holdMs] (6 s): sube un 10 % (como mínimo el 8 %
+ *   del máximo, para recuperar pronto la mejor calidad) hasta el
  *   máximo configurado. Si una subida provoca congestión, se vuelve al nivel anterior, ese bitrate queda como techo
  *   durante 60 s y la espera antes de volver a subir se duplica (histéresis, hasta 2 min); tras 60 s estable en el máximo vuelve a la espera inicial.
  * Nunca baja de [minKbps] ni sube de [maxKbps]. Sin Android: se prueba en la JVM.
@@ -24,7 +25,7 @@ import kotlin.math.roundToInt
 class AdaptiveBitrate(
     val maxKbps: Int,
     val minKbps: Int = max(500, (maxKbps * 0.15).roundToInt()).coerceAtMost(maxKbps),
-    private val baseHoldMs: Long = 8_000,
+    private val baseHoldMs: Long = 6_000,
 ) {
     /** Estado de una salida de red en este segundo (los contadores son incrementos desde la muestra anterior). */
     data class Sample(
@@ -107,7 +108,7 @@ class AdaptiveBitrate(
                 }
                 if (nowMs - healthySinceMs < holdMs || nowMs - lastChangeMs < holdMs) return null
                 val limit = if (ceilingKbps == Int.MAX_VALUE) maxKbps else min(maxKbps, (ceilingKbps * 0.95).roundToInt())
-                val target = min(limit, max(currentKbps + 250, (currentKbps * 1.10).roundToInt())).coerceIn(minKbps, maxKbps)
+                val target = min(limit, max(currentKbps + max(250, (maxKbps * 0.08).roundToInt()), (currentKbps * 1.10).roundToInt())).coerceIn(minKbps, maxKbps)
                 if (target <= currentKbps) return null
                 lastIncreaseMs = nowMs
                 beforeIncreaseKbps = currentKbps
