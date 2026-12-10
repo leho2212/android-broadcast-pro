@@ -63,6 +63,10 @@ data class EngineStatus(
     val qualityInfo: String,
     val sdpFile: File?,
     val uptimeSec: Long,
+    /** Escena al aire (STANDBY / EN VIVO, fuente principal, PiP); "" sin compositor. */
+    val sceneInfo: String = "",
+    /** Estado de la Fuente 2 (null = desactivada). */
+    val source2Info: String? = null,
 )
 
 /**
@@ -75,8 +79,13 @@ class BroadcastEngine(private val context: Context) {
     val network = NetworkManager(context)
 
     var settings: StreamSettings = StreamSettings.load(context); private set
-    private var source: VideoSource? = null
+    /** Fuente 1 (USB-C / la elegida en CAMBIAR FUENTE) y Fuente 2 (cámara integrada del teléfono). */
+    private val sources = arrayOfNulls<VideoSource>(2)
+    private var source: VideoSource?
+        get() = sources[0]
+        set(v) { sources[0] = v }
     private var previewSurface: Surface? = null
+    private var previewW = 1280; private var previewH = 720
     private var encoder: VideoEncoder? = null
     /** Segundo codificador 9:16 para TikTok/Instagram cuando a la vez hay destinos horizontales (YouTube/Facebook). */
     private var vEncoder: VideoEncoder? = null
@@ -105,7 +114,20 @@ class BroadcastEngine(private val context: Context) {
     private val routes = HashMap<Protocol, Route>()
     private var routeWarnings: List<String> = emptyList()
     private var processBound = false
+    /**
+     * Compositor OpenGL entre las fuentes y el codificador: existe mientras hay fuentes abiertas (vista previa y directo).
+     * Mezcla Fuente 1, Fuente 2 (PiP) e imagen de espera antes de codificar. null solo si el teléfono no tiene OpenGL ES 2
+     * utilizable: entonces la Fuente 1 escribe directamente en el codificador, como antes, sin STANDBY ni PiP.
+     */
     private var compositor: com.broadcastpro.app.overlay.GlCompositor? = null
+    private var compositorError: String? = null
+    /** Preferencias de producción (Fuente 2, PiP, STANDBY al iniciar), guardadas entre sesiones. */
+    var production: com.broadcastpro.app.production.ProductionState = com.broadcastpro.app.production.ProductionState.load(context); private set
+    /** Lo que sale al aire ahora: STANDBY o EN VIVO, fuente principal y PiP. */
+    var scene: com.broadcastpro.core.video.SceneState = com.broadcastpro.core.video.SceneState(
+        pipPosition = production.pipPosition, pipSize = production.pipSize); private set
+    private var source2Message: String? = null
+    private var source2Failures = 0
     private val overlayRenderer = com.broadcastpro.app.overlay.OverlayRenderer(context)
     /** Estado de los gráficos sobre la imagen (se aplica en directo). */
     var overlay: com.broadcastpro.app.overlay.OverlayState = com.broadcastpro.app.overlay.OverlayState.load(context); private set
@@ -121,9 +143,12 @@ class BroadcastEngine(private val context: Context) {
 
     fun applySettings(s: StreamSettings) {
         val sourceChanged = s.source != settings.source || s.width != settings.width || s.height != settings.height || s.fps != settings.fps
+        val fpsChanged = s.fps != settings.fps
         settings = s
         s.save(context)
-        if (sourceChanged && !broadcasting) restartSource()
+        if (sourceChanged && !broadcasting) {
+            if (fpsChanged && compositor != null) restartAllSources() else restartSource()
+        }
         notifyChanged()
     }
 
@@ -139,7 +164,10 @@ class BroadcastEngine(private val context: Context) {
         encoder?.requestKeyFrame()
     }
 
-    private fun encoderTarget(): Surface? = compositor?.inputSurface ?: encoder?.inputSurface
+    /** Sin compositor (sin OpenGL), la Fuente 1 escribe directamente en la vista previa y en el codificador. */
+    private fun attachDirect() {
+        if (compositor == null) source?.setSurfaces(previewSurface, encoder?.inputSurface)
+    }
 
     /** Cambia los gráficos (también en directo). */
     fun setOverlay(o: com.broadcastpro.app.overlay.OverlayState) {
@@ -156,9 +184,8 @@ class BroadcastEngine(private val context: Context) {
         val visible = o.enabled && o.anyVisible
         // Una capa por salida, dibujada a su tamaño (horizontal y/o vertical); la primera se muestra en la vista previa.
         val c = compositor
-        val sizes = if (c != null) (0 until c.targetCount).map { c.targetSize(it) }
-                    else listOf(active.mainWidth to active.mainHeight)
-        sizes.forEachIndexed { i, (w, h) ->
+        val sizes = c?.overlaySizes()?.takeIf { it.isNotEmpty() } ?: listOf(active.mainWidth to active.mainHeight)
+        sizes.take(overlayBitmaps.size).forEachIndexed { i, (w, h) ->
             val bmp = if (visible) overlayRenderer.render(o, w, h, overlayBitmaps[i]) else null
             overlayBitmaps[i] = bmp
             c?.setOverlay(i, bmp)
@@ -169,42 +196,113 @@ class BroadcastEngine(private val context: Context) {
         notifyChanged()
     }
 
-    fun setPreviewSurface(surface: Surface?) {
+    /** Superficie de la vista previa (null al destruirse) y su tamaño en píxeles. */
+    fun setPreviewSurface(surface: Surface?, width: Int = previewW, height: Int = previewH) {
         previewSurface = surface
-        source?.setSurfaces(surface, encoderTarget())
+        if (width > 0 && height > 0) { previewW = width; previewH = height }
+        if (compositor != null) updateTargets() else attachDirect()
     }
 
     fun startPreview() {
         wantSource = true
         if (source == null) restartSource()
+        if (sources[1] == null && production.source2Enabled) openSlot(1)
     }
 
     fun stopPreview() {
         if (broadcasting) return
         wantSource = false
-        source?.close(); source = null
+        closeAllSources()
         notifyChanged()
     }
 
-    val currentSource: VideoSource? get() = source
+    private fun closeAllSources() {
+        for (i in sources.indices) { sources[i]?.close(); sources[i] = null }
+        compositor?.release(); compositor = null
+        compositorError = null
+    }
+
+    /** Fuente cuyos controles de imagen se muestran: la principal (la que está al aire). */
+    val currentSource: VideoSource? get() = sources[scene.program] ?: source
+    /** Fuente 2 (cámara del teléfono), si está abierta. */
+    val source2: VideoSource? get() = sources[1]
+    /** true si alguna fuente es una cámara del teléfono (tipo del servicio en primer plano). */
+    val usesPhoneCamera: Boolean get() = sources.any { it is CameraEngine }
+    /** Motivo por el que no hay STANDBY / PiP (sin OpenGL), o null. */
+    val productionUnavailable: String? get() = if (compositor == null && wantSource && compositorError != null) compositorError else null
 
     private fun createSource(ref: SourceRef?): VideoSource? {
         return when (ref?.type) {
             SourceRef.Type.UVC -> UsbCaptureEngine.list(context).firstOrNull { it.key == ref.id }?.let { UsbCaptureEngine(context, it) }
             SourceRef.Type.CAMERA2 -> CameraEngine(context, ref.id)
-            SourceRef.Type.TEST -> com.broadcastpro.app.capture.TestPatternSource()
+            SourceRef.Type.TEST -> com.broadcastpro.app.capture.TestPatternSource(inverted = ref.id == "bars2")
             null -> CameraEngine.list(context).firstOrNull { !it.isFront }?.let { CameraEngine(context, it.id) }
                 ?: CameraEngine.list(context).firstOrNull()?.let { CameraEngine(context, it.id) }
         }
     }
 
-    private fun restartSource() {
-        source?.close()
-        source = null
+    /** Crea el compositor si aún no existe (con las fuentes abiertas vive también fuera del directo, para la vista previa). */
+    private fun ensureCompositor(): com.broadcastpro.app.overlay.GlCompositor? {
+        compositor?.let { return it }
+        if (compositorError != null) return null
+        return try {
+            com.broadcastpro.app.overlay.GlCompositor(settings.fps).also { c ->
+                compositor = c
+                c.setScene(scene)
+                c.setStandbyImage(com.broadcastpro.app.production.StandbyImage.load(context, active.mainWidth, active.mainHeight))
+                standbyStamp = com.broadcastpro.app.production.StandbyImage.file(context).let { if (it.exists()) it.lastModified() else 0L }
+                updateTargets()
+            }
+        } catch (e: Exception) {
+            AppLog.e("Compositor no disponible", e)
+            compositorError = "Compositor OpenGL no disponible (${e.message}): sin STANDBY, PiP ni Fuente 2."
+            null
+        }
+    }
+
+    /**
+     * Conecta al compositor las salidas actuales: codificador principal, codificador vertical (si existe) y vista previa.
+     * Se hace en caliente: las fuentes siguen conectadas a sus entradas y nada se reinicia.
+     */
+    private fun updateTargets(): String? {
+        val c = compositor ?: return compositorError ?: "sin compositor OpenGL"
+        val s = active
+        val list = listOfNotNull(
+            encoder?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it.inputSurface, s.mainWidth, s.mainHeight, com.broadcastpro.app.overlay.GlCompositor.Role.MAIN) },
+            vEncoder?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it.inputSurface, s.verticalWidth, s.verticalHeight, com.broadcastpro.app.overlay.GlCompositor.Role.VERTICAL) },
+            previewSurface?.takeIf { it.isValid }?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it, previewW, previewH, com.broadcastpro.app.overlay.GlCompositor.Role.PREVIEW) },
+        )
+        c.applySourceRotation = s.phoneVertical
+        c.setTargets(list)
+        overlayBitmaps.fill(null)
+        pushOverlay()
+        encoder?.requestKeyFrame(); vEncoder?.requestKeyFrame()
+        return null
+    }
+
+    private fun restartSource() = openSlot(0)
+
+    /** Cierra y vuelve a abrir las dos fuentes con un compositor nuevo (cambio de FPS sin transmisión). */
+    private fun restartAllSources() {
+        closeAllSources()
         if (!wantSource) return
+        openSlot(0)
+        if (production.source2Enabled) openSlot(1)
+    }
+
+    /**
+     * Abre la fuente de la entrada [slot] (0 = Fuente 1, 1 = Fuente 2) y la conecta a su entrada del compositor. En directo
+     * no toca el codificador: mientras la fuente se abre, el compositor sigue entregando fotogramas.
+     */
+    private fun openSlot(slot: Int) {
+        sources[slot]?.close(); sources[slot] = null
+        compositor?.closeInput(slot)
+        if (!wantSource) return
+        if (slot == 1) { openSource2(); return }
         val s = try { createSource(settings.source) } catch (e: Exception) { AppLog.e("Fuente no disponible", e); null }
         if (s == null) {
-            sourceMessage = "Fuente no disponible. Conecta la capturadora o elige otra cámara en CAMBIAR FUENTE."
+            sourceMessage = "Fuente 1 no disponible. Conecta la capturadora o elige otra cámara en CAMBIAR FUENTE."
+            ensureCompositor()
             notifyChanged()
             return
         }
@@ -213,13 +311,200 @@ class BroadcastEngine(private val context: Context) {
         sourceMessage = "Abriendo ${s.description}…"
         try {
             s.open(settings.width, settings.height, settings.fps, sourceListener)
-            s.setSurfaces(previewSurface, encoderTarget())
+            val c = ensureCompositor()
+            if (c != null) s.setSurfaces(null, c.resetInput(0, settings.width, settings.height))
+            else s.setSurfaces(previewSurface, encoder?.inputSurface)
         } catch (e: Exception) {
             AppLog.e("No se pudo abrir la fuente", e)
             sourceMessage = e.message
             lastError = e.message
         }
         notifyChanged()
+    }
+
+    /** Fuente 2: cámara integrada (frontal o trasera) o, en pruebas automáticas, una segunda señal de prueba. */
+    private fun openSource2() {
+        val c = ensureCompositor()
+        if (c == null) { source2Message = compositorError; notifyChanged(); return }
+        val p = production
+        val src: VideoSource
+        var w = settings.width; var h = settings.height; var f = settings.fps
+        if (p.source2Test) {
+            src = com.broadcastpro.app.capture.TestPatternSource(inverted = true)
+        } else {
+            val usedBySource1 = (source as? CameraEngine)?.cameraId
+            val cams = try { CameraEngine.list(context).filter { !it.isExternal } } catch (_: Exception) { emptyList() }
+            val facing = if (p.source2Front) "frontal" else "trasera"
+            val pick = cams.firstOrNull { it.isFront == p.source2Front && it.id != usedBySource1 }
+            if (pick == null) {
+                source2Message = if (cams.any { it.isFront == p.source2Front }) "La cámara $facing ya es la Fuente 1. Elija la otra cámara para la Fuente 2."
+                                 else "Este teléfono no tiene cámara $facing."
+                AppLog.w("Fuente 2: $source2Message")
+                notifyChanged(); return
+            }
+            if (usedBySource1 != null && !concurrentAllowed(usedBySource1, pick.id)) {
+                source2Message = "Este teléfono no permite usar dos cámaras integradas a la vez. Use una capturadora USB-C como Fuente 1."
+                AppLog.w("Fuente 2: $source2Message")
+                notifyChanged(); return
+            }
+            val cam = CameraEngine(context, pick.id)
+            val d = cam.descriptor
+            val size = listOf(w to h, 1920 to 1080, 1280 to 720).firstOrNull { d.sizes.contains(it) }
+                ?: d.sizes.firstOrNull { it.first * 9 == it.second * 16 } ?: d.sizes.firstOrNull()
+            if (size == null) { source2Message = "La cámara $facing no ofrece ningún tamaño de vídeo."; notifyChanged(); return }
+            w = size.first; h = size.second
+            if (!d.supportsFps(f)) f = if (d.supportsFps(30)) 30 else d.fpsRanges.maxOfOrNull { it.upper } ?: 30
+            src = cam
+        }
+        sources[1] = src
+        source2Message = "Abriendo ${src.description}…"
+        try {
+            src.open(w, h, f, source2Listener)
+            src.setSurfaces(null, c.resetInput(1, w, h))
+            AppLog.i("Fuente 2: ${src.description} ${w}x$h@$f")
+        } catch (e: Exception) {
+            AppLog.e("No se pudo abrir la Fuente 2", e)
+            source2Message = "No se pudo abrir la Fuente 2: ${e.message}"
+            sources[1]?.close(); sources[1] = null
+        }
+        notifyChanged()
+    }
+
+    /** Dos cámaras integradas a la vez solo si Android lo declara (Android 11+, getConcurrentCameraIds). */
+    private fun concurrentAllowed(a: String, b: String): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < 30) return false
+        return try {
+            val m = context.getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+            m.concurrentCameraIds.any { it.contains(a) && it.contains(b) }
+        } catch (_: Exception) { false }
+    }
+
+    private val source2Listener = object : SourceListener {
+        override fun onSourceStarted(description: String) = main.post {
+            source2Message = null
+            source2Failures = 0
+            AppLog.i("Fuente 2 activa: $description")
+            notifyChanged()
+        }.let {}
+        override fun onSourceDisconnected(reason: String) = main.post {
+            source2Failures++
+            if (source2Failures > 3) {
+                source2Message = "Fuente 2: $reason. No se pudo recuperar (¿otra app usa la cámara o el teléfono no admite dos cámaras a la vez?). Vuelva a activarla."
+                AppLog.w(source2Message!!)
+                sources[1]?.close(); sources[1] = null
+                compositor?.closeInput(1)
+            } else {
+                source2Message = "Fuente 2: $reason. Reintentando…"
+                main.postDelayed({ if (wantSource && production.source2Enabled && source2Message != null) openSlot(1) }, 2000)
+            }
+            notifyChanged()
+        }.let {}
+        override fun onSourceError(message: String) = main.post {
+            source2Message = "Fuente 2: $message"
+            notifyChanged()
+        }.let {}
+    }
+
+    // ----------------------------------------------------------- producción
+
+    /** Aplica la escena al compositor (siguiente fotograma) y la registra. No toca codificador ni salidas. */
+    private fun applyScene(s: com.broadcastpro.core.video.SceneState) {
+        if (s == scene) return
+        scene = s
+        compositor?.setScene(s)
+        AppLog.i("Escena: ${s.describe()}" + if (broadcasting) " (sin cortar la transmisión)" else "")
+        notifyChanged()
+    }
+
+    private fun needCompositor(): String? = if (ensureCompositor() == null) (compositorError ?: "Compositor OpenGL no disponible") else null
+
+    /** STANDBY (imagen de espera) o EN VIVO (fuente principal), también en directo. */
+    fun setStandby(on: Boolean): String? {
+        needCompositor()?.let { return it }
+        applyScene(scene.copy(standby = on))
+        return null
+    }
+
+    /** Toda transmisión empieza en STANDBY. */
+    fun setStandbyOnStart(on: Boolean) { production = production.copy(standbyOnStart = on).also { it.save(context) }; notifyChanged() }
+
+    private var standbyStamp = -1L
+
+    /** Recarga la imagen de espera si cambió (tras elegir otra en la galería o quitarla en Configuración). */
+    fun reloadStandbyImage(force: Boolean = false) {
+        val f = com.broadcastpro.app.production.StandbyImage.file(context)
+        val stamp = if (f.exists()) f.lastModified() else 0L
+        if (!force && stamp == standbyStamp) return
+        standbyStamp = stamp
+        compositor?.setStandbyImage(com.broadcastpro.app.production.StandbyImage.load(context, active.mainWidth, active.mainHeight))
+        AppLog.i("Imagen de STANDBY actualizada" + if (stamp != 0L) "" else " (cartel por defecto)")
+        notifyChanged()
+    }
+
+    /** Cambio directo de fuente: [slot] 0 = Fuente 1 (USB-C), 1 = Fuente 2 (cámara). Instantáneo, también en directo. */
+    fun setProgram(slot: Int): String? {
+        needCompositor()?.let { return it }
+        if (slot == 1 && sources[1] == null) return source2Message ?: "Active primero la Fuente 2 (cámara del teléfono)."
+        if (slot == 0 && source == null) return sourceMessage ?: "La Fuente 1 no está disponible."
+        applyScene(scene.copy(program = slot, standby = false))
+        return null
+    }
+
+    fun setPip(on: Boolean): String? {
+        needCompositor()?.let { return it }
+        if (on && sources[scene.secondary] == null) return if (scene.secondary == 1) (source2Message ?: "Active primero la Fuente 2 (cámara del teléfono) para el PiP.")
+                                                          else (sourceMessage ?: "La Fuente 1 no está disponible para el PiP.")
+        applyScene(scene.copy(pip = on))
+        return null
+    }
+
+    /** Intercambia la fuente principal y la ventana secundaria. */
+    fun swapPip(): String? {
+        needCompositor()?.let { return it }
+        if (sources[scene.secondary] == null) return "Hacen falta las dos fuentes para intercambiarlas."
+        applyScene(scene.swapped())
+        return null
+    }
+
+    fun setPipPosition(p: com.broadcastpro.core.video.PipPosition) {
+        production = production.copy(pipPosition = p).also { it.save(context) }
+        applyScene(scene.copy(pipPosition = p))
+    }
+
+    fun setPipSize(size: Float) {
+        val s = com.broadcastpro.core.video.PipLayout.clampSize(size)
+        production = production.copy(pipSize = s).also { it.save(context) }
+        applyScene(scene.withPipSize(s))
+    }
+
+    /**
+     * Activa o desactiva la Fuente 2 (cámara del teléfono) y elige frontal o trasera. Se puede hacer en directo: la
+     * cámara se abre en su propia entrada del compositor sin tocar la Fuente 1 ni la transmisión.
+     */
+    fun setSource2(enabled: Boolean, front: Boolean = production.source2Front, test: Boolean = production.source2Test): String? {
+        needCompositor()?.let { return it }
+        val changed = enabled != production.source2Enabled || front != production.source2Front || test != production.source2Test
+        production = production.copy(source2Enabled = enabled, source2Front = front, source2Test = test).also { it.save(context) }
+        source2Failures = 0
+        if (!enabled) {
+            sources[1]?.close(); sources[1] = null
+            compositor?.closeInput(1)
+            source2Message = null
+            if (scene.program == 1 || scene.pip) applyScene(scene.copy(program = if (scene.program == 1) 0 else scene.program, pip = false))
+            AppLog.i("Fuente 2 desactivada")
+        } else if (changed || sources[1] == null) {
+            wantSource = true
+            openSlot(1)
+        }
+        notifyChanged()
+        return null
+    }
+
+    fun source2Status(): String = when {
+        !production.source2Enabled -> "desactivada"
+        source2Message != null -> source2Message!!
+        sources[1] != null -> sources[1]!!.description + if (compositor?.inputHasSignal(1) == true) "" else " (esperando imagen)"
+        else -> "—"
     }
 
     /**
@@ -506,31 +791,8 @@ class BroadcastEngine(private val context: Context) {
         ve?.stop()
     }
 
-    /**
-     * Vuelve a crear el compositor OpenGL con las salidas actuales (principal y, si existe, vertical) sin parar los
-     * codificadores ni desconectar las salidas: solo la fuente se reconecta (un instante sin imagen nueva).
-     */
-    private fun rebuildCompositor(): String? {
-        val s = active
-        val enc = encoder ?: return "Sin codificador"
-        source?.setSurfaces(previewSurface, null)
-        compositor?.release(wait = true); compositor = null
-        var err: String? = null
-        run {
-            val targets = listOfNotNull(
-                com.broadcastpro.app.overlay.GlCompositor.Target(enc.inputSurface, s.mainWidth, s.mainHeight),
-                vEncoder?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it.inputSurface, s.verticalWidth, s.verticalHeight) },
-            )
-            compositor = try { com.broadcastpro.app.overlay.GlCompositor(targets, s.width, s.height, s.phoneVertical) } catch (e: Exception) {
-                AppLog.e("Compositor no disponible", e); err = e.message ?: "compositor no disponible"; null
-            }
-            overlayBitmaps.fill(null)
-            pushOverlay()
-        }
-        source?.setSurfaces(previewSurface, encoderTarget())
-        encoder?.requestKeyFrame(); vEncoder?.requestKeyFrame()
-        return err
-    }
+    /** Conecta al compositor las salidas actuales (en caliente, sin reconectar las fuentes). */
+    private fun rebuildCompositor(): String? = updateTargets()
 
     private fun needsCompositor(s: StreamSettings) = overlay.enabled || vEncoder != null || s.onlyVertical || s.phoneVertical ||
         s.mainWidth * s.height != s.mainHeight * s.width
@@ -556,7 +818,12 @@ class BroadcastEngine(private val context: Context) {
         if (!VideoEncoder.supports(s.mainWidth, s.mainHeight, s.fps)) {
             return "El codificador H.264 de este dispositivo no admite ${s.mainWidth}x${s.mainHeight} a ${s.fps} FPS."
         }
-        if (source == null) return sourceMessage ?: "No hay fuente de vídeo."
+        if (source == null) {
+            // Sin Fuente 1 se puede transmitir con la Fuente 2 o con la imagen de espera (necesitan el compositor).
+            if (compositor == null || (sources[1] == null && !scene.standby)) return sourceMessage ?: "No hay fuente de vídeo."
+            if (!scene.standby && scene.program == 0) applyScene(scene.copy(program = 1))
+        }
+        if (production.standbyOnStart && compositor != null) applyScene(scene.copy(standby = true))
         // Red: se admiten Wi-Fi, Ethernet, USB, VPN y datos móviles. Solo se bloquea si no hay ninguna red.
         val primary = routeFor(s.protocol, s)
         primary.plan.error?.let { return it }
@@ -645,17 +912,13 @@ class BroadcastEngine(private val context: Context) {
         // Compositor OpenGL entre la fuente y el codificador: gráficos, encuadre 9:16/16:9 y segundo codificador vertical.
         // Se usa siempre que el teléfono lo permita: así una salida vertical o los gráficos se pueden añadir en directo
         // sin que la fuente tenga que volver a conectarse directamente a la superficie del codificador.
+        // Compositor OpenGL entre las fuentes y el codificador: escena (STANDBY / fuente / PiP), gráficos, encuadre
+        // 9:16/16:9 y segundo codificador vertical. Ya existe desde la vista previa: solo se le conectan los codificadores,
+        // sin reconectar las fuentes.
         run {
-            val targets = listOfNotNull(
-                com.broadcastpro.app.overlay.GlCompositor.Target(enc.inputSurface, s.mainWidth, s.mainHeight),
-                vEncoder?.let { com.broadcastpro.app.overlay.GlCompositor.Target(it.inputSurface, s.verticalWidth, s.verticalHeight) },
-            )
-            compositor = try { com.broadcastpro.app.overlay.GlCompositor(targets, s.width, s.height, s.phoneVertical) } catch (e: Exception) {
-                AppLog.e("Compositor no disponible", e)
-                if (needsCompositor(s)) lastError = "Compositor OpenGL no disponible (${e.message}): sin gráficos" +
-                    (if (vh != null || s.onlyVertical || s.phoneVertical) " ni encuadre vertical" else "") + "."
-                null
-            }
+            if (ensureCompositor() != null) updateTargets()
+            else if (needsCompositor(s)) lastError = "${compositorError ?: "Compositor OpenGL no disponible"}: sin gráficos" +
+                (if (vh != null || s.onlyVertical || s.phoneVertical) " ni encuadre vertical" else "") + "."
             if (compositor == null && vh != null) {
                 // Sin compositor el codificador vertical no recibiría imagen: se quitan los destinos verticales.
                 stopVertical()
@@ -668,7 +931,7 @@ class BroadcastEngine(private val context: Context) {
             }
             pushOverlay()
         }
-        source?.setSurfaces(previewSurface, encoderTarget())
+        attachDirect()
         broadcasting = true
         startedAtNs = System.nanoTime()
         if (s.adaptiveBitrate) {
@@ -812,16 +1075,19 @@ class BroadcastEngine(private val context: Context) {
         override = null
         gopForced = false
         main.removeCallbacks(gopTick)
-        source?.setSurfaces(previewSurface, null)
-        compositor?.release(); compositor = null
+        // Primero se desconectan los codificadores del compositor (que sigue con la vista previa) y después se detienen.
+        val enc = encoder; val ve = vEncoder
+        encoder = null; vEncoder = null
+        if (compositor != null) updateTargets() else source?.setSurfaces(previewSurface, null)
         main.removeCallbacks(overlayTick)
         main.removeCallbacks(abrTick)
         abr = null; abrPrev.clear()
         hub?.removeAll(); hub = null
-        stopVertical()
+        vHub?.removeAll(); vHub = null
+        ve?.stop(); vBitrateBps = 0
         sinkKeys.clear()
         audio?.stop(); audio = null
-        encoder?.stop(); encoder = null
+        enc?.stop()
         outputMessages.clear()
         sdpFile = null
         if (processBound) { network.bindProcessTo(null); processBound = false }
@@ -904,7 +1170,7 @@ class BroadcastEngine(private val context: Context) {
     fun release() {
         stopBroadcastInternal()
         wantSource = false
-        source?.close(); source = null
+        closeAllSources()
     }
 
     // ------------------------------------------------------------------ estado
@@ -912,10 +1178,10 @@ class BroadcastEngine(private val context: Context) {
     fun status(): EngineStatus {
         val outs = ((hub?.outputs ?: emptyList()) + (vHub?.outputs ?: emptyList())).map { OutputStatus(it.name, it.state, outputMessages[it.name], it.describeEndpoint(), it.stats.snapshot()) }
         val tally = when {
-            !broadcasting && lastError != null && source == null -> Tally.ERROR
+            !broadcasting && lastError != null && source == null && sources[1] == null -> Tally.ERROR
             !broadcasting -> Tally.IDLE
             outs.any { it.state == SinkState.ERROR } -> Tally.ERROR
-            sourceMessage != null -> Tally.DISCONNECTED
+            programMessage() != null -> Tally.DISCONNECTED
             outs.any { it.state == SinkState.LIVE } -> Tally.LIVE
             outs.any { it.state == SinkState.RECONNECTING } -> Tally.DISCONNECTED
             else -> Tally.CONNECTED // servidor activo esperando receptor
@@ -924,11 +1190,13 @@ class BroadcastEngine(private val context: Context) {
         // Sin transmitir, se muestra la ruta que se usaría con la configuración actual.
         val preview = if (broadcasting) null else try { routeFor(settings.protocol, settings) } catch (_: Exception) { null }
         return EngineStatus(
-            previewing = source != null,
+            previewing = sources.any { it != null },
             broadcasting = broadcasting,
             tally = tally,
-            sourceDescription = source?.description ?: "Sin fuente",
+            sourceDescription = (sources[scene.program] ?: source)?.description ?: "Sin fuente",
             sourceMessage = sourceMessage,
+            sceneInfo = if (compositor != null) scene.describe() else "",
+            source2Info = if (production.source2Enabled) source2Status() else null,
             encoderInfo = e?.let { "${it.codecName} · ${it.bitrateMode} ${it.bitrate / 1000} kbps" +
                 (vEncoder?.let { v -> " · vertical ${active.verticalWidth}x${active.verticalHeight} ${v.bitrate / 1000} kbps" } ?: "") } ?: "",
             videoFramesEncoded = e?.framesEncoded ?: 0,
@@ -948,6 +1216,14 @@ class BroadcastEngine(private val context: Context) {
     }
 
     fun clearError() { lastError = null; notifyChanged() }
+
+    /** Aviso de la fuente que está al aire (en STANDBY no hay ninguna). */
+    private fun programMessage(): String? = when {
+        compositor == null -> sourceMessage
+        scene.standby -> null
+        scene.program == 1 -> source2Message
+        else -> sourceMessage
+    }
 
     private companion object { const val RTMP_PREFIX = "RTMP:"; const val SETUP_PREFIX = "CONFIGURAR:" }
 

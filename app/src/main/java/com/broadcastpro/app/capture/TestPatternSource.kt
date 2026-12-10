@@ -15,18 +15,19 @@ import java.util.Locale
  * (comparar la hora dibujada con un reloj del PC). Se dibuja con el lienzo acelerado
  * por hardware directamente en las superficies de vista previa y del codificador.
  */
-class TestPatternSource : VideoSource {
-    override val description = "Señal de prueba (barras de color)"
+class TestPatternSource(private val inverted: Boolean = false) : VideoSource {
+    override val description = if (inverted) "Señal de prueba 2 (barras en orden inverso)" else "Señal de prueba (barras de color)"
     @Volatile private var preview: Surface? = null
     @Volatile private var encoder: Surface? = null
     @Volatile private var running = false
     private var thread: Thread? = null
     private var width = 1280; private var height = 720; private var fps = 30
 
+    /** La segunda señal (Fuente 2 en las pruebas automáticas) lleva las barras en orden inverso: así se distingue en el vídeo. */
     private val bars = intArrayOf(
         Color.rgb(192, 192, 192), Color.rgb(192, 192, 0), Color.rgb(0, 192, 192), Color.rgb(0, 192, 0),
         Color.rgb(192, 0, 192), Color.rgb(192, 0, 0), Color.rgb(0, 0, 192),
-    )
+    ).let { if (inverted) it.reversedArray() else it }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; typeface = Typeface.MONOSPACE }
     private val clock = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
@@ -75,7 +76,7 @@ class TestPatternSource : VideoSource {
             val x = (frame % fps) * (w - h * 0.1f) / fps
             paint.color = Color.WHITE; c.drawRect(x, h * 0.70f, x + h * 0.1f, h * 0.80f, paint)
             text.textSize = h * 0.07f
-            c.drawText("ANDROID BROADCAST PRO", w * 0.03f, h * 0.90f, text)
+            c.drawText(if (inverted) "FUENTE 2 · PRUEBA" else "ANDROID BROADCAST PRO", w * 0.03f, h * 0.90f, text)
             text.textSize = h * 0.05f
             c.drawText("${clock.format(Date())}  F:$frame  ${width}x$height@$fps", w * 0.03f, h * 0.97f, text)
         } finally {

@@ -134,8 +134,10 @@ class BroadcastService : Service() {
         if (inForeground) return
         val n = buildNotification()
         if (Build.VERSION.SDK_INT >= 29) {
+            // Fuente 1 por USB y/o una cámara del teléfono (Fuente 2 o Fuente 1): se declaran los tipos que se usan.
             var type = if (engine.settings.source?.type == SourceRef.Type.UVC) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
                        else ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
+            if (engine.usesPhoneCamera) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
             if (Build.VERSION.SDK_INT >= 30 && engine.settings.audioInput != AudioInput.NONE) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
             if (Build.VERSION.SDK_INT < 30) type = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
             try {

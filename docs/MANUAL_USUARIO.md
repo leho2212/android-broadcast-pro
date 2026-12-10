@@ -19,6 +19,17 @@ debajo, los **controles de cámara**. A la derecha, la **consola**:
 | Audio | Vúmetro (pico y RMS en dBFS), SILENCIAR/ACTIVAR AUDIO y volumen 0–200 % |
 | Red y estadísticas | IP local, códec, bitrate real medido, paquetes, tramas descartadas, pérdidas/retransmisiones y RTT (SRT), clientes (RTSP), temperatura y batería |
 
+## Producción: STANDBY, fuentes y PiP
+
+Panel «Producción» bajo INICIAR/DETENER (detalle en [GUIA_PRODUCCION.md](GUIA_PRODUCCION.md)):
+
+- **STANDBY / EN VIVO**: imagen de espera o fuente principal al aire, sin cortar la transmisión. **IMAGEN DE ESPERA…**
+  elige la imagen en la galería (queda guardada). **Iniciar en STANDBY**: las transmisiones empiezan con la imagen.
+- **FUENTE 1 · USB-C / FUENTE 2**: cambio directo instantáneo. **ACTIVAR FUENTE 2** abre la cámara del teléfono;
+  **CÁMARA TRASERA/FRONTAL ⇄** la cambia.
+- **PiP: SÍ/NO**, **⇄ INTERCAMBIAR**, **POSICIÓN** (4 esquinas) y **− / + TAMAÑO** (15–50 %).
+- Sobre la vista previa, la etiqueta **STANDBY** o **EN VIVO · FUENTE n (+ PiP)** indica lo que sale al aire.
+
 ## Salidas individuales
 
 Debajo de INICIAR/DETENER hay un botón por salida. Cada uno funciona por separado:

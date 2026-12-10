@@ -360,6 +360,112 @@ else
   echo "== OMT: sin receptor oficial (OMT_TOOL) o el APK no incluye libabp_omt.so para x86_64" | tee -a $R
 fi
 
+# 1d) Producción: STANDBY / EN VIVO, cambio directo Fuente 1 ↔ Fuente 2 y PiP, todo con UNA transmisión.
+#   Fuente 1 = señal de prueba (hace de capturadora USB-C), Fuente 2 = segunda señal de prueba (barras invertidas; hace de
+#   cámara del teléfono). Imagen de espera = PNG naranja cargado con el mismo código que la galería.
+#   SRT se recibe sin interrupción durante todo el proceso; en cada paso se toma un fotograma por RTSP (añadido en directo)
+#   y se comprueba qué sale al aire. Al final se cuenta que la transmisión se inició una sola vez.
+echo "== Producción: STANDBY → EN VIVO, Fuente 1 ↔ Fuente 2 y PiP sin cortar la transmisión" | tee -a $R
+python3 - "$OUT/standby_ci.png" <<'PY'
+import sys, zlib, struct
+W, H = 1280, 720
+row = b'\x00' + bytes([255, 128, 0]) * W
+raw = row * H
+def chunk(t, b): return struct.pack('>I', len(b)) + t + b + struct.pack('>I', zlib.crc32(t + b) & 0xffffffff)
+png = b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', W, H, 8, 2, 0, 0, 0)) + chunk(b'IDAT', zlib.compress(raw, 9)) + chunk(b'IEND', b'')
+open(sys.argv[1], 'wb').write(png)
+PY
+SB_DEV=/sdcard/Android/data/$PKG/files/standby_ci.png
+adb shell mkdir -p /sdcard/Android/data/$PKG/files >/dev/null 2>&1
+adb push $OUT/standby_ci.png $SB_DEV >/dev/null 2>&1
+cmd --es abp_cmd standby_image --es abp_path $SB_DEV
+sleep 2
+adb logcat -d 2>/dev/null | grep -o "Imagen de STANDBY guardada: .*" | tail -1 | sed 's/^/[PRODUCCION] /' | tee -a $R
+scene_frame() { # $1 nombre; resto: argumentos de check_scene.py tras el nombre
+  local N=$1; shift
+  rm -f $OUT/$N.mkv
+  timeout -k 5 30 ffmpeg -nostdin -y -v error -rtsp_transport tcp -i rtsp://127.0.0.1:8556/live -t 3 -c copy $OUT/$N.mkv > /dev/null 2>&1
+  timeout -k 5 20 ffmpeg -nostdin -y -v error -ss 2 -i $OUT/$N.mkv -frames:v 1 $OUT/${N}_fotograma.png > /dev/null 2>&1
+  timeout -k 5 20 ffmpeg -nostdin -y -v error -ss 2 -i $OUT/$N.mkv -frames:v 1 -f rawvideo -pix_fmt rgb24 $OUT/$N.rgb > /dev/null 2>&1
+  python3 ci/check_scene.py $OUT/$N.rgb 1280 720 "$1" $N "${@:2}" | tee -a $R
+  local rc=${PIPESTATUS[0]}; rm -f $OUT/$N.rgb $OUT/$N.mkv; return $rc
+}
+PFAIL=0
+N0=$(adb logcat -d 2>/dev/null | grep -c "Transmisión iniciada")
+# Preparación: Fuente 2 activa (sin transmitir aún) y STANDBY armado antes de iniciar.
+cmd --es abp_cmd start --ez abp_no_start true --es abp_source test --es abp_source2 test2 --ez abp_standby true \
+  --es abp_host 10.0.2.2 --ei abp_port 9000 $COMMON
+sleep 4
+( timeout -k 5 90 ffmpeg -nostdin -y -v warning -i "srt://0.0.0.0:9000?mode=listener&latency=200000" -t 60 -c copy $OUT/21_srt_produccion.ts > $OUT/21_srt_ffmpeg.log 2>&1 ) &
+FS=$!
+sleep 2
+cmd --es abp_cmd output_toggle --es abp_key SRT
+sleep 4
+# RTSP añadido en directo, solo para tomar fotogramas de cada paso (abp_port fija también el puerto RTSP del teléfono: 9000).
+cmd --es abp_cmd output_toggle --es abp_key RTSP
+sleep 3
+adb forward tcp:8556 tcp:9000 >/dev/null
+scene_frame 21_a_standby_al_iniciar standby || PFAIL=1
+shot 21_a_standby
+cmd --es abp_cmd scene --ez abp_standby false; sleep 2
+scene_frame 21_b_en_vivo_fuente1 fuente1 || PFAIL=1
+shot 21_b_en_vivo
+cmd --es abp_cmd scene --ei abp_program 2; sleep 2
+scene_frame 21_c_fuente2 fuente2 || PFAIL=1
+cmd --es abp_cmd scene --ei abp_program 1; sleep 2
+scene_frame 21_d_vuelta_fuente1 fuente1 || PFAIL=1
+cmd --es abp_cmd scene --ez abp_pip true --es abp_pip_pos TOP_RIGHT --ei abp_pip_size 30; sleep 2
+scene_frame 21_e_pip_arriba_derecha_30 pip TOP_RIGHT 30 1 || PFAIL=1
+shot 21_e_pip
+cmd --es abp_cmd scene --es abp_pip_pos BOTTOM_LEFT --ei abp_pip_size 40; sleep 2
+scene_frame 21_f_pip_abajo_izquierda_40 pip BOTTOM_LEFT 40 1 || PFAIL=1
+cmd --es abp_cmd scene --ez abp_swap true; sleep 2
+scene_frame 21_g_pip_intercambiado pip BOTTOM_LEFT 40 2 || PFAIL=1
+shot 21_g_pip_intercambiado
+cmd --es abp_cmd scene --ez abp_pip false; sleep 2
+scene_frame 21_h_pip_desactivado fuente2 || PFAIL=1
+cmd --es abp_cmd scene --ez abp_standby true; sleep 2
+scene_frame 21_i_standby_en_directo standby || PFAIL=1
+cmd --es abp_cmd scene --ez abp_standby false --ei abp_program 1; sleep 2
+scene_frame 21_j_en_vivo_otra_vez fuente1 || PFAIL=1
+cmd --es abp_cmd output_toggle --es abp_key RTSP; sleep 1
+cmd --es abp_cmd stop
+wait $FS
+N1=$(adb logcat -d 2>/dev/null | grep -c "Transmisión iniciada")
+DS=$(timeout -k 5 20 ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT/21_srt_produccion.ts 2>/dev/null | head -1)
+GAP=$(timeout -k 5 30 ffprobe -v error -select_streams v:0 -show_entries packet=pts_time -of csv=p=0 $OUT/21_srt_produccion.ts 2>/dev/null \
+  | python3 -c "import sys
+t=[]
+for l in sys.stdin:
+    f=l.strip().split(',')[0]
+    try: t.append(float(f))
+    except ValueError: pass
+t.sort()
+print('%.3f %d' % (max((b-a for a,b in zip(t,t[1:])), default=99), len(t)))")
+echo "[PRODUCCION] SRT recibida ${DS:-0} s seguidos; mayor hueco entre fotogramas de vídeo y n.º de fotogramas: ${GAP:-sin datos}; transmisiones iniciadas en la prueba: $((N1 - N0)) (esperado 1)" | tee -a $R
+adb logcat -d 2>/dev/null | grep -E "Escena:|Fuente 2|primer fotograma|Imagen de STANDBY" | tail -16 | sed 's/^/    /' | tee -a $R
+probe $OUT/21_srt_produccion.ts 21_SRT_PRODUCCION >/dev/null && python3 -c "
+import sys
+ds=float('${DS:-0}' or 0); g=float('${GAP:-99 0}'.split()[0])
+sys.exit(0 if ds >= 30 and g < 0.5 else 1)" && [ $((N1 - N0)) -eq 1 ] \
+  && echo "[21_SIN_CORTES] OK: una sola transmisión, sin huecos de vídeo ≥ 0,5 s" | tee -a $R || { echo "[21_SIN_CORTES] FALLO" | tee -a $R; PFAIL=1; }
+[ $PFAIL -eq 0 ] && echo "[21_PRODUCCION] OK" | tee -a $R || { echo "[21_PRODUCCION] FALLO" | tee -a $R; OK=1; }
+
+# 1e) PiP con la cámara emulada del teléfono como Fuente 2 (informativo: en el emulador la cámara puede no entregar imagen).
+echo "== Producción con la cámara emulada (frontal) como Fuente 2 (informativo)" | tee -a $R
+cmd --es abp_cmd start --es abp_source test --es abp_source2 front --es abp_protocol RTSP --ei abp_port 8554 $COMMON
+sleep 9
+cmd --es abp_cmd scene --ez abp_pip true --es abp_pip_pos TOP_RIGHT --ei abp_pip_size 35; sleep 4
+shot 22_pip_camara_emulada
+adb forward tcp:8556 tcp:8554 >/dev/null
+timeout -k 5 30 ffmpeg -nostdin -y -v error -rtsp_transport tcp -i rtsp://127.0.0.1:8556/live -t 3 -c copy $OUT/22_pip_camara.mkv > /dev/null 2>&1
+timeout -k 5 20 ffmpeg -nostdin -y -v error -ss 2 -i $OUT/22_pip_camara.mkv -frames:v 1 $OUT/22_pip_camara_fotograma.png > /dev/null 2>&1
+rm -f $OUT/22_pip_camara.mkv
+L=$(adb logcat -d 2>/dev/null | grep -E "Fuente 2 activa|primer fotograma de la Fuente 2|Fuente 2:" | tail -3 | tr '\n' ' ')
+echo "[22_CAMARA_FUENTE2] ${L:-sin registros de la Fuente 2} (fotograma: 22_pip_camara_fotograma.png)" | tee -a $R
+cmd --es abp_cmd scene --ez abp_pip false --es abp_source2 off; sleep 1
+cmd --es abp_cmd stop; sleep 3
+
 # 2) Cámara emulada (Camera2) → mismas salidas. En emulador sin GPU puede no entregar
 #    fotogramas al codificador; se registra como informativa.
 run_suite 0 20_camara_emulada 0

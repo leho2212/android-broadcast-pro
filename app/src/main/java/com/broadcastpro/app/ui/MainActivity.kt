@@ -35,6 +35,7 @@ import com.broadcastpro.app.engine.BroadcastEngine
 import com.broadcastpro.app.engine.EngineStatus
 import com.broadcastpro.app.engine.Tally
 import com.broadcastpro.app.output.NdiSupport
+import com.broadcastpro.app.production.pickStandbyImage
 import com.broadcastpro.app.service.BroadcastService
 import com.broadcastpro.app.settings.Protocol
 import com.broadcastpro.app.settings.SourceRef
@@ -79,7 +80,22 @@ class MainActivity : Activity() {
     private var surfaceReady = false
     private var lastQualityKey = ""
 
-    companion object { private const val REQ_PERMS = 10; private const val REQ_SAVE_SDP = 11; private const val REQ_LOGO = 12 }
+    companion object { private const val REQ_PERMS = 10; private const val REQ_SAVE_SDP = 11; private const val REQ_LOGO = 12; const val REQ_STANDBY = 13 }
+    // Producción: STANDBY / EN VIVO, Fuente 1 / Fuente 2 y PiP.
+    private lateinit var standbyBtn: android.widget.Button
+    private lateinit var liveBtn: android.widget.Button
+    private lateinit var src1Btn: android.widget.Button
+    private lateinit var src2Btn: android.widget.Button
+    private lateinit var src2Toggle: android.widget.Button
+    private lateinit var src2Facing: android.widget.Button
+    private lateinit var pipBtn: android.widget.Button
+    private lateinit var pipSwapBtn: android.widget.Button
+    private lateinit var pipPosBtn: android.widget.Button
+    private lateinit var pipSizeLabel: TextView
+    private lateinit var standbyOnStartBox: android.widget.CheckBox
+    private lateinit var productionInfo: TextView
+    private lateinit var sceneTag: TextView
+    private var previewW = 0; private var previewH = 0
     private lateinit var overlayImage: android.widget.ImageView
     private lateinit var cropGuide: CropGuideView
     private lateinit var guideButton: android.widget.TextView
@@ -90,7 +106,7 @@ class MainActivity : Activity() {
             val s = (binder as BroadcastService.LocalBinder).service
             service = s
             s.statusListener = { refresh() }
-            if (surfaceReady) s.engine.setPreviewSurface(surfaceView.holder.surface)
+            if (surfaceReady) s.engine.setPreviewSurface(surfaceView.holder.surface, previewW, previewH)
             if (hasPermissions()) s.engine.startPreview()
             rebuildQuality(); rebuildProtocol(); rebuildCameraControls()
             refresh()
@@ -161,6 +177,29 @@ class MainActivity : Activity() {
                 com.broadcastpro.app.util.AppLog.i("OMT prueba descubrimiento: ${list.size} fuente(s): ${list.joinToString(" | ")}")
             }
             "overlay" -> svc.engine.setOverlay(svc.engine.overlay.copy(enabled = i.getBooleanExtra("abp_overlay", false)))
+            // Imagen de STANDBY desde un archivo (mismo código que al elegirla en la galería).
+            "standby_image" -> i.getStringExtra("abp_path")?.let { path ->
+                try {
+                    val (w, h) = com.broadcastpro.app.production.StandbyImage.importFile(this, java.io.File(path))
+                    svc.engine.reloadStandbyImage(force = true)
+                    com.broadcastpro.app.util.AppLog.i("Automatización: imagen de STANDBY ${w}x$h")
+                } catch (ex: Exception) { com.broadcastpro.app.util.AppLog.e("Automatización: imagen de STANDBY no válida", ex) }
+            }
+            // Escena (mismo efecto que los botones de Producción): abp_standby, abp_program (1/2), abp_pip, abp_pip_pos, abp_pip_size (%), abp_swap.
+            "scene" -> {
+                val e = svc.engine
+                val errs = mutableListOf<String?>()
+                if (i.hasExtra("abp_source2")) errs += applySource2Extra(i.getStringExtra("abp_source2"))
+                if (i.hasExtra("abp_program")) errs += e.setProgram(i.getIntExtra("abp_program", 1) - 1)
+                if (i.hasExtra("abp_pip_pos")) com.broadcastpro.core.video.PipPosition.values().firstOrNull { it.name == i.getStringExtra("abp_pip_pos") }?.let { e.setPipPosition(it) }
+                if (i.hasExtra("abp_pip_size")) e.setPipSize(i.getIntExtra("abp_pip_size", 30) / 100f)
+                if (i.hasExtra("abp_pip")) errs += e.setPip(i.getBooleanExtra("abp_pip", false))
+                if (i.getBooleanExtra("abp_swap", false)) errs += e.swapPip()
+                if (i.hasExtra("abp_standby")) errs += e.setStandby(i.getBooleanExtra("abp_standby", false))
+                errs.filterNotNull().forEach { com.broadcastpro.app.util.AppLog.w("Automatización escena: $it") }
+                com.broadcastpro.app.util.AppLog.i("Automatización: escena ${e.scene.describe()}")
+                refresh()
+            }
             // Plantilla prediseñada con todos los elementos visibles (capturas de CI de cada plantilla).
             "overlay_theme" -> com.broadcastpro.app.overlay.OverlayTheme.values().firstOrNull { it.name == i.getStringExtra("abp_theme") }?.let { t ->
                 svc.engine.setOverlay(svc.engine.overlay.copy(theme = t, lowerThirdOn = true, clockOn = true, scoreOn = true, liveOn = true,
@@ -212,6 +251,9 @@ class MainActivity : Activity() {
                 i.getStringExtra("abp_source")?.let { src ->
                     st = st.copy(source = if (src == "test") SourceRef(SourceRef.Type.TEST, "bars") else SourceRef(SourceRef.Type.CAMERA2, src))
                 }
+                if (i.hasExtra("abp_source2")) applySource2Extra(i.getStringExtra("abp_source2"))?.let { com.broadcastpro.app.util.AppLog.w("Automatización: $it") }
+                if (i.hasExtra("abp_standby_on_start")) svc.engine.setStandbyOnStart(i.getBooleanExtra("abp_standby_on_start", false))
+                if (i.hasExtra("abp_standby")) svc.engine.setStandby(i.getBooleanExtra("abp_standby", false))
                 if (i.hasExtra("abp_audio")) st = st.copy(audioInput = if (i.getBooleanExtra("abp_audio", true))
                     com.broadcastpro.app.settings.AudioInput.BUILTIN_MIC else com.broadcastpro.app.settings.AudioInput.NONE)
                 svc.engine.applySettings(st)
@@ -257,7 +299,8 @@ class MainActivity : Activity() {
             override fun surfaceCreated(h: SurfaceHolder) {}
             override fun surfaceChanged(h: SurfaceHolder, format: Int, width: Int, height: Int) {
                 surfaceReady = true
-                engine?.setPreviewSurface(h.surface)
+                previewW = width; previewH = height
+                engine?.setPreviewSurface(h.surface, width, height)
             }
             override fun surfaceDestroyed(h: SurfaceHolder) {
                 surfaceReady = false
@@ -287,6 +330,11 @@ class MainActivity : Activity() {
         previewFrame.addView(overlayTally, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.START).apply { setMargins(dp(8), dp(8), 0, 0) })
         overlayInfo = label("", 11f, Palette.TEXT).apply { setShadowLayer(3f, 0f, 0f, 0xFF000000.toInt()) }
         previewFrame.addView(overlayInfo, FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM or Gravity.START).apply { setMargins(dp(8), 0, 0, dp(6)) })
+        // Indicador de lo que sale al aire: STANDBY (imagen de espera) o la fuente / PiP en vivo.
+        sceneTag = label("", 13f, 0xFF000000.toInt(), true).apply {
+            setPadding(dp(10), dp(4), dp(10), dp(4)); visibility = View.GONE
+        }
+        previewFrame.addView(sceneTag, FrameLayout.LayoutParams(-2, -2, Gravity.TOP or Gravity.CENTER_HORIZONTAL).apply { setMargins(0, dp(8), 0, 0) })
         left.addView(previewFrame, lp(-1, 0, 1f))
         cameraControlsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         left.addView(ScrollView(this).apply { addView(cameraControlsBox) }, lp(-1, dp(120), 0f, dp(6)))
@@ -315,6 +363,8 @@ class MainActivity : Activity() {
         stopButton = consoleButton("■ DETENER TRANSMISIÓN", Palette.OFF) { onStop_() }
         col.addView(startButton, lp(top = dp(6)))
         col.addView(stopButton, lp(top = dp(4)))
+        col.addView(sectionTitle("Producción · STANDBY, fuentes y PiP"))
+        col.addView(buildProductionPanel())
         // Cada salida con su propio botón: se inicia y se detiene por separado sin cortar las demás.
         col.addView(sectionTitle("Salidas · inicio individual"))
         outputsBox = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -481,7 +531,10 @@ class MainActivity : Activity() {
         row("GOP", label("${s.gopFrames} fotogramas (${"%.1f".format(s.gopFrames.toFloat() / s.fps)} s) · ajustable en Configuración", 12f))
         if (s.height >= 2160) qualityBox.addView(label("4K depende del codificador y de la temperatura del equipo: verifica la estabilidad antes de usarlo en directo.", 11f, Palette.WARN))
         previewFrame.ratio = s.width.toFloat() / s.height
-        surfaceView.holder.setFixedSize(s.width, s.height)
+        // La vista previa la dibuja el compositor (lo mismo que sale al aire): 960 de ancho bastan para el panel de la
+        // pantalla y no restan GPU al codificador.
+        val k = if (engine?.productionUnavailable != null) 1f else minOf(1f, 960f / s.width)
+        surfaceView.holder.setFixedSize((s.width * k).toInt() / 2 * 2, (s.height * k).toInt() / 2 * 2)
     }
 
     private fun recommendedBitrate(h: Int, fps: Int): Int {
@@ -747,6 +800,127 @@ class MainActivity : Activity() {
             .show()
     }
 
+    // ------------------------------------------------------------- producción
+
+    /**
+     * Controles de producción: STANDBY / EN VIVO, imagen de espera, Fuente 1 (USB-C) / Fuente 2 (cámara del teléfono)
+     * y PiP. Todos actúan antes del codificador: se pueden usar en plena transmisión sin cortarla.
+     */
+    private fun buildProductionPanel(): View {
+        val p = panel()
+        fun row(vararg views: View): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            views.forEachIndexed { i, v -> addView(v, LinearLayout.LayoutParams(0, -2, 1f).apply { if (i < views.size - 1) marginEnd = dp(4) }) }
+        }
+        fun act(err: String?) { if (err != null) Toast.makeText(this, err, Toast.LENGTH_LONG).show(); refresh() }
+        standbyBtn = consoleButton("STANDBY", Palette.PANEL_2) { act(engine?.setStandby(true)) }
+        liveBtn = consoleButton("EN VIVO", Palette.PANEL_2) { act(engine?.setStandby(false)) }
+        p.addView(row(standbyBtn, liveBtn))
+        val pick = consoleButton("IMAGEN DE ESPERA…", Palette.PANEL_2) { pickStandbyImage(this, REQ_STANDBY) }
+        standbyOnStartBox = android.widget.CheckBox(this).apply {
+            text = "Iniciar en STANDBY"; setTextColor(Palette.TEXT); textSize = 12f
+            setOnCheckedChangeListener { b, on -> if (b.isPressed) engine?.setStandbyOnStart(on) }
+        }
+        p.addView(row(pick, standbyOnStartBox), lp(top = dp(4)))
+        src1Btn = consoleButton("FUENTE 1 · USB-C", Palette.PANEL_2) { act(engine?.setProgram(0)) }
+        src2Btn = consoleButton("FUENTE 2 · CÁMARA", Palette.PANEL_2) {
+            val e = engine ?: return@consoleButton
+            if (!e.production.source2Enabled) act(e.setSource2(true)) else act(e.setProgram(1))
+        }
+        p.addView(row(src1Btn, src2Btn), lp(top = dp(6)))
+        src2Toggle = consoleButton("ACTIVAR FUENTE 2", Palette.PANEL_2) {
+            val e = engine ?: return@consoleButton
+            act(e.setSource2(!e.production.source2Enabled))
+        }
+        src2Facing = consoleButton("CÁMARA TRASERA", Palette.PANEL_2) {
+            val e = engine ?: return@consoleButton
+            act(e.setSource2(true, front = !e.production.source2Front, test = false))
+        }
+        p.addView(row(src2Toggle, src2Facing), lp(top = dp(4)))
+        pipBtn = consoleButton("PiP: NO", Palette.PANEL_2) { val e = engine ?: return@consoleButton; act(e.setPip(!e.scene.pip)) }
+        pipSwapBtn = consoleButton("⇄ INTERCAMBIAR", Palette.PANEL_2) { act(engine?.swapPip()) }
+        p.addView(row(pipBtn, pipSwapBtn), lp(top = dp(6)))
+        pipPosBtn = consoleButton("POSICIÓN ↗", Palette.PANEL_2) { val e = engine ?: return@consoleButton; e.setPipPosition(e.scene.pipPosition.next()); refresh() }
+        val minus = consoleButton("− TAMAÑO", Palette.PANEL_2) { val e = engine ?: return@consoleButton; e.setPipSize(e.scene.pipSize - com.broadcastpro.core.video.PipLayout.STEP); refresh() }
+        val plus = consoleButton("+ TAMAÑO", Palette.PANEL_2) { val e = engine ?: return@consoleButton; e.setPipSize(e.scene.pipSize + com.broadcastpro.core.video.PipLayout.STEP); refresh() }
+        p.addView(row(pipPosBtn, minus, plus), lp(top = dp(4)))
+        pipSizeLabel = label("", 11f, Palette.MUTED)
+        p.addView(pipSizeLabel, lp(top = dp(2)))
+        productionInfo = label("", 11f, Palette.MUTED)
+        p.addView(productionInfo, lp(top = dp(2)))
+        return p
+    }
+
+    private fun refreshProduction(e: BroadcastEngine, st: EngineStatus) {
+        val sc = e.scene
+        val pr = e.production
+        fun paint(b: android.widget.Button, on: Boolean, color: Int) { b.background = rounded(if (on) color else Palette.PANEL_2, dp(6).toFloat()) }
+        paint(standbyBtn, sc.standby, Palette.WARN)
+        paint(liveBtn, !sc.standby, Palette.LIVE)
+        standbyBtn.setTextColor(if (sc.standby) 0xFF000000.toInt() else Palette.TEXT)
+        val f1 = e.settings.source
+        src1Btn.text = when (f1?.type) {
+            com.broadcastpro.app.settings.SourceRef.Type.UVC -> "FUENTE 1 · USB-C"
+            com.broadcastpro.app.settings.SourceRef.Type.TEST -> "FUENTE 1 · PRUEBA"
+            else -> "FUENTE 1 · CÁMARA"
+        }
+        src2Btn.text = if (pr.source2Enabled) "FUENTE 2 · ${if (pr.source2Test) "PRUEBA" else if (pr.source2Front) "FRONTAL" else "TRASERA"}" else "FUENTE 2 · CÁMARA"
+        paint(src1Btn, !sc.standby && sc.program == 0, Palette.LIVE)
+        paint(src2Btn, !sc.standby && sc.program == 1, Palette.LIVE)
+        src2Toggle.text = if (pr.source2Enabled) "DESACTIVAR FUENTE 2" else "ACTIVAR FUENTE 2"
+        src2Facing.text = if (pr.source2Front) "CÁMARA FRONTAL ⇄" else "CÁMARA TRASERA ⇄"
+        pipBtn.text = if (sc.pip) "PiP: SÍ" else "PiP: NO"
+        paint(pipBtn, sc.pip, Palette.ACCENT)
+        pipPosBtn.text = "POSICIÓN ${sc.pipPosition.arrow}"
+        pipSizeLabel.text = "PiP: Fuente ${sc.secondary + 1} en ventana · ${sc.pipPosition.label} · tamaño ${(sc.pipSize * 100).toInt()} % del ancho"
+        if (!standbyOnStartBox.isPressed) standbyOnStartBox.isChecked = pr.standbyOnStart
+        productionInfo.text = buildString {
+            append("Imagen de espera: ${if (com.broadcastpro.app.production.StandbyImage.hasCustom(this@MainActivity)) "propia (galería)" else "cartel por defecto"}")
+            append("\nFuente 2: ${st.source2Info ?: "desactivada"}")
+            e.productionUnavailable?.let { append("\n⚠ $it") }
+        }
+        // Etiqueta sobre la vista previa.
+        when {
+            st.sceneInfo.isEmpty() -> sceneTag.visibility = View.GONE
+            sc.standby -> { sceneTag.visibility = View.VISIBLE; sceneTag.text = "STANDBY"; sceneTag.background = rounded(Palette.WARN, dp(4).toFloat()); sceneTag.setTextColor(0xFF000000.toInt()) }
+            else -> {
+                sceneTag.visibility = View.VISIBLE
+                sceneTag.text = "EN VIVO · FUENTE ${sc.program + 1}" + if (sc.pip) " + PiP" else ""
+                sceneTag.background = rounded(Palette.LIVE, dp(4).toFloat()); sceneTag.setTextColor(0xFFFFFFFF.toInt())
+            }
+        }
+    }
+
+    /** Copia la imagen elegida en la galería y la pone como imagen de espera (también en directo). */
+    private fun importStandby(uri: android.net.Uri) {
+        Toast.makeText(this, "Cargando imagen de espera…", Toast.LENGTH_SHORT).show()
+        kotlin.concurrent.thread {
+            val msg = try {
+                val (w, h) = com.broadcastpro.app.production.StandbyImage.import(this, uri)
+                "Imagen de espera guardada (${w}x$h). Se usará también en las próximas sesiones."
+            } catch (ex: Exception) {
+                com.broadcastpro.app.util.AppLog.e("Imagen de STANDBY no válida", ex)
+                "No se pudo cargar la imagen: ${ex.message}"
+            }
+            ui.post {
+                engine?.reloadStandbyImage(force = true)
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                refresh()
+            }
+        }
+    }
+
+    /** Automatización: abp_source2 = test2 | front | back | off. */
+    private fun applySource2Extra(v: String?): String? {
+        val e = engine ?: return null
+        return when (v) {
+            "off", null -> e.setSource2(false)
+            "test2" -> e.setSource2(true, front = false, test = true)
+            "front" -> e.setSource2(true, front = true, test = false)
+            else -> e.setSource2(true, front = false, test = false)
+        }
+    }
+
     private fun sdpActions() {
         val sdp = engine?.currentSdp()
         if (sdp == null) {
@@ -767,6 +941,11 @@ class MainActivity : Activity() {
     @Deprecated("API de Activity")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQ_STANDBY && resultCode == RESULT_OK) {
+            val uri = data?.data ?: return
+            importStandby(uri)
+            return
+        }
         if (requestCode == REQ_LOGO && resultCode == RESULT_OK) {
             val uri = data?.data ?: return
             try {
@@ -822,7 +1001,7 @@ class MainActivity : Activity() {
         overlayTally.text = tallyText
         overlayTally.background = rounded(tallyColor, dp(4).toFloat())
         val ss = s.engine.settings
-        overlayInfo.text = "${st.sourceDescription}\n${ss.width}x${ss.height} · ${ss.fps} fps · ${ss.videoBitrateKbps / 1000.0} Mbps" +
+        overlayInfo.text = (if (st.sceneInfo.isNotEmpty()) "${st.sceneInfo}\n" else "") + "${st.sourceDescription}\n${ss.width}x${ss.height} · ${ss.fps} fps · ${ss.videoBitrateKbps / 1000.0} Mbps" +
             if (st.broadcasting) " · %02d:%02d:%02d".format(st.uptimeSec / 3600, st.uptimeSec / 60 % 60, st.uptimeSec % 60) else ""
 
         startButton.isEnabled = !st.broadcasting
@@ -874,6 +1053,7 @@ class MainActivity : Activity() {
             append("Temp.    : ${s.thermalLabel()} · batería ${s.batteryPct}% ${if (s.charging) "(cargando)" else ""} ${"%.1f".format(s.batteryTempC)} °C")
         }
         sdpButton.visibility = if (st.outputs.any { it.name == "RTP" }) View.VISIBLE else View.GONE
+        refreshProduction(s.engine, st)
 
         // Reconstruye las opciones de calidad cuando cambia la fuente (p. ej. modos UVC detectados).
         val key = st.sourceDescription + ((s.engine.currentSource as? UsbCaptureEngine)?.modes?.size ?: 0) + st.broadcasting
@@ -895,6 +1075,8 @@ class MainActivity : Activity() {
         val e = engine ?: return
         // Recoge los cambios hechos en Configuración.
         if (!e.isBroadcasting) e.applySettings(StreamSettings.load(this))
+        e.setStandbyOnStart(com.broadcastpro.app.production.ProductionState.load(this).standbyOnStart)
+        e.reloadStandbyImage()
         rebuildProtocol(); rebuildQuality()
     }
 
