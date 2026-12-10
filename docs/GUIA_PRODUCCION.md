@@ -62,7 +62,7 @@ de que STANDBY, PiP y la Fuente 2 no están disponibles.
 
 ## 5. Qué se ha probado y qué no
 
-Probado automáticamente en CI (ver `PLAN_DE_PRUEBAS.md`, A-37 a A-40): geometría del PiP y reloj (núcleo) y, en el
+Probado automáticamente en CI (ver `PLAN_DE_PRUEBAS.md`, A-37 a A-41): geometría del PiP y reloj (núcleo) y, en el
 emulador, una única transmisión SRT recibida sin cortes mientras se pasa por STANDBY, Fuente 1, Fuente 2, PiP en dos
 posiciones y tamaños, intercambio y vuelta a STANDBY, comprobando en el vídeo recibido qué sale al aire en cada paso.
 En el emulador la Fuente 1 y la Fuente 2 son señales de prueba generadas por la app.
