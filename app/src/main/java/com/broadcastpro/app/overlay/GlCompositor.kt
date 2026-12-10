@@ -105,6 +105,9 @@ class GlCompositor(fps: Int) {
     @Volatile private var pendingStandbySet = false
     @Volatile private var released = false
     private var lastDrawNs = 0L
+    /** Coste medio de componer un fotograma (ns) y contador para aligerar la vista previa si el equipo no da abasto. */
+    private var drawCostNs = 0L
+    private var frameNo = 0L
     private var lastLeadNs = 0L
     private var nextTickMs = 0L
 
@@ -371,7 +374,12 @@ class GlCompositor(fps: Int) {
                 clock.onSourceFrame(mono, now)
             } else clock.onTick(now)
             val sc = scene
+            frameNo++
+            // La vista previa nunca debe retrasar a los codificadores: si componer ocupa más de medio periodo, se
+            // actualiza solo uno de cada dos fotogramas (en un teléfono normal se dibuja siempre).
+            val skipPreview = drawCostNs > periodNs / 2 && frameNo % 2 == 0L
             for (o in outs) {
+                if (o.isPreview && skipPreview) continue
                 if (!makeCurrent(o)) continue
                 if (o.pendingSet) synchronized(this) {
                     val b = o.pending
@@ -388,6 +396,7 @@ class GlCompositor(fps: Int) {
                 EGL14.eglSwapBuffers(display, o.egl)
             }
             lastDrawNs = now
+            drawCostNs = (drawCostNs * 7 + (System.nanoTime() - now)) / 8
             framesComposited++
         } catch (e: Exception) {
             AppLog.w("Error al componer un fotograma", e)

@@ -531,8 +531,9 @@ class MainActivity : Activity() {
         row("GOP", label("${s.gopFrames} fotogramas (${"%.1f".format(s.gopFrames.toFloat() / s.fps)} s) · ajustable en Configuración", 12f))
         if (s.height >= 2160) qualityBox.addView(label("4K depende del codificador y de la temperatura del equipo: verifica la estabilidad antes de usarlo en directo.", 11f, Palette.WARN))
         previewFrame.ratio = s.width.toFloat() / s.height
-        // La vista previa la dibuja el compositor (lo mismo que sale al aire): hasta 1920 de ancho es suficiente en pantalla.
-        val k = minOf(1f, 1920f / s.width)
+        // La vista previa la dibuja el compositor (lo mismo que sale al aire): 960 de ancho bastan para el panel de la
+        // pantalla y no restan GPU al codificador.
+        val k = if (engine?.productionUnavailable != null) 1f else minOf(1f, 960f / s.width)
         surfaceView.holder.setFixedSize((s.width * k).toInt() / 2 * 2, (s.height * k).toInt() / 2 * 2)
     }
 
